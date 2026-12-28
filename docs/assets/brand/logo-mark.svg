@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="36" height="36" role="img" aria-labelledby="ip-mark-title ip-mark-desc">
+  <title id="ip-mark-title">InfraPulse PH Logo Mark</title>
+  <desc id="ip-mark-desc">Geometric civic-ledger frame with three medallion columns and an ascending diagnostic pulse line.</desc>
+  <rect x="2" y="2" width="32" height="32" rx="7" fill="#14171A"/>
+  <rect x="7" y="19" width="4" height="10" rx="1" fill="#4F565E" opacity="0.65"/>
+  <rect x="14" y="14" width="4" height="15" rx="1" fill="#60A5FA" opacity="0.85"/>
+  <rect x="21" y="9" width="4" height="20" rx="1" fill="#2DD4BF" opacity="0.9"/>
+  <path d="M5.5 20.5H11L14.5 13L18.5 23.5L22.5 11.5L25.5 17.5H30.5" fill="none" stroke="#F8F7F4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="30.5" cy="17.5" r="2" fill="#2DD4BF"/>
+</svg>
