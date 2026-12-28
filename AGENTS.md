@@ -13,6 +13,7 @@ Read these three files first (combined budget stays under 500 lines):
 Load deeper docs only when the task enters their scope:
 
 - Product scope, personas, KPIs, and non-goals: [PRODUCT.md](PRODUCT.md)
+- Plain-English domain primer and interview defense: [docs/START-HERE.md](docs/START-HERE.md), [docs/WHY-AND-HOW.md](docs/WHY-AND-HOW.md), [docs/INTERVIEW-PLAYBOOK.md](docs/INTERVIEW-PLAYBOOK.md)
 - Module boundaries, ownership, and build DAG: [CAPABILITY-MAP.md](CAPABILITY-MAP.md)
 - Canonical domain vocabulary: [GLOSSARY.md](GLOSSARY.md)
 - UI design system and WCAG rules (Phase 2+): [DESIGN.md](DESIGN.md)
@@ -49,9 +50,20 @@ Never duplicate a rule across two files. Link to the owning file instead.
 ## Architecture boundaries
 
 - `src/infrapulse/fetch.py`: Live public dataset acquisition and SHA-256 provenance manifest generation.
+- `src/infrapulse/contracts.py` & `lineage.py`: Pydantic v2 schema/manifest contracts, SQL assertions, DQ SLA gates, and column lineage.
 - `src/infrapulse/warehouse.py`: DuckDB Bronze, Silver, and Gold medallion builds, DQ gate, and quarantine isolation.
-- `src/infrapulse/cli.py`: CLI entrypoints (`fetch`, `build`, `report`, and future export/triage commands).
-- Future modules (`contracts`, `triage`, `eval`, `api`, and the web app) follow the dependency DAG in [CAPABILITY-MAP.md](CAPABILITY-MAP.md).
+- `src/infrapulse/export.py` & `dbt/`: `dbt-duckdb` Silver/Gold SQL models, partitioned Parquet/CSV BI exports, and static Gold JSON snapshots.
+- `src/infrapulse/triage.py`, `eval.py`, & `api.py`: 6-class flood-control taxonomy, offline eval gate, 4-trigger human-review queue, and FastAPI `/api/v1`.
+- `src/infrapulse/cli.py`, `notebooks/`, & `web/`: CLI entrypoints, reactive Marimo EDA storytelling notebook, and dual-theme React/ECharts web app per [CAPABILITY-MAP.md](CAPABILITY-MAP.md).
+
+## End-of-session knowledge and context maintenance
+
+Every session that changes code, datasets, architecture, documentation, or analytical findings must update project memory before closing:
+
+1. Save immutable evidence snapshots under `.knowledge/raw/<topic>/` (never edit existing raw files).
+2. Compile or update affected articles under `.knowledge/wiki/<topic>/<article>.md` (strictly one topic level deep), refresh [.knowledge/wiki/index.md](.knowledge/wiki/index.md), and append to [.knowledge/wiki/log.md](.knowledge/wiki/log.md).
+3. Keep [conductor/tracks.md](conductor/tracks.md), `conductor/product.md`, and `conductor/tech-stack.md` synchronized while keeping total startup context (`AGENTS.md` + `conductor/tracks.md` + `.knowledge/wiki/index.md`) under 500 lines.
+4. Run `check_evidence.py` against `.knowledge` and `bash tool/check_docs.sh` before claiming the session complete.
 
 ## Plain-English writing rules
 

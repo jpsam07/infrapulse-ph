@@ -1,6 +1,6 @@
 # Public datasets and provenance: InfraPulse PH
 
-InfraPulse PH uses real, publicly licensed Philippine open datasets only. Zero synthetic records are used in core warehouse or evaluation artifacts.
+InfraPulse PH uses real, publicly licensed Philippine open datasets only. Zero synthetic records are used in core warehouse or evaluation artifacts. For a plain-English explanation of what these datasets mean and how one real contract moves through them, see [docs/START-HERE.md](START-HERE.md).
 
 ## Dataset inventory
 

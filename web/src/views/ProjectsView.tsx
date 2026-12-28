@@ -247,9 +247,10 @@ export function ProjectsView({ projects }: ProjectsViewProps) {
           Project and anomaly explorer
         </h1>
         <p className="text-sm text-ink-secondary">
-          Deterministic faceted search across all {projects.length.toLocaleString()} validated
-          Silver flood-control records. Every combobox option displays live matching counts so
-          selected filters always return verified results.
+          Search all {projects.length.toLocaleString()} cleaned flood-control contracts with live
+          match counts on every option, so any filter you pick is guaranteed to return real records.
+          Try ContractID <code className="font-mono-tabular">24EE0036</code> to inspect a real
+          province-region conflict.
         </p>
       </div>
 
