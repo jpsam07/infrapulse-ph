@@ -18,7 +18,7 @@ Sync the exported Gold JSON snapshots into the web app when previewing locally:
 
 ```bash
 mkdir -p web/public/data
-cp data/exports/web/summary.json data/exports/web/projects.json data/exports/web/dq.json web/public/data/
+cp data/exports/web/summary.json data/exports/web/eda.json data/exports/web/projects.json data/exports/web/dq.json web/public/data/
 cp eval/baseline.json web/public/data/eval.json
 cp data/exports/lineage_manifest.json web/public/data/lineage.json
 cd web && npm run build && npm run preview

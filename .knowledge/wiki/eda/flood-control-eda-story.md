@@ -1,21 +1,36 @@
 # Flood-control EDA data story
 
-> Sources: InfraPulse PH Marimo EDA notebook (`notebooks/01_flood_control_story.py`), 2026-12-28
-> Raw: [Exploratory Data Analysis (EDA) and data storytelling receipts](../../raw/eda/2026-12-28-eda-storytelling-findings.md)
-> Updated: 2026-12-28
+> Sources: InfraPulse PH EDA profiling engine (`src/infrapulse/eda.py`) and Marimo EDA notebook (`notebooks/01_flood_control_story.py`), 2026-12-29
+> Raw: [Exploratory Data Analysis (EDA) and data storytelling receipts](../../raw/eda/2026-12-28-eda-storytelling-findings.md); [Comprehensive Phase 8 statistical EDA audit receipts](../../raw/eda/2026-12-29-comprehensive-eda-audit.md)
+> Updated: 2026-12-29
 
 ## Overview
 
-The reactive Marimo notebook (`notebooks/01_flood_control_story.py`, exported to static HTML at `web/public/notebooks/flood-control-story.html`) guides readers through the raw public files before showing how each data-engineering and AI layer fixes concrete real-world defects.
+The deterministic EDA engine (`src/infrapulse/eda.py`) exports verified statistical receipts (`web/public/data/eda.json`) that power both the reactive Marimo notebook (`notebooks/01_flood_control_story.py`) and the in-app `Story` experience. Across `9,855` validated contracts (`2018` to `2025`, `2,409` unique contractors, PHP `547.60B`), the audit exposes structural format errors, distribution skew, schedule delays, local market concentration, and honest data-coverage limits.
 
-## Two real trace contracts
+## Raw data formats, missingness, and PSGC mismatches
 
-- **Multi-defect row (`24EE0036`):** A single real record contains all three incompatible raw date formats (`StartDate` `05/20/2024`, `CompletionDateOriginal` `1734652800000`, `CompletionDateActual` `2024-12-11`), the generic `Construction of Flood Mitigation Structure` label, and a real location dropdown mix-up where a project in **Roxas, Palawan** (Region IV-B) was tagged as `Province: ISABELA` and `Municipality: ROXAS (ISABELA)`.
-- **High-value over-ABC row (`23I00087`):** Along Tigbao River in Tacloban City, Leyte (Region VIII), this contract has `ABC` 107474311.5 and `ContractCost` 110974526 (`+3.26%` above the legal ABC ceiling) while carrying the catch-all work-type label, triggering multiple human-review escalation rules.
+- **Systematic 3-format date mix:** In the latest Bronze batch (`batch-20261228T143344Z`, `9,855` rows; `29,565` rows across `3` historical batches), `start_date_raw` uses US `MM/DD/YYYY` on all `9,855` rows, `completion_date_original_raw` uses 13-digit Unix epoch milliseconds on `9,851` rows (`4` blank), and `completion_date_actual_raw` uses ISO `YYYY-MM-DD` on all `9,855` rows.
+- **21-column Bronze missingness:** Only two raw columns carry missing or `N/A` values: `municipality` (`666` rows, `6.76%`) and `completion_date_original_raw` (`4` rows, `0.04%`).
+- **PSGC mismatch breakdown (`60` total):** `26` conflicts stem from BARMM provinces reported under `Region IX` (`13`) or `Region X` (`13`), while `33` are reported under `Region IV-B` pointing to provinces in other regions (including `Region XIII` `9`, `Region XI` `5`, `Region II` `4`, `Region IV-A` `4`), such as contract `24EE0036` (Roxas, Palawan tagged under `Province: ISABELA`).
 
-## The 366x join fan-out proof
+## Financial distributions, ABC clustering, and multi-component packages
 
-On Region III contracts from 2024 (a leap year with 366 days), summing `fact_flood_projects` at its true project grain yields **524 rows** totaling **PHP 35.25 billion**. Joining those contracts directly to `fact_weather_daily` before aggregating rainfall produces **191,784 rows** totaling **PHP 12,901.84 billion** (PHP 12.90 trillion), inflating reported public spending by **366x**. This concrete proof explains why InfraPulse PH uses a dimensional Star Schema rather than One Big Table.
+- **Bimodal, right-skewed costs:** Contract sizes span PHP `1.15` million to `289.5` million (`median` `48.99` million, `mean` `55.57` million, `5% trimmed mean` `52.56` million, `IQR` `60.8` million, `MAD` `28.21` million). Spending piles up in two brackets: `25M-50M` (`3,365` contracts, `34.15%`, PHP `143.76B`) and `75M-100M` (`2,295` contracts, `23.29%`, PHP `211.11B`).
+- **Tight clustering at the legal ABC ceiling:** Median budget variance is `-0.01%`, and `1,777` contracts (`18.03%`) match `ABC` to the exact centavo. Of the `770` over-ABC rows (`7.81%`), `509` are near-zero centavo/rounding overages (`0.00%` rounded), `145` lie between `0.005%` and `+1%`, and `116` exceed `ABC` by more than `+1%` (`1.18%`, PHP `6.07B`), led by `22JA0038` (`+7.72%`), `22JA0040` (`+4.48%`), and `23I00087` (`+3.26%`, PHP `110.97M` vs `107.47M` ABC).
+- **Multi-component packages explain deep negative variance:** `109` ContractIDs span multiple sub-project rows that repeat one parent `ABC`. For `23FA0034` (Albay, Region V), three sub-rows (`PHP 2.94M`, `PHP 19.30M`, `PHP 96.50M`) sum to the exact parent `ABC` of `PHP 118.74M`, making the smallest sub-row (`Rehabilitation of Baybay Seawall, Malinao, Albay`) read `-97.52%` without representing a deep price discount.
+
+## Schedule delays, coverage bias, coordinates, and market structure
+
+- **Schedule variance (`9,851` dated rows):** `5,483` contracts (`55.66%`) finished late (`4,572` by 1 to 30 days, `620` by 31 to 180 days, and `291` over 180 days late), `4,182` (`42.45%`) finished early, and `186` finished on the exact target date (`median = 1.0` day, `mean = -10.3` days, range `-327` to `1628` days). The four longest delays (`18EB0118` at `+1,628` days, `18EB0112`, `18EB0114`, `18EB0117`) all started `2018-04-20` in Occidental Mindoro.
+- **Partial-year coverage bias:** Years `2018` (`7` rows), `2019` (`3`), `2020` (`36`), and `2025` (`35`) have partial reporting (`< 1%` each), while `2022` (`3,334`), `2023` (`3,466`), and `2024` (`2,354`) hold the main ledger. `9,852` contracts share identical `infra_year` and `funding_year`.
+- **Coordinates:** All `9,855` rows fall inside the Philippines bounding box (`lat` `5.767601` to `20.455773`, `lon` `117.061736` to `126.569467`), though up to `10` contracts share one exact site reference pin (`9.56847, 123.3206` in Cebu).
+- **Joint ventures and local vs national HHI:** Joint ventures (`1,347` contracts, PHP `105.93B`, `19.34%` of spend) have a median size of PHP `77.16M` versus PHP `48.25M` for solo contractors (`8,508` contracts, PHP `441.68B`). Nationally HHI is `28.99` (fragmented), yet four provinces/cities with `>= 20` projects exceed the `2,500` highly concentrated line: `MUNTINLUPA CITY` (`3055.6`), `APAYAO` (`2834.0`), `IFUGAO` (`2570.1`), and `LAS PIÑAS CITY` (`2530.8`), alongside large moderately concentrated provinces `ABRA` (`2399.6`, `105` projects, PHP `7.65B`) and `BUKIDNON` (`1939.2`, `110` projects, PHP `7.7B`).
+
+## Full-ledger AI triage and the 366x join fan-out proof
+
+- **Full-ledger triage (`9,855` rows):** Because `6,352` rows (`64.45%`) share one vague raw label, `5,781` contracts (`58.66%`, PHP `337.69B`) route conservatively to `multi_scope_unclear` at `< 80%` confidence. Combined with `770` over-ABC, `599` high-value (`>= PHP 100M`), and `60` PSGC mismatches, `6,265` contracts (`63.57%`) escalate to human review while `3,590` (`36.43%`) auto-approve into concrete structures (`1,392` floodwall/revetment, `1,235` drainage/pumping, `925` slope protection, `404` dike/levee, `118` dredging/desilting).
+- **366x join fan-out proof:** On Region III contracts from `2024` (a leap year with `366` days), summing `fact_flood_projects` yields `524` rows totaling PHP `35.25` billion, whereas naively joining to `fact_weather_daily` produces `191,784` rows totaling PHP `12,901.84` billion (inflated `366x`).
 
 ## See also
 

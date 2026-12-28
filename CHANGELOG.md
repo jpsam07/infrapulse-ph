@@ -2,6 +2,13 @@
 
 All notable changes to InfraPulse PH are documented here. Entries are grouped by user impact following Keep a Changelog and Semantic Versioning.
 
+## [1.3.0] - 2026-12-29
+
+### Added
+- **Comprehensive statistical EDA module (`src/infrapulse/eda.py` -> `eda.json`):** Added typed Pydantic v2 statistical receipts wired into `infrapulse export-bi` and offline tests (`tests/test_phase8_eda.py`) covering 21-column missingness, 3-format date mixing, bimodal cost distributions (median/IQR/MAD/5% trimmed mean), strict vs rounding over-ABC separation, 109 multi-component contracts, schedule delays up to `+1,628` days, coverage bias flags (`2018-2020`, `2025`), Philippines coordinate sanity, Joint Venture vs Solo sizing, local provincial HHI (`>= 2,500`), and full-ledger AI triage (`63.57%` escalated).
+- **Accessible sticky scrollytelling `Story` tab (`web/src/views/StoryView.tsx`, `ADR-0006`):** Added a 6-chapter opening `Story` tab synced via `IntersectionObserver`, keyboard chapter jumps, and Apache ECharts sub-views with one-click deep links into pre-filtered `Projects`, `Overview`, `Data Quality`, and `AI Triage Lab`, plus inline `TermExplainer` disclosures and `What this data cannot prove` boundaries. Verified `0` WCAG 2.2 AA violations across all five views on desktop and mobile via `@axe-core/playwright` and `prefers-reduced-motion: reduce`.
+- **Upgraded 6-chapter Marimo notebook and walkthrough brief:** Rebuilt `notebooks/01_flood_control_story.py` (`9` accessible SVG charts + 5-contract tracer + region picker + live triage simulator) and regenerated `web/public/notebooks/flood-control-story.html`; added `docs/EDA-STORY-CONTEXT.md`, `docs/EDA-STORY-BLUEPRINT.md`, `docs/adr/0006-phased-eda-storytelling-and-accessible-scrollytelling.md`, and a compact 5-beat portfolio walkthrough script in `docs/PORTFOLIO-CASE-STUDY.md`.
+
 ## [1.2.0] - 2026-12-28
 
 ### Added

@@ -164,6 +164,40 @@ _Avoid_: Average accuracy
 The canonical six-class classification of Philippine **Flood-control project** structures (`floodwall_revetment`, `drainage_pumping`, `slope_protection`, `dredging_desilting`, `dike_levee`, `multi_scope_unclear`) used to normalize free-text DPWH descriptions.
 _Avoid_: Tag list
 
+## Statistical analysis and data storytelling
+
+**Coverage bias**:
+A distortion in trends caused by uneven data collection across years or regions (such as partial reporting in `2018-2020` and `2025`), where low counts reflect missing records rather than real-world drops.
+_Avoid_: Data gap guess
+
+**IQR (Interquartile Range)**:
+The spread of the middle 50% of values (`Q75 - Q25`), used alongside the **Median** to describe typical variation without being pulled by extreme outliers.
+_Avoid_: Normal range
+
+**Local contractor HHI**:
+The **HHI (Herfindahl-Hirschman Index)** computed inside a single province, region, or **DEO** to check whether market concentration looks much higher locally than it does nationally.
+_Avoid_: Local monopoly score
+
+**MAD (Median Absolute Deviation)**:
+The median distance of every value from the dataset's **Median**, providing a stable measure of spread when extreme contracts skew the standard deviation.
+_Avoid_: Average error
+
+**Median**:
+The exact middle value when all records are sorted from smallest to largest, showing the typical contract even when a few unusually large projects pull the average upward.
+_Avoid_: Average
+
+**Outlier sensitivity**:
+Comparing metrics with and without extreme values (such as mean versus median or trimmed mean) to measure how much a few unusual records influence a headline number without silently deleting them.
+_Avoid_: Dropping bad rows
+
+**Right-skewed distribution**:
+A data shape where most contracts cluster around smaller or moderate values while a long tail of very expensive projects pulls the mean above the **Median**.
+_Avoid_: Lopsided chart
+
+**Scrollytelling**:
+A guided reading layout where a sticky chart updates step by step as the reader scrolls through plain-English story sections, degrading cleanly to static stacked content when motion is reduced.
+_Avoid_: Scroll animation gimmick
+
 ## Web interface and visual architecture
 
 **Faceted combobox**:

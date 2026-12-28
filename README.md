@@ -16,7 +16,7 @@ InfraPulse PH checks **9,855 real Philippine DPWH flood-control contracts** wort
 
 ## 60-second guided tour
 
-1. **Inspect the data product (30 seconds):** Review the Light and Dark civic-ledger interface below across four views (`Overview`, deterministic faceted `Projects` explorer, `Data Quality` monitor, and `AI Triage Lab` with ISO 4217 currency formatting).
+1. **Inspect the data product (30 seconds):** Open the Light and Dark civic-ledger web app across five views: the opening 6-chapter accessible sticky `Story` tab (`eda.json` + one-click deep links), `Overview`, deterministic faceted `Projects` explorer, `Data Quality` monitor, and `AI Triage Lab` with ISO 4217 currency formatting.
 2. **Verify engineering rigor locally (2 minutes):** Run `uv sync && uv run pytest -v && bash tool/check_docs.sh` with zero network access and zero API keys.
 3. **Evaluate system-design depth (5 minutes):** Read [docs/WHY-AND-HOW.md](docs/WHY-AND-HOW.md) (WH-questions, compare-and-contrast tradeoffs, honest production scorecard) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (Cloud-to-OSS equivalence across AWS, GCP, and Azure).
 
@@ -29,13 +29,13 @@ InfraPulse PH checks **9,855 real Philippine DPWH flood-control contracts** wort
 
 *Dual-theme WCAG 2.2 AA civic ledger (`Warm Stone Paper` light mode and `Archival Warm Slate` dark mode) with deterministic faceted comboboxes across `Province`, `Contractor`, `ContractID`, and `Description` plus live `PHP` currency formatting in the AI Triage Lab.*
 
-## Verified real-data findings (Milestone 1 snapshot)
+## Verified real-data findings (Phase 8 EDA snapshot)
 
-- **Scale:** `9,855` flood-control projects (`2018` to `2025`), `2,409` unique contractors, `PHP 547.60B` awarded contract value.
-- **Cost-over-ABC (`WARN`):** `770` contracts where awarded `ContractCost` exceeds the Approved Budget for the Contract (`ABC`).
-- **Missing municipalities (`INFO`):** `666` contracts with blank or `N/A` municipality values.
-- **PSGC region/province mismatches (`WARN`):** `60` contracts whose reported region conflicts with official PSA PSGC province mapping (for example, `24EE0036` reporting Region IV-B / Isabela where PSGC maps Isabela to Region II).
-- **Work-type label skew:** `6,352` of `9,855` projects (`64.5%`) carry the catch-all label `Construction of Flood Mitigation Structure`, resolved into 6 structural categories (`0.9802` macro F1 on `150` stratified real projects; `28.67%` escalated for human review).
+- **Scale and coverage bias:** `9,855` flood-control projects (`2018` to `2025`), `2,409` unique contractors, `PHP 547.60B` awarded value, with `92.9%` (`9,154` rows) concentrated in `2022` to `2024` (`2018-2020` and `2025` have partial public reporting under `1%` each).
+- **Cost distribution and ABC ceiling:** Median cost `PHP 48.99M` (IQR `PHP 60.80M`, MAD `PHP 28.21M`) with bimodal peaks at `25M-50M` (`3,365` rows) and `75M-100M` (`2,295` rows, `PHP 211.11B`). Of `770` contracts over `ABC`, `509` are rounding-only (`0.00%` rounded) while `116` exceed `ABC` by `> +1%` (`22JA0038` `+7.72%`, `23I00087` `+3.26%`); `109` multi-component ContractIDs (like `23FA0034`) repeat one parent `ABC` across sub-rows.
+- **Schedule delays and hygiene flags:** `5,483` (`55.66%`) finished late (`291` over 180 days late, up to `+1,628` days on `18EB0118`), `666` omit municipality, and `60` fail PSA PSGC region mapping (`24EE0036` reporting Region IV-B / Isabela where PSGC maps Isabela to Region II).
+- **Local concentration vs national HHI:** National HHI is competitive (`28.99`), yet `4` provinces/cities with `>= 20` projects cross `2,500` (`MUNTINLUPA CITY` `3,055.6`, `APAYAO` `2,834.0`, `IFUGAO` `2,570.1`, `LAS PIÑAS CITY` `2,530.8`), and Joint Ventures win `60%` larger median contracts (`PHP 77.16M` vs `PHP 48.25M`).
+- **Work-type label skew and full-ledger AI triage:** `6,352` of `9,855` projects (`64.45%`) carry the catch-all label `Construction of Flood Mitigation Structure`. Our 6-class classifier scores `0.9802` macro F1 on `150` stratified real projects (`28.67%` escalated) and routes `6,265` of `9,855` full-ledger contracts (`63.57%`) to human review instead of guessing on vague titles.
 
 ## Architecture
 
@@ -90,7 +90,7 @@ docker compose up --build
 
 ```bash
 mkdir -p web/public/data
-cp data/exports/web/summary.json data/exports/web/projects.json data/exports/web/dq.json web/public/data/
+cp data/exports/web/summary.json data/exports/web/eda.json data/exports/web/projects.json data/exports/web/dq.json web/public/data/
 cp eval/baseline.json web/public/data/eval.json
 cp data/exports/lineage_manifest.json web/public/data/lineage.json
 cd web && npm install && npm run dev
@@ -109,7 +109,8 @@ cd web && npm install && npm run dev
 - Civic-ledger dual-theme design system and WCAG 2.2 AA rules: [DESIGN.md](DESIGN.md)
 - Canonical domain vocabulary: [GLOSSARY.md](GLOSSARY.md)
 - Architecture, layer boundaries, and Cloud-to-OSS matrix: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- Architecture decision records (`0001` to `0005`): [docs/adr/README.md](docs/adr/README.md)
+- Architecture decision records (`0001` to `0006`): [docs/adr/README.md](docs/adr/README.md)
+- Phased EDA story context and shared 6-chapter blueprint: [docs/EDA-STORY-CONTEXT.md](docs/EDA-STORY-CONTEXT.md), [docs/EDA-STORY-BLUEPRINT.md](docs/EDA-STORY-BLUEPRINT.md)
 - Data provenance, star schema, mapping, and dictionary: [docs/DATA.md](docs/DATA.md), [docs/SOURCE_TO_TARGET_MAPPING.md](docs/SOURCE_TO_TARGET_MAPPING.md), [docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md)
 - Business requirements and ops runbook: [docs/BRD-FRD.md](docs/BRD-FRD.md), [docs/RUNBOOK.md](docs/RUNBOOK.md)
 - Evaluation rubric and baseline: [eval/README.md](eval/README.md)
@@ -120,6 +121,6 @@ cd web && npm install && npm run dev
 
 InfraPulse PH was engineered under human architectural leadership with AI coding assistance following a strict gated specification workflow:
 
-- **Human decisions:** Defined the zero-cost OSS guardrail, approved all five ADRs (`dbt-duckdb`, Pydantic v2 contracts + SLA thresholds, 6-class flood taxonomy + 4-trigger human-review escalation, FastAPI `/api/v1` + RFC 7807, and static Gold JSON with dual-theme UX), directed visual architecture and UX corrections, enforced branch promotion (`feat/* -> dev -> main`), and reviewed every phase boundary before committing.
+- **Human decisions:** Defined the zero-cost OSS guardrail, approved all six ADRs (`dbt-duckdb`, Pydantic v2 contracts + SLA thresholds, 6-class flood taxonomy + 4-trigger human-review escalation, FastAPI `/api/v1` + RFC 7807, static Gold JSON with dual-theme UX, and phased EDA storytelling with accessible sticky scrollytelling), directed visual architecture and UX corrections, enforced branch promotion (`feat/* -> dev -> main`), and reviewed every phase boundary before committing.
 - **AI drafting:** Accelerated boilerplate across DuckDB SQL, dbt models, Pydantic schemas, FastAPI handlers, React/ECharts components, SVG diagrams, and documentation under `AGENTS.md` and `DESIGN.md` constraints.
 - **Verification:** Every claim, SQL query, data contract, dbt test, 150-row AI evaluation metric, FastAPI endpoint, Playwright desktop/mobile E2E flow, Archify browser check, and documentation gate was verified locally with deterministic automated checks.

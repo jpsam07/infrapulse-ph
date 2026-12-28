@@ -17,7 +17,7 @@ Promotion path: `feat|fix|docs|chore/<slug> -> dev -> main`. Never merge a featu
 
 ## Mechanical enforcement
 
-Run `bash tool/check_promotion_policy.sh` locally (and in `.github/workflows/promotion-policy.yml` once CI is added in Phase 5) to verify:
+Run `bash tool/check_promotion_policy.sh` locally and in `.github/workflows/promotion-policy.yml` to verify:
 
 - Branch naming matches allowed patterns (`main`, `dev`, `feat/*`, `fix/*`, `docs/*`, `chore/*`).
 - Direct commits to `main` are blocked unless promoting from `dev`.

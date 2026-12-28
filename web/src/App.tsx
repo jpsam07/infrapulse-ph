@@ -1,21 +1,25 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTheme } from './hooks/useTheme';
 import type {
   ActiveTab,
   DqData,
+  EdaReport,
   EvalReport,
   LineageManifest,
+  ProjectDeepLinkFilter,
   ProjectRecord,
   RawProjectsPayload,
   SummaryData,
 } from './types';
 import { unpackProjects } from './utils/format';
+import { StoryView } from './views/StoryView';
 import { OverviewView } from './views/OverviewView';
 import { ProjectsView } from './views/ProjectsView';
 import { DataQualityView } from './views/DataQualityView';
 import { AiTriageView } from './views/AiTriageView';
 
 const NAV_TABS: { id: ActiveTab; label: string }[] = [
+  { id: 'story', label: 'Story' },
   { id: 'overview', label: 'Overview' },
   { id: 'projects', label: 'Projects' },
   { id: 'dq', label: 'Data Quality' },
@@ -26,8 +30,10 @@ const OPTIONAL_DEV_API_URL = (import.meta.env.VITE_API_BASE_URL as string | unde
 
 export function App() {
   const { theme, toggleTheme, chartPalette } = useTheme();
-  const [activeTab, setActiveTab] = useState<ActiveTab>('overview');
+  const [activeTab, setActiveTab] = useState<ActiveTab>('story');
+  const [projectsPreset, setProjectsPreset] = useState<ProjectDeepLinkFilter | null>(null);
   const [summary, setSummary] = useState<SummaryData | null>(null);
+  const [eda, setEda] = useState<EdaReport | null>(null);
   const [projects, setProjects] = useState<ProjectRecord[]>([]);
   const [dq, setDq] = useState<DqData | null>(null);
   const [evalReport, setEvalReport] = useState<EvalReport | null>(null);
@@ -35,30 +41,44 @@ export function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const navigateTo = useCallback((tab: ActiveTab, preset?: ProjectDeepLinkFilter) => {
+    if (tab === 'projects') {
+      setProjectsPreset(preset ? { ...preset, nonce: Date.now() } : { nonce: Date.now() });
+    }
+    setActiveTab(tab);
+    if (typeof window !== 'undefined') {
+      const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
+    }
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     async function load() {
       try {
-        const [sumRes, projRes, dqRes, evalRes, linRes] = await Promise.all([
+        const [sumRes, edaRes, projRes, dqRes, evalRes, linRes] = await Promise.all([
           fetch('./data/summary.json'),
+          fetch('./data/eda.json'),
           fetch('./data/projects.json'),
           fetch('./data/dq.json'),
           fetch('./data/eval.json'),
           fetch('./data/lineage.json'),
         ]);
-        if (!sumRes.ok || !projRes.ok || !dqRes.ok || !evalRes.ok) {
+        if (!sumRes.ok || !edaRes.ok || !projRes.ok || !dqRes.ok || !evalRes.ok) {
           throw new Error('Static Gold snapshot files could not be loaded.');
         }
-        const [sumJson, projJson, dqJson, evalJson] = (await Promise.all([
+        const [sumJson, edaJson, projJson, dqJson, evalJson] = (await Promise.all([
           sumRes.json(),
+          edaRes.json(),
           projRes.json(),
           dqRes.json(),
           evalRes.json(),
-        ])) as [SummaryData, RawProjectsPayload, DqData, EvalReport];
+        ])) as [SummaryData, EdaReport, RawProjectsPayload, DqData, EvalReport];
         const linJson = linRes.ok ? ((await linRes.json()) as LineageManifest) : null;
 
         if (!cancelled) {
           setSummary(sumJson);
+          setEda(edaJson);
           setProjects(unpackProjects(projJson));
           setDq(dqJson);
           setEvalReport(evalJson);
@@ -125,8 +145,8 @@ export function App() {
                   key={tab.id}
                   type="button"
                   aria-current={activeTab === tab.id ? 'page' : undefined}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`min-h-[44px] px-3.5 text-sm font-medium rounded cursor-pointer transition-colors ${
+                  onClick={() => navigateTo(tab.id)}
+                  className={`min-h-[44px] px-3.5 text-sm font-medium rounded cursor-pointer ${
                     activeTab === tab.id
                       ? 'bg-active text-on-active'
                       : 'text-ink-secondary hover:bg-subtle hover:text-ink-primary'
@@ -189,12 +209,23 @@ export function App() {
           </div>
         )}
 
-        {!loading && !error && summary && dq && evalReport && (
+        {!loading && !error && summary && eda && dq && evalReport && (
           <>
+            {activeTab === 'story' && (
+              <StoryView
+                eda={eda}
+                summary={summary}
+                evalReport={evalReport}
+                chartPalette={chartPalette}
+                onNavigate={navigateTo}
+              />
+            )}
             {activeTab === 'overview' && (
               <OverviewView summary={summary} chartPalette={chartPalette} />
             )}
-            {activeTab === 'projects' && <ProjectsView projects={projects} />}
+            {activeTab === 'projects' && (
+              <ProjectsView projects={projects} initialFilter={projectsPreset} />
+            )}
             {activeTab === 'dq' && (
               <DataQualityView dq={dq} summary={summary} lineage={lineage} />
             )}

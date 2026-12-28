@@ -35,3 +35,11 @@
 ## [2026-12-28] ingest | Civic-ledger web application (Phase 7 UX & closeout)
 - Disposition: Updated
 - Raw: raw/product/2026-12-28-phase7-clarity-and-ux-closeout.md
+
+## [2026-12-29] ingest | Flood-control EDA data story (Phase 8 comprehensive EDA audit)
+- Disposition: Update
+- Raw: raw/eda/2026-12-29-comprehensive-eda-audit.md
+
+## [2026-12-29] ingest | Civic-ledger web application & ADR-0006 (Phase 8 Story tab and WCAG audit)
+- Disposition: Update
+- Raw: raw/product/2026-12-29-phase8-story-tab-and-wcag-audit.md
