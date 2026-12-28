@@ -22,7 +22,7 @@ Accepted architecture decision records (ADRs) and six-layer system boundaries.
 
 | Article | Summary | Updated |
 |---|---|---|
-| [Accepted architecture decisions and layers](architecture/accepted-decisions-and-layers.md) | ADRs 0001 to 0006, SLA thresholds, 4-trigger HITL policy, accessible scrollytelling, and six layers | 2026-12-29 |
+| [Accepted architecture decisions and layers](architecture/accepted-decisions-and-layers.md) | ADRs 0001 to 0007, SLA thresholds, 4-trigger HITL, scrollytelling, browser-executed Marimo WASM, and six layers | 2026-12-29 |
 
 ## warehouse
 
@@ -55,4 +55,4 @@ Verified civic-ledger web app views, dual-theme accessibility, and visual archit
 
 | Article | Summary | Updated |
 |---|---|---|
-| [Civic-ledger web application](product/civic-ledger-web-app.md) | Static React/ECharts 5-view app with opening Story tab, deep links, WCAG 2.2 AA axe checks, and diagrams | 2026-12-29 |
+| [Civic-ledger web application](product/civic-ledger-web-app.md) | Static React/ECharts 5-view app with Story tab, interactive `/notebook/` Marimo WASM, WCAG 2.2 AA axe checks, and diagrams | 2026-12-29 |

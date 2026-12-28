@@ -10,7 +10,7 @@ Most portfolio repositories fail for one of two reasons: they rely on toy synthe
 - **Every reviewer gets a friction-free funnel:**
   - **30 seconds (Recruiter / Hiring Manager):** Branded hero banner, plain-English value statement, Light/Dark live UI screenshots, and concrete real-data outcomes.
   - **3 minutes (Tech Lead / Senior Engineer):** Custom end-to-end architecture visual, Cloud-to-OSS matrix, and one-command offline verification.
-  - **30 minutes (Deep Technical Interviewer):** Full tradeoff analysis in [docs/WHY-AND-HOW.md](WHY-AND-HOW.md), 6 ADRs (`0001` to `0006`), dbt SQL models, FastAPI OpenAPI spec, interactive Archify diagrams, and the 6-chapter EDA narrative in [EDA-STORY-BLUEPRINT.md](EDA-STORY-BLUEPRINT.md).
+  - **30 minutes (Deep Technical Interviewer):** Full tradeoff analysis in [docs/WHY-AND-HOW.md](WHY-AND-HOW.md), 7 ADRs (`0001` to `0007`), dbt SQL models, FastAPI OpenAPI spec, interactive Archify diagrams, browser-executed Marimo WASM notebook (`/notebook/`), and the 6-chapter EDA narrative in [EDA-STORY-BLUEPRINT.md](EDA-STORY-BLUEPRINT.md).
 
 ## Positioning summary
 

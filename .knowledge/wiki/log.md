@@ -43,3 +43,7 @@
 ## [2026-12-29] ingest | Civic-ledger web application & ADR-0006 (Phase 8 Story tab and WCAG audit)
 - Disposition: Update
 - Raw: raw/product/2026-12-29-phase8-story-tab-and-wcag-audit.md
+
+## [2026-12-29] ingest | Interactive Marimo html-wasm notebook & ADR-0007 (Phase 9)
+- Disposition: Update
+- Raw: raw/product/2026-12-29-phase9-marimo-wasm-notebook.md
