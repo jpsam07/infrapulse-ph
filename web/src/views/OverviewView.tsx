@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import type * as echarts from 'echarts';
 import { EChartBox } from '../components/EChartBox';
+import { StartHereBanner } from '../components/StartHereBanner';
+import { TermExplainer } from '../components/TermExplainer';
 import type { ChartPalette } from '../hooks/useTheme';
 import type { SummaryData } from '../types';
 import { formatPhpCompact } from '../utils/format';
@@ -148,25 +150,35 @@ export function OverviewView({ summary, chartPalette }: OverviewViewProps) {
           Executive flood-control ledger
         </h1>
         <p className="text-sm text-ink-secondary max-w-3xl">
-          Verified public DPWH flood-control contracts ({totals.min_year ?? 'N/A'} to{' '}
-          {totals.max_year ?? 'N/A'}), standardized against official PSA PSGC codes and joined to
-          Open-Meteo historical rainfall.
+          Verified Philippine DPWH flood-control contracts ({totals.min_year ?? 'N/A'} to{' '}
+          {totals.max_year ?? 'N/A'}), checked against official PSA geographic codes and paired with
+          Open-Meteo daily rainfall.
         </p>
       </div>
 
+      <StartHereBanner />
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="ledger-card p-5">
-          <div className="text-xs font-medium text-ink-secondary">Total awarded contract cost</div>
+          <TermExplainer
+            label="Total awarded contract cost"
+            term="Silver layer contracts"
+            explanation="Cleaned and deduplicated DPWH records verified by 6 automated quality checks. Rows with broken math stop in Quarantine before reaching these totals."
+          />
           <div className="font-mono-tabular text-2xl font-semibold mt-1 text-ink-primary">
             {formatPhpCompact(totals.total_contract_cost_php)}
           </div>
           <div className="text-xs text-ink-muted mt-1">
-            Across {totals.project_count.toLocaleString()} validated Silver projects
+            Across {totals.project_count.toLocaleString()} cleaned flood-control contracts
           </div>
         </div>
 
         <div className="ledger-card p-5">
-          <div className="text-xs font-medium text-ink-secondary">Top spending region</div>
+          <TermExplainer
+            label="Top spending region"
+            term="Regional spend share"
+            explanation="Percentage of total national flood-control contract value awarded to projects reported in this Philippine administrative region."
+          />
           <div className="font-mono-tabular text-2xl font-semibold mt-1 text-spend">
             {topRegion ? topRegion.region_key : 'N/A'}
           </div>
@@ -178,7 +190,11 @@ export function OverviewView({ summary, chartPalette }: OverviewViewProps) {
         </div>
 
         <div className="ledger-card p-5">
-          <div className="text-xs font-medium text-ink-secondary">Contractor concentration (HHI)</div>
+          <TermExplainer
+            label="Contractor concentration (HHI)"
+            term="HHI"
+            explanation="Herfindahl-Hirschman Index measures market share concentration from 0 (many small firms) to 10,000 (one monopoly). Below 1,500 means no single firm dominates nationally."
+          />
           <div className="font-mono-tabular text-2xl font-semibold mt-1 text-ink-primary">
             {totals.national_hhi.toFixed(2)}
           </div>
@@ -190,7 +206,11 @@ export function OverviewView({ summary, chartPalette }: OverviewViewProps) {
         </div>
 
         <div className="ledger-card p-5">
-          <div className="text-xs font-medium text-ink-secondary">Audit hygiene flags</div>
+          <TermExplainer
+            label="Audit hygiene flags"
+            term="ABC and PSGC flags"
+            explanation="Under Philippine procurement law (RA 9184 and RA 12009), ABC is the legal maximum bid ceiling. PSGC flags mark rows whose reported province belongs to a different official region."
+          />
           <div className="font-mono-tabular text-2xl font-semibold mt-1 text-danger-ink">
             {(totals.cost_exceeds_abc_count + totals.psgc_mismatch_count).toLocaleString()}
           </div>
@@ -207,7 +227,8 @@ export function OverviewView({ summary, chartPalette }: OverviewViewProps) {
             Top 10 regions by flood-control contract spend
           </h2>
           <p className="text-xs text-ink-secondary mt-0.5 mb-3">
-            Region III leads national flood-control allocations, followed by NCR and Region V.
+            Region III, NCR, and Region V together account for more than one-third of all national
+            flood-control funding.
           </p>
           <EChartBox
             option={regionalChartOption}
@@ -221,8 +242,9 @@ export function OverviewView({ summary, chartPalette }: OverviewViewProps) {
             Annual rainfall vs regional flood-control spend
           </h2>
           <p className="text-xs text-ink-secondary mt-0.5 mb-3">
-            Circle size encodes heavy-rain days (&gt;= 50 mm) across 8 Open-Meteo regional hubs
-            (2021 to 2024).
+            Wettest hub Region XI (3,666 mm/yr) received ~5x less funding than Region III (2,282
+            mm/yr, major low-lying basins). Circle size marks days &gt;= 50 mm (PAGASA Yellow
+            Advisory).
           </p>
           <EChartBox
             option={rainfallChartOption}
