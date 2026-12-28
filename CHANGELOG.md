@@ -2,6 +2,21 @@
 
 All notable changes to InfraPulse PH are documented here. Entries are grouped by user impact following Keep a Changelog and Semantic Versioning.
 
+## [1.2.0] - 2026-12-28
+
+### Added
+- **Reactive Marimo EDA storytelling notebook (`notebooks/01_flood_control_story.py`):** Added an interactive Python/DuckDB data story tracing raw CSV defects (`24EE0036` multi-format dates and Roxas Palawan vs Isabela conflict, `23I00087` over-ABC escalation) and proving the 366x Region III leap-year join fan-out, plus a static zero-setup HTML export at `web/public/notebooks/flood-control-story.html`.
+- **Beginner-first clarity and interview defense docs:** Added `docs/START-HERE.md` (5-minute plain-English domain primer) and `docs/INTERVIEW-PLAYBOOK.md`, upgraded `docs/WHY-AND-HOW.md` into a 4-rung explanation ladder, and expanded `GLOSSARY.md` with plain-English domain and engineering definitions.
+- **Plain-English progressive-disclosure web UX:** Added a collapsible 60-second `StartHereBanner` (linking directly to the static Marimo EDA story), keyboard-accessible `44x44 px` `?` `TermExplainer` disclosure buttons on all KPI cards across `Overview`, `Data Quality`, and `AI Triage Lab`, insight-first chart subtitles, footer links to the EDA story and dataflow diagram, and expanded Playwright desktop/mobile E2E assertions.
+- **End-of-session knowledge base maintenance:** Encoded mandatory end-of-session `.knowledge/` and `conductor/` maintenance in `AGENTS.md` and backfilled verified Phases 2 through 7 raw snapshots and wiki articles under `.knowledge/`.
+
+## [1.1.0] - 2026-12-28
+
+### Added
+- **Brand identity and dual-theme WCAG 2.2 AA design system:** Added `docs/BRAND.md`, custom SVG marks and OG cards, and Warm Stone Paper (Light) / Archival Warm Slate (Dark) editorial themes with anti-FOUC persistence.
+- **Web UX hardening and custom diagrams:** Replaced Mermaid blocks with brand-matched Light/Dark SVGs (`docs/assets/diagrams/`) and interactive browser explorers (`web/public/diagrams/`), fixed ECharts axis clipping, added deterministic cross-filtered ARIA comboboxes in `Projects`, and added live ISO 4217 PHP currency inputs in `AI Triage Lab`.
+- **System-design defense and case study:** Added `docs/WHY-AND-HOW.md` and `docs/PORTFOLIO-CASE-STUDY.md` and refreshed `README.md`.
+
 ## [1.0.0] - 2026-12-28
 
 ### Added

@@ -34,10 +34,21 @@ test.describe('InfraPulse PH portfolio data app', () => {
     await page.getByRole('button', { name: 'Switch to light mode' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
-    // 1. Overview view
+    // 1. Overview view + plain-English orientation guide and inline term explainers
     await expect(page.locator('h1')).toHaveCount(1);
     await expect(page.getByRole('heading', { name: 'Executive flood-control ledger' })).toBeVisible();
     await expect(page.getByText('PHP 547.60B')).toBeVisible();
+
+    await expect(page.getByRole('link', { name: 'Open EDA data story' })).toHaveAttribute(
+      'href',
+      './notebooks/flood-control-story.html'
+    );
+    await page.getByRole('button', { name: 'Read 60-second guide' }).click();
+    await expect(page.getByText('1. Budget ceiling (ABC)')).toBeVisible();
+    await page.getByRole('button', { name: 'Hide 60-second guide' }).click();
+
+    await page.getByRole('button', { name: 'Explain HHI' }).click();
+    await expect(page.getByText(/Herfindahl-Hirschman Index measures market share/)).toBeVisible();
 
     // 2. Projects & Anomaly Explorer (deterministic faceted comboboxes)
     await page.getByRole('button', { name: 'Projects' }).click();

@@ -7,3 +7,31 @@
 ## [2026-12-28] ingest | Milestone 1 DQ baseline
 - Disposition: New
 - Raw: raw/warehouse/2026-12-28-m1-warehouse-dq-findings.md
+
+## [2026-12-28] ingest | Philippine flood-control primer
+- Disposition: New
+- Raw: raw/domain/2026-12-28-philippine-flood-control-domain-facts.md
+
+## [2026-12-28] ingest | Accepted architecture decisions and layers
+- Disposition: New
+- Raw: raw/architecture/2026-12-28-adrs-0001-to-0005-summary.md
+
+## [2026-12-28] ingest | Phase 3 contracts, dbt, and KPIs
+- Disposition: New
+- Raw: raw/warehouse/2026-12-28-phase3-contracts-dbt-and-kpis.md
+
+## [2026-12-28] ingest | AI triage evaluation and FastAPI
+- Disposition: New
+- Raw: raw/applied-ai/2026-12-28-phase4-eval-baseline-and-fastapi.md
+
+## [2026-12-28] ingest | Civic-ledger web application
+- Disposition: New
+- Raw: raw/product/2026-12-28-phase5-6-civic-ledger-web-and-brand.md
+
+## [2026-12-28] ingest | Flood-control EDA data story
+- Disposition: New
+- Raw: raw/eda/2026-12-28-eda-storytelling-findings.md
+
+## [2026-12-28] ingest | Civic-ledger web application (Phase 7 UX & closeout)
+- Disposition: Updated
+- Raw: raw/product/2026-12-28-phase7-clarity-and-ux-closeout.md

@@ -1,0 +1,32 @@
+# Accepted architecture decisions and layers
+
+> Sources: InfraPulse PH ADR register (0001 to 0005), 2026-12-28
+> Raw: [Accepted architecture decisions (ADRs 0001 to 0005)](../../raw/architecture/2026-12-28-adrs-0001-to-0005-summary.md)
+> Updated: 2026-12-28
+
+## Overview
+
+Five accepted Architecture Decision Records (ADRs 0001 to 0005) lock InfraPulse PH's core engineering choices on a zero-cost open-source stack organized into six clean layers from public dataset acquisition to static web serving.
+
+## Five accepted decisions
+
+1. **ADR-0001 (SQL transformations and scheduling):** Uses `dbt-duckdb` for modular SQL transformations (`dbt_staging` views and `dbt_marts` tables) and GitHub Actions for scheduled orchestration instead of Airflow, Dagster, or paid dbt Cloud.
+2. **ADR-0002 (Data contracts, Parquet exports, and SLA gates):** Uses Pydantic v2 contracts, DuckDB SQL assertions, partitioned Parquet exports under `data/exports/{bronze,silver,gold}/`, and run metadata in `meta_pipeline_runs` and `meta_dq_runs`. Blocking fail SLA thresholds trigger when `silver_rows < 1` or `quarantine_rate_pct > 5.0%`; non-blocking warn thresholds trigger when `psgc_region_province_mismatch > 2.0%` or `cost_exceeds_abc > 10.0%`.
+3. **ADR-0003 (6-class AI triage and 4-trigger human review):** Maps generic DPWH descriptions into six classes (`floodwall_revetment`, `drainage_pumping`, `slope_protection`, `dredging_desilting`, `dike_levee`, `multi_scope_unclear`) evaluated on 150 stratified real projects (`eval/labeled_projects.jsonl`). Runs a zero-key deterministic baseline offline with optional Gemini, Ollama, or Anthropic adapters, and routes records to human review whenever confidence `< 0.80`, `has_psgc_region_mismatch`, `cost_exceeds_abc`, or `contract_cost_php >= 100,000,000` PHP.
+4. **ADR-0004 (FastAPI `/api/v1` and DuckDB lock separation):** Serves versioned REST endpoints with RFC 7807 (`application/problem+json`) errors, a checked-in `docs/openapi.json` contract, and separate read-only vs serialized-write DuckDB connections.
+5. **ADR-0005 (Static civic-ledger web app):** Hosts a React, TypeScript, Vite, Tailwind CSS, and Apache ECharts site free on GitHub Pages backed by compact Gold JSON snapshots (~1.2 MB gzipped). Its Phase 6 amendment removed the public API toggle from the header and added WCAG 2.2 AA Light/Dark themes, faceted ARIA comboboxes, and live ISO 4217 PHP currency inputs.
+
+## Six-layer stack
+
+1. **Acquisition:** `src/infrapulse/fetch.py` writes SHA-256 `manifest.json`.
+2. **Contracts and governance:** `src/infrapulse/contracts.py` and `src/infrapulse/lineage.py`.
+3. **Medallion warehouse:** `src/infrapulse/warehouse.py` runs Bronze, DQ Gate, Quarantine, Silver, and Gold builds.
+4. **Analytics engineering and exports:** `dbt/` (6 models, 21 tests) and `src/infrapulse/export.py`.
+5. **Applied AI and evaluation:** `src/infrapulse/triage.py` and `src/infrapulse/eval.py`.
+6. **Serving:** `src/infrapulse/api.py` and `web/`.
+
+## See also
+
+- [Phase 3 contracts, dbt, and KPIs](../warehouse/phase-3-contracts-dbt-and-kpis.md)
+- [AI triage evaluation and FastAPI](../applied-ai/triage-eval-and-api.md)
+- [Civic-ledger web application](../product/civic-ledger-web-app.md)

@@ -1,11 +1,11 @@
 # InfraPulse PH glossary
 
-Canonical vocabulary for Philippine public flood-control infrastructure, data engineering layers, and applied-AI evaluation in InfraPulse PH. Keep definitions concise and free of implementation details.
+Canonical plain-English vocabulary for Philippine public flood-control infrastructure, data engineering layers, and applied-AI evaluation in InfraPulse PH. Keep definitions concise and free of implementation details.
 
-## Philippine governance and geography
+## Philippine governance, geography, and flood structures
 
 **ABC (Approved Budget for the Contract)**:
-The official upper budget ceiling approved by a government procuring entity before bidding a public works **Contract**.
+The official legal upper budget ceiling approved by a government procuring entity before bidding a public works **Contract**. Under Philippine procurement law (RA 9184 and RA 12009), any bid above this ceiling must be disqualified.
 _Avoid_: Estimate, target price
 
 **Contract**:
@@ -16,38 +16,70 @@ _Avoid_: Deal, order
 A local field office of the **DPWH** responsible for implementing and supervising public works within a legislative district.
 _Avoid_: Branch office, local bureau
 
+**Dike (Levee)**:
+A raised embankment of packed soil, sand, and clay built parallel to a river, lake, or coast to keep floodwater inside the channel.
+_Avoid_: Dirt wall
+
 **DPWH (Department of Public Works and Highways)**:
 The Philippine executive department responsible for planning, designing, constructing, and maintaining national public infrastructure, including flood-control works.
 _Avoid_: Public works agency
 
+**Dredging (Desilting)**:
+Excavating and removing accumulated mud, sand, silt, and debris from a riverbed or waterway so the channel can carry more storm water during typhoons.
+_Avoid_: River cleaning
+
 **Flood-control project**:
-A public infrastructure record representing a flood-mitigation work such as a revetment, floodwall, drainage canal, dike, pumping station, or slope-protection structure.
+A public infrastructure record representing a flood-mitigation work such as a **Revetment**, **Floodwall**, drainage canal, **Dike (Levee)**, **Pumping station**, or **Slope protection** structure.
 _Avoid_: Ticket, item
 
+**Floodwall**:
+A vertical reinforced concrete or masonry wall built along a riverbank or coast to hold back floodwater in dense urban areas where wide sloping earth dikes do not fit.
+_Avoid_: Concrete fence
+
+**PAGASA Yellow Weather Advisory**:
+The Philippine weather agency's daily rainfall alert tier triggered when 24-hour accumulated rain reaches 50 to 100 mm, signaling potential flooding in low-lying areas.
+_Avoid_: Rain notice
+
+**Procurement bidding**:
+The competitive government process where private contractors submit price proposals for a public works project under a published **ABC** ceiling.
+_Avoid_: Auction, shopping
+
 **PSGC (Philippine Standard Geographic Code)**:
-The official hierarchical coding standard maintained by the Philippine Statistics Authority (PSA) for regions, provinces, cities, municipalities, and barangays.
+The official hierarchical coding standard maintained by the Philippine Statistics Authority (PSA) assigning unique codes to every region, province, city or municipality, and barangay.
 _Avoid_: Zip code, area code
 
 **PSGC region mismatch**:
 A geographic hygiene anomaly where a **Flood-control project** reports a region that conflicts with the official **PSGC** region of its reported province.
 _Avoid_: Bad address, location error
 
+**Pumping station**:
+A mechanical facility with electric pumps, motors, and floodgates that lifts trapped urban rainwater over a **Floodwall** or **Dike (Levee)** into a river or sea when gravity drainage fails.
+_Avoid_: Water motor
+
 **Region key**:
 The canonical normalized label for a Philippine administrative region (such as `NCR`, `CAR`, `Region III`, or `Region IV-B`) used to join project, **PSGC**, and rainfall records.
 _Avoid_: Region name, area string
 
+**Revetment**:
+A permanent protective armor layer (such as boulders, wire gabion baskets, or concrete) laid along a riverbank or dike slope to stop fast currents from eroding soil.
+_Avoid_: Bank wall
+
+**Slope protection**:
+Structural facings, riprap stone, sheet piles, or vegetation applied to exposed banks and road shoulders to prevent erosion and landslides during heavy rain.
+_Avoid_: Hill cover
+
 ## Data engineering and quality
 
 **Bronze layer**:
-The raw landing zone that preserves source records as received, tagged with batch metadata and verified against a SHA-256 **Provenance manifest**.
+The raw landing zone that preserves source records exactly as received, tagged with batch metadata and verified against a SHA-256 **Provenance manifest**.
 _Avoid_: Staging dump, raw folder
 
 **Column lineage**:
-A machine-readable map tracing how each target column in the **Silver layer** and **Gold layer** derives from upstream source fields and transformations.
+A machine-readable map tracing how each target column in the **Silver layer** and **Gold layer** derives from upstream source fields and transformation rules.
 _Avoid_: Field notes
 
 **Data contract**:
-An explicit, versioned schema and quality agreement between a data producer and downstream consumers.
+An explicit, versioned agreement specifying required columns, types, and quality rules between a data producer and downstream consumers.
 _Avoid_: Informal schema
 
 **DQ gate (Data Quality Gate)**:
@@ -55,57 +87,77 @@ The deterministic rule checkpoint between the **Bronze layer** and the **Silver 
 _Avoid_: Cleanup script
 
 **Gold layer**:
-The analytics-ready dimensional star schema and aggregated KPI views built from the **Silver layer**.
+The analytics-ready dimensional **Star schema** and aggregated KPI views built from the **Silver layer**.
 _Avoid_: Reporting dump
 
 **HHI (Herfindahl-Hirschman Index)**:
-A market-concentration measure equal to the sum of squared spend shares across contractors, ranging from near 0 (fragmented) to 10,000 (single contractor monopoly).
+A market-concentration measure equal to the sum of squared spend shares across contractors, ranging from near 0 (many small competing firms) to 10,000 (one single monopoly firm). Scores below 1,500 indicate a fragmented market.
 _Avoid_: Monopoly score
 
 **Idempotent rerun**:
-Re-executing a pipeline batch over the same input without creating duplicate records or corrupting downstream metrics.
+Re-executing a pipeline batch over the same input without creating duplicate records or distorting downstream totals.
 _Avoid_: Safe retry
 
+**Join fan-out**:
+Silent row multiplication caused by joining two tables at mismatched levels of detail (such as joining one contract to 366 daily weather rows), which inflates money totals unless aggregated first.
+_Avoid_: Duplicate join bug
+
+**Medallion architecture**:
+A three-stage warehouse pattern separating raw receipts (**Bronze layer**), cleaned and checked records (**Silver layer**), and summary analytics tables (**Gold layer**).
+_Avoid_: Three-folder setup
+
 **Provenance manifest**:
-A machine-readable record capturing each downloaded source's URL, license, SHA-256 digest, byte size, record count, and UTC timestamp.
+A machine-readable record capturing each downloaded source's URL, license, SHA-256 fingerprint, byte size, record count, and UTC timestamp.
 _Avoid_: Download log
 
 **Quarantine**:
-The isolated table holding source records rejected by blocking **DQ gate** rules so invalid data never enters the **Silver layer** or **Gold layer**.
+The isolated table holding source records rejected by blocking **DQ gate** rules so mathematically broken data never enters the **Silver layer** or **Gold layer**.
 _Avoid_: Trash table, error log
 
+**RFC 7807 problem detail**:
+A standardized HTTP error response format (`application/problem+json`) carrying machine-readable error type, title, status code, and plain-English explanation.
+_Avoid_: Raw stack trace
+
+**Schema drift**:
+An unexpected upstream change in source data structure, such as a renamed, missing, or retyped column, that breaks downstream queries unless caught early.
+_Avoid_: Column surprise
+
 **Silver layer**:
-The cleaned, deduplicated, type-normalized, and **PSGC**-enriched project table promoted from the **Bronze layer**.
+The cleaned, deduplicated, type-normalized, and **PSGC**-checked project table promoted from the **Bronze layer**.
 _Avoid_: Clean CSV
 
 **SLA gate**:
-A numeric quality threshold evaluated during a pipeline run that warns or fails the build when anomaly or quarantine rates cross an agreed limit.
+A numeric quality threshold evaluated during a pipeline run that warns or stops the build when anomaly or quarantine rates cross an agreed limit.
 _Avoid_: Soft alert
+
+**Star schema**:
+An analytical database layout placing measurable event tables (facts, such as contracts or daily rainfall) in the center linked to descriptive lookup tables (dimensions, such as locations, contractors, and dates) to prevent **Join fan-out**.
+_Avoid_: Flat table
 
 **Static Gold snapshot**:
 A compact, pre-exported JSON bundle derived from the **Gold layer** so the portfolio web app runs interactively on static hosting without a live backend server.
 _Avoid_: Mock JSON
 
-**RFC 7807 problem detail**:
-A standardized HTTP error response format (`application/problem+json`) carrying machine-readable error type, title, status code, and plain-English detail.
-_Avoid_: Raw stack trace
-
 ## Applied AI and evaluation
 
 **Confidence calibration**:
-The alignment between a model's predicted confidence score and its observed empirical accuracy on labeled data.
+The alignment between a model's stated confidence percentage and how often its predictions are actually right on labeled data.
 _Avoid_: Score tuning
 
 **Evaluation set**:
-A stratified, human-labeled dataset of real **Flood-control project** records used to measure classification quality and detect regressions offline.
+A stratified, human-labeled dataset of real **Flood-control project** records used to measure classification quality and catch accuracy drops offline.
 _Avoid_: Test prompt list
 
+**Expected Calibration Error (ECE)**:
+A numeric measure of the average gap between a classifier's predicted confidence and its real accuracy across confidence buckets (lower is closer to perfect calibration).
+_Avoid_: Error score
+
 **Human-review queue**:
-A persistent triage queue for **Flood-control project** records routed to a human analyst due to low model confidence, high budget variance, or **PSGC region mismatch**.
+A persistent triage queue for **Flood-control project** records routed to a human analyst due to low model confidence, high contract value, cost exceeding **ABC**, or **PSGC region mismatch**.
 _Avoid_: Manual bucket
 
 **Macro F1**:
-The unweighted mean of per-class F1 scores across all **Work-type taxonomy** categories, giving rare categories equal weight with frequent ones.
+The unweighted average of per-class F1 scores across all **Work-type taxonomy** categories, giving rare categories equal weight with common ones.
 _Avoid_: Average accuracy
 
 **Work-type taxonomy**:

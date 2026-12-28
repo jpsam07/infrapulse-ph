@@ -9,12 +9,13 @@ This document is the single source of truth for module ownership, dependency dir
 | `CAP-01` | `src/infrapulse/fetch.py` | Live acquisition of BetterGov DPWH CSV, PSA PSGC JSON, and Open-Meteo daily rainfall with SHA-256 `manifest.json` | None | Verified (M1) |
 | `CAP-02` | `src/infrapulse/warehouse.py` | DuckDB Bronze, Silver, and Gold star schema, 6-rule DQ gate, quarantine isolation, and idempotent upsert | `CAP-01` | Verified (M1) |
 | `CAP-03` | `src/infrapulse/cli.py` | CLI entrypoints (`fetch`, `build`, `report`, `export-bi`, `triage`, `eval`) | `CAP-01`, `CAP-02` | Verified (Phase 4) |
-| `CAP-04` | `tool/` + `.knowledge/` + root docs | Repo harness, Karpathy LLM Wiki, doc/link/style gates, and branch promotion policy enforcement | None | Verified (Phase 1) |
+| `CAP-04` | `tool/` + `.knowledge/` + root docs | Repo harness, Karpathy LLM Wiki with end-of-session maintenance rule, beginner-first primer and interview docs (`docs/START-HERE.md`, `docs/WHY-AND-HOW.md`, `docs/INTERVIEW-PLAYBOOK.md`), doc/link/style gates, and branch promotion policy enforcement | None | Verified (Phase 7) |
 | `CAP-05` | `src/infrapulse/contracts.py`, `lineage.py`, `export.py` | Pydantic v2 contracts, DuckDB SQL assertions, `meta_dq_runs`, `meta_pipeline_runs`, column lineage manifest, and BI Parquet/CSV/JSON exports | `CAP-01`, `CAP-02` | Verified (Phase 3) |
 | `CAP-06` | `dbt/` (`dbt-duckdb`) + GitHub Actions schedule | Modular Silver/Gold SQL models, 21 schema/singular tests, lineage docs, and scheduled refresh workflow | `CAP-02`, `CAP-05` | Verified (Phase 3) |
 | `CAP-07` | `src/infrapulse/triage.py`, `src/infrapulse/eval.py`, `eval/` | 6-class taxonomy, 150-row stratified real eval set, zero-key offline baseline + pluggable LLM adapter, 4-trigger human-review queue | `CAP-02`, `CAP-05` | Verified (Phase 4) |
 | `CAP-08` | `src/infrapulse/api.py`, `docs/openapi.json` | Versioned FastAPI `/api/v1` service with RFC 7807 errors, OpenAPI export, and DuckDB read/write separation | `CAP-02`, `CAP-07` | Verified (Phase 4) |
-| `CAP-09` | `web/`, `Dockerfile`, `.github/workflows/`, `docs/assets/` | Branded dual-theme React + TypeScript + ECharts app (faceted comboboxes, ISO 4217 currency inputs), Playwright E2E + WCAG 2.2 AA audit, custom architecture visuals, Docker, and GitHub Pages deploy | `CAP-05`, `CAP-07`, `CAP-08` | Verified (Phase 6) |
+| `CAP-09` | `web/`, `Dockerfile`, `.github/workflows/`, `docs/assets/` | Branded dual-theme React + TypeScript + ECharts app (`StartHereBanner`, accessible `TermExplainer` disclosures, faceted comboboxes, ISO 4217 currency inputs), Playwright E2E + WCAG 2.2 AA audit, custom architecture visuals, Docker, and GitHub Pages deploy | `CAP-05`, `CAP-07`, `CAP-08`, `CAP-10` | Verified (Phase 7) |
+| `CAP-10` | `notebooks/01_flood_control_story.py`, `web/public/notebooks/flood-control-story.html` | Reactive Marimo Python/DuckDB EDA storytelling notebook with live trace proofs (`24EE0036`, `23I00087`, 366x fan-out) and zero-setup static HTML export | `CAP-01`, `CAP-02`, `CAP-05`, `CAP-07` | Verified (Phase 7) |
 
 ## Dependency DAG
 
@@ -32,4 +33,5 @@ Upstream acquisition (`CAP-01`) and medallion storage (`CAP-02`) feed contracts,
 3. **Phase 3 (Verified):** `CAP-05` and `CAP-06` data platform hardening, contracts, lineage, `dbt-duckdb` models, and BI exports.
 4. **Phase 4 (Verified):** `CAP-07` and `CAP-08` evaluated AI triage, 150-row real eval set, human-review queue, and FastAPI service.
 5. **Phase 5 (Verified):** `CAP-09` initial static portfolio data app, Playwright E2E and accessibility verification, Docker, and CI/CD.
-6. **Phase 6 (Current):** Brand identity, Light/Dark editorial design system, chart/search/currency UX hardening, custom SVG and interactive Archify diagrams, and WH-questions interview defense documentation.
+6. **Phase 6 (Verified):** Brand identity, Light/Dark editorial design system, chart/search/currency UX hardening, custom SVG and interactive Archify diagrams, and WH-questions interview defense documentation.
+7. **Phase 7 (Verified):** `CAP-10` reactive Marimo EDA storytelling notebook and static HTML export, mandatory end-of-session `.knowledge/` maintenance and Phases 2 to 7 backfill, beginner-first documentation (`docs/START-HERE.md`, `docs/INTERVIEW-PLAYBOOK.md`, 4-rung `docs/WHY-AND-HOW.md`, expanded `GLOSSARY.md`), and plain-English progressive-disclosure web UX (`StartHereBanner`, `TermExplainer`).

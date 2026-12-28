@@ -2,7 +2,7 @@
 
 InfraPulse PH implements a medallion lakehouse, declarative data-quality gate, modular dbt transformation layer, evaluated applied-AI triage pipeline, and static interactive portfolio web app on a 100% free open-source stack.
 
-For deep architectural tradeoffs, compare-and-contrast tables, failure modes, and interview defense notes, see [docs/WHY-AND-HOW.md](WHY-AND-HOW.md).
+For a plain-English beginner walkthrough of these layers, see [docs/START-HERE.md](START-HERE.md). For deep architectural tradeoffs, rejected alternatives, failure modes, and interview preparation, see [docs/WHY-AND-HOW.md](WHY-AND-HOW.md) and [docs/INTERVIEW-PLAYBOOK.md](INTERVIEW-PLAYBOOK.md).
 
 ## End-to-end architecture
 

@@ -210,13 +210,31 @@ export function App() {
       </main>
 
       <footer className="border-t border-hairline bg-card mt-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-ink-muted">
           <span>
             InfraPulse PH · Public data: BetterGov.PH DPWH (MIT), PSA PSGC, Open-Meteo (CC BY 4.0)
           </span>
-          <span className="font-mono-tabular">
-            {summary ? `Snapshot ${summary.exported_at_utc.slice(0, 10)}` : ''}
-          </span>
+          <div className="flex flex-wrap items-center gap-4">
+            <a
+              href="./notebooks/flood-control-story.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-ink-secondary hover:text-ink-primary underline underline-offset-2"
+            >
+              EDA data story
+            </a>
+            <a
+              href="./diagrams/end-to-end-dataflow.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-ink-secondary hover:text-ink-primary underline underline-offset-2"
+            >
+              Architecture diagram
+            </a>
+            <span className="font-mono-tabular">
+              {summary ? `Snapshot ${summary.exported_at_utc.slice(0, 10)}` : ''}
+            </span>
+          </div>
         </div>
       </footer>
     </div>

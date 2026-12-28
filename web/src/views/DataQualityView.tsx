@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { TermExplainer } from '../components/TermExplainer';
 import type { DqData, LineageManifest, SummaryData } from '../types';
 
 interface DataQualityViewProps {
@@ -24,15 +25,19 @@ export function DataQualityView({ dq, summary, lineage }: DataQualityViewProps) 
           Data quality, provenance, and lineage monitor
         </h1>
         <p className="text-sm text-ink-secondary">
-          6-rule DQ gate outcomes, ADR-0002 SLA scorecard history, SHA-256 source digests, and
-          column-level lineage.
+          Every public spreadsheet passes 6 automated checks: broken math stops in Quarantine, while
+          real-world budget and geography anomalies stay visible for public audit.
         </p>
       </div>
 
       {latestRun && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="ledger-card p-5">
-            <div className="text-xs font-medium text-ink-secondary">Latest SLA status</div>
+            <TermExplainer
+              label="Latest SLA status"
+              term="SLA status"
+              explanation="Service Level Agreement quality gate. PASS means quarantine stays under 5.0%, PSGC mismatches stay under 2.0%, and over-ABC contracts stay under 10.0%."
+            />
             <div className="mt-2">
               <span
                 className={`inline-block px-2.5 py-1 rounded-full text-xs uppercase tracking-wider font-semibold ${
@@ -50,18 +55,26 @@ export function DataQualityView({ dq, summary, lineage }: DataQualityViewProps) 
           </div>
 
           <div className="ledger-card p-5">
-            <div className="text-xs font-medium text-ink-secondary">Quarantine rate</div>
+            <TermExplainer
+              label="Quarantine rate"
+              term="Quarantine"
+              explanation="Isolated holding table for mathematically broken rows (missing IDs, duplicate GlobalID, negative cost, or completion date before start date) so totals stay accurate."
+            />
             <div className="font-mono-tabular text-2xl font-semibold mt-1 text-ink-primary">
               {latestRun.quarantine_rate_pct.toFixed(2)}%
             </div>
             <div className="text-xs text-ink-muted mt-1">
-              {latestRun.quarantined_rows} blocked of {latestRun.bronze_rows.toLocaleString()} Bronze
-              rows (SLA &lt;= 5.0%)
+              {latestRun.quarantined_rows} blocked of {latestRun.bronze_rows.toLocaleString()} raw
+              Bronze rows (SLA &lt;= 5.0%)
             </div>
           </div>
 
           <div className="ledger-card p-5">
-            <div className="text-xs font-medium text-ink-secondary">PSGC mismatch rate</div>
+            <TermExplainer
+              label="PSGC mismatch rate"
+              term="PSGC mismatch"
+              explanation="Contracts where the reported region contradicts the official Philippine Statistics Authority region for that province (for example, Roxas, Palawan tagged under Isabela)."
+            />
             <div className="font-mono-tabular text-2xl font-semibold mt-1 text-warn-ink">
               {latestRun.psgc_mismatch_pct.toFixed(2)}%
             </div>
@@ -71,7 +84,11 @@ export function DataQualityView({ dq, summary, lineage }: DataQualityViewProps) 
           </div>
 
           <div className="ledger-card p-5">
-            <div className="text-xs font-medium text-ink-secondary">Cost exceeds ABC rate</div>
+            <TermExplainer
+              label="Cost exceeds ABC rate"
+              term="Cost exceeds ABC"
+              explanation="Under Philippine procurement law (RA 9184 and RA 12009), the Approved Budget for the Contract (ABC) is the legal maximum bid ceiling. These rows stay visible for audit."
+            />
             <div className="font-mono-tabular text-2xl font-semibold mt-1 text-danger-ink">
               {latestRun.cost_exceeds_abc_pct.toFixed(2)}%
             </div>
