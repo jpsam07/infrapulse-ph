@@ -2,7 +2,7 @@
 
 InfraPulse PH solves three concrete data-engineering and public-analytics problems across **9,855 real Philippine DPWH flood-control contracts** (**PHP 547.60 billion**, 2018 to 2025): broken raw spreadsheets, unmeasured climate-to-spend alignment, and a 64.5% generic work-type label wall.
 
-- **New to Philippine flood-control data or data engineering?** Read [docs/START-HERE.md](START-HERE.md) first, or walk through the interactive data story at [web/public/notebooks/flood-control-story.html](../web/public/notebooks/flood-control-story.html).
+- **New to Philippine flood-control data or data engineering?** Read [docs/START-HERE.md](START-HERE.md) first, or walk through the interactive Marimo data story in [notebooks/01_flood_control_story.py](../notebooks/01_flood_control_story.py) (served live at `/notebook/`).
 - **Preparing for a live interview?** Use the spoken scripts, recruiter-vs-staff translation cards, and 16 tough follow-up drills in [docs/INTERVIEW-PLAYBOOK.md](INTERVIEW-PLAYBOOK.md).
 - **Need a one-sentence term definition?** Check [GLOSSARY.md](../GLOSSARY.md).
 

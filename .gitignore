@@ -20,5 +20,6 @@ dbt/dbt_packages/
 web/node_modules/
 web/dist/
 web/public/data/
+web/public/notebook/
 web/test-results/
 web/playwright-report/

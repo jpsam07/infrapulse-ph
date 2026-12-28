@@ -18,6 +18,14 @@ from infrapulse.eval import (
 )
 from infrapulse.export import export_bi_artifacts
 from infrapulse.fetch import fetch_all
+from infrapulse.notebook_export import (
+    DEFAULT_EVAL_BASELINE,
+    DEFAULT_GOLD_WEB_DIR,
+    DEFAULT_NOTEBOOK_SOURCE,
+    DEFAULT_STAGING_DIR,
+    DEFAULT_WASM_OUTPUT_DIR,
+    export_wasm_notebook,
+)
 from infrapulse.triage import TriageInput, triage_project
 from infrapulse.warehouse import build_warehouse
 
@@ -99,6 +107,16 @@ def main() -> None:
     p_oas = sub.add_parser("export-openapi", help="Write FastAPI OpenAPI JSON schema")
     p_oas.add_argument("--out", type=Path, default=Path("docs/openapi.json"))
 
+    p_nb = sub.add_parser(
+        "export-notebook",
+        help="Build browser-executed Marimo html-wasm notebook from verified Gold JSON exports",
+    )
+    p_nb.add_argument("--source", type=Path, default=DEFAULT_NOTEBOOK_SOURCE)
+    p_nb.add_argument("--gold-web-dir", type=Path, default=DEFAULT_GOLD_WEB_DIR)
+    p_nb.add_argument("--eval-path", type=Path, default=DEFAULT_EVAL_BASELINE)
+    p_nb.add_argument("--staging-dir", type=Path, default=DEFAULT_STAGING_DIR)
+    p_nb.add_argument("--output-dir", type=Path, default=DEFAULT_WASM_OUTPUT_DIR)
+
     args = parser.parse_args()
     if args.cmd == "fetch":
         manifest = fetch_all(args.raw_dir)
@@ -133,6 +151,15 @@ def main() -> None:
     elif args.cmd == "export-openapi":
         out = export_openapi_schema(args.out)
         print(json.dumps({"openapi_path": str(out)}, indent=2))
+    elif args.cmd == "export-notebook":
+        result = export_wasm_notebook(
+            source_notebook=args.source,
+            gold_web_dir=args.gold_web_dir,
+            eval_path=args.eval_path,
+            staging_dir=args.staging_dir,
+            output_dir=args.output_dir,
+        )
+        print(json.dumps(result, indent=2))
 
 
 if __name__ == "__main__":

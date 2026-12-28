@@ -1,14 +1,14 @@
 # Accepted architecture decisions and layers
 
-> Sources: InfraPulse PH ADR register (0001 to 0006), 2026-12-28 to 2026-12-29
-> Raw: [Accepted architecture decisions (ADRs 0001 to 0005)](../../raw/architecture/2026-12-28-adrs-0001-to-0005-summary.md), [Phase 8 Story tab, ADR-0006, and WCAG 2.2 AA verification receipt](../../raw/product/2026-12-29-phase8-story-tab-and-wcag-audit.md)
+> Sources: InfraPulse PH ADR register (0001 to 0007), 2026-12-28 to 2026-12-29
+> Raw: [Accepted architecture decisions (ADRs 0001 to 0005)](../../raw/architecture/2026-12-28-adrs-0001-to-0005-summary.md), [Phase 8 Story tab, ADR-0006, and WCAG 2.2 AA verification receipt](../../raw/product/2026-12-29-phase8-story-tab-and-wcag-audit.md), [Phase 9 interactive Marimo html-wasm notebook and ADR-0007 verification receipt](../../raw/product/2026-12-29-phase9-marimo-wasm-notebook.md)
 > Updated: 2026-12-29
 
 ## Overview
 
-Six accepted Architecture Decision Records (ADRs 0001 to 0006) lock InfraPulse PH's core engineering choices on a zero-cost open-source stack organized into six clean layers from public dataset acquisition to static web serving.
+Seven accepted Architecture Decision Records (ADRs 0001 to 0007) lock InfraPulse PH's core engineering choices on a zero-cost open-source stack organized into six clean layers from public dataset acquisition to static web and browser-WASM serving.
 
-## Six accepted decisions
+## Seven accepted decisions
 
 1. **ADR-0001 (SQL transformations and scheduling):** Uses `dbt-duckdb` for modular SQL transformations (`dbt_staging` views and `dbt_marts` tables) and GitHub Actions for scheduled orchestration instead of Airflow, Dagster, or paid dbt Cloud.
 2. **ADR-0002 (Data contracts, Parquet exports, and SLA gates):** Uses Pydantic v2 contracts, DuckDB SQL assertions, partitioned Parquet exports under `data/exports/{bronze,silver,gold}/`, and run metadata in `meta_pipeline_runs` and `meta_dq_runs`. Blocking fail SLA thresholds trigger when `silver_rows < 1` or `quarantine_rate_pct > 5.0%`; non-blocking warn thresholds trigger when `psgc_region_province_mismatch > 2.0%` or `cost_exceeds_abc > 10.0%`.
@@ -16,6 +16,7 @@ Six accepted Architecture Decision Records (ADRs 0001 to 0006) lock InfraPulse P
 4. **ADR-0004 (FastAPI `/api/v1` and DuckDB lock separation):** Serves versioned REST endpoints with RFC 7807 (`application/problem+json`) errors, a checked-in `docs/openapi.json` contract, and separate read-only vs serialized-write DuckDB connections.
 5. **ADR-0005 (Static civic-ledger web app):** Hosts a React, TypeScript, Vite, Tailwind CSS, and Apache ECharts site free on GitHub Pages backed by compact Gold JSON snapshots (~1.2 MB gzipped). Its Phase 6 amendment removed the public API toggle from the header and added WCAG 2.2 AA Light/Dark themes, faceted ARIA comboboxes, and live ISO 4217 PHP currency inputs.
 6. **ADR-0006 (Phased EDA storytelling and accessible sticky scrollytelling):** Exports deterministic DuckDB statistical receipts (`eda.json`) powering both the 6-chapter Marimo notebook and an opening `Story` tab (`StoryView.tsx`) using lightweight CSS `position: sticky`, `IntersectionObserver`, and Apache ECharts with `@media (prefers-reduced-motion: reduce)` support and zero scroll hijacking.
+7. **ADR-0007 (Browser-executed Marimo `html-wasm` notebook):** Refactors `notebooks/01_flood_control_story.py` to pure Python stdlib plus `marimo` reading verified Gold JSON receipts (`eda.json`, `summary.json` with `top_contracts_by_region`, `eval.json`), builds clean WASM output into gitignored `web/public/notebook/` via `infrapulse export-notebook` (`--mode run --no-show-code --no-sandbox`, removing stray `CLAUDE.md`, adding `.nojekyll`), pins `marimo` in `[dependency-groups].notebook`, and verifies live Pyodide interaction in Playwright.
 
 ## Six-layer stack
 

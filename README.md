@@ -10,7 +10,7 @@
 InfraPulse PH checks **9,855 real Philippine DPWH flood-control contracts** worth **PHP 547.60 billion** against official PSA geographic codes and Open-Meteo historical rainfall. It catches broken dates, impossible province-region pairs, and over-budget contracts without hiding audit evidence, resolves a `64.5%` generic work-type label wall with evaluated AI + human review, and publishes an interactive public ledger at `$0` hosting cost.
 
 - **New to Philippine flood-control data or data engineering?** Start with [docs/START-HERE.md](docs/START-HERE.md) (plain-English primer tracing one real contract from raw CSV to dashboard).
-- **See the real data break and recover step by step:** Open the interactive Marimo EDA story (`uv run marimo run notebooks/01_flood_control_story.py`) or read the zero-setup static page at [web/public/notebooks/flood-control-story.html](web/public/notebooks/flood-control-story.html).
+- **See the real data break and recover step by step:** Open the interactive browser-executed Marimo EDA notebook (`uv run marimo run notebooks/01_flood_control_story.py`, or published live at `/notebook/` via `uv run infrapulse export-notebook`).
 - **System design and interview preparation:** Read [docs/WHY-AND-HOW.md](docs/WHY-AND-HOW.md) (4-rung architectural tradeoffs) and [docs/INTERVIEW-PLAYBOOK.md](docs/INTERVIEW-PLAYBOOK.md) (spoken scripts and 16 tough Q&A drills).
 - **Interactive architecture:** Open [end-to-end-dataflow.html](web/public/diagrams/end-to-end-dataflow.html) or [warehouse-erd.html](web/public/diagrams/warehouse-erd.html) locally in any browser (also published with the static web bundle).
 
@@ -86,20 +86,21 @@ uv run uvicorn infrapulse.api:app --host 127.0.0.1 --port 8000
 docker compose up --build
 ```
 
-### 4. Launch the interactive civic-ledger web app
+### 4. Launch the interactive civic-ledger web app and WASM notebook
 
 ```bash
 mkdir -p web/public/data
 cp data/exports/web/summary.json data/exports/web/eda.json data/exports/web/projects.json data/exports/web/dq.json web/public/data/
 cp eval/baseline.json web/public/data/eval.json
 cp data/exports/lineage_manifest.json web/public/data/lineage.json
+uv run infrapulse export-notebook
 cd web && npm install && npm run dev
 ```
 
 ## Documentation index
 
 - Plain-English beginner primer (zero prior domain knowledge): [docs/START-HERE.md](docs/START-HERE.md)
-- Interactive Marimo EDA and data story: [notebooks/01_flood_control_story.py](notebooks/01_flood_control_story.py) and static HTML [web/public/notebooks/flood-control-story.html](web/public/notebooks/flood-control-story.html)
+- Interactive Marimo EDA and data story: [notebooks/01_flood_control_story.py](notebooks/01_flood_control_story.py) (exported to browser WASM at `/notebook/` via `uv run infrapulse export-notebook`)
 - System design and 4-rung architectural tradeoffs: [docs/WHY-AND-HOW.md](docs/WHY-AND-HOW.md)
 - Spoken interview scripts, translations, and Q&A drills: [docs/INTERVIEW-PLAYBOOK.md](docs/INTERVIEW-PLAYBOOK.md)
 - Portfolio case study and positioning playbook: [docs/PORTFOLIO-CASE-STUDY.md](docs/PORTFOLIO-CASE-STUDY.md)
@@ -109,7 +110,7 @@ cd web && npm install && npm run dev
 - Civic-ledger dual-theme design system and WCAG 2.2 AA rules: [DESIGN.md](DESIGN.md)
 - Canonical domain vocabulary: [GLOSSARY.md](GLOSSARY.md)
 - Architecture, layer boundaries, and Cloud-to-OSS matrix: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- Architecture decision records (`0001` to `0006`): [docs/adr/README.md](docs/adr/README.md)
+- Architecture decision records (`0001` to `0007`): [docs/adr/README.md](docs/adr/README.md)
 - Phased EDA story context and shared 6-chapter blueprint: [docs/EDA-STORY-CONTEXT.md](docs/EDA-STORY-CONTEXT.md), [docs/EDA-STORY-BLUEPRINT.md](docs/EDA-STORY-BLUEPRINT.md)
 - Data provenance, star schema, mapping, and dictionary: [docs/DATA.md](docs/DATA.md), [docs/SOURCE_TO_TARGET_MAPPING.md](docs/SOURCE_TO_TARGET_MAPPING.md), [docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md)
 - Business requirements and ops runbook: [docs/BRD-FRD.md](docs/BRD-FRD.md), [docs/RUNBOOK.md](docs/RUNBOOK.md)

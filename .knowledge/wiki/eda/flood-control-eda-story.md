@@ -1,12 +1,12 @@
 # Flood-control EDA data story
 
 > Sources: InfraPulse PH EDA profiling engine (`src/infrapulse/eda.py`) and Marimo EDA notebook (`notebooks/01_flood_control_story.py`), 2026-12-29
-> Raw: [Exploratory Data Analysis (EDA) and data storytelling receipts](../../raw/eda/2026-12-28-eda-storytelling-findings.md); [Comprehensive Phase 8 statistical EDA audit receipts](../../raw/eda/2026-12-29-comprehensive-eda-audit.md)
+> Raw: [Exploratory Data Analysis (EDA) and data storytelling receipts](../../raw/eda/2026-12-28-eda-storytelling-findings.md); [Comprehensive Phase 8 statistical EDA audit receipts](../../raw/eda/2026-12-29-comprehensive-eda-audit.md); [Phase 9 interactive Marimo html-wasm notebook and ADR-0007 verification receipt](../../raw/product/2026-12-29-phase9-marimo-wasm-notebook.md)
 > Updated: 2026-12-29
 
 ## Overview
 
-The deterministic EDA engine (`src/infrapulse/eda.py`) exports verified statistical receipts (`web/public/data/eda.json`) that power both the reactive Marimo notebook (`notebooks/01_flood_control_story.py`) and the in-app `Story` experience. Across `9,855` validated contracts (`2018` to `2025`, `2,409` unique contractors, PHP `547.60B`), the audit exposes structural format errors, distribution skew, schedule delays, local market concentration, and honest data-coverage limits.
+The deterministic EDA engine (`src/infrapulse/eda.py`) exports verified statistical receipts (`eda.json`, alongside `summary.json` and `eval.json`) that power both the pure-Python browser-executed Marimo `html-wasm` notebook (`notebooks/01_flood_control_story.py`, built to `/notebook/` via `infrapulse export-notebook`, `ADR-0007`) and the in-app `Story` experience. Across `9,855` validated contracts (`2018` to `2025`, `2,409` unique contractors, PHP `547.60B`), the audit exposes structural format errors, distribution skew, schedule delays, local market concentration, and honest data-coverage limits.
 
 ## Raw data formats, missingness, and PSGC mismatches
 

@@ -695,6 +695,9 @@ dev = [
     { name = "pytest" },
     { name = "ruff" },
 ]
+notebook = [
+    { name = "marimo" },
+]
 
 [package.metadata]
 requires-dist = [
@@ -713,6 +716,7 @@ dev = [
     { name = "pytest", specifier = ">=8.3.0" },
     { name = "ruff", specifier = ">=0.8.0" },
 ]
+notebook = [{ name = "marimo", specifier = ">=0.13.0" }]
 
 [[package]]
 name = "iniconfig"
