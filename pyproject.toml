@@ -17,8 +17,11 @@ dependencies = [
 infrapulse = "infrapulse.cli:main"
 
 [dependency-groups]
-dev = [
+notebook = [
     "marimo>=0.13.0",
+]
+dev = [
+    { include-group = "notebook" },
     "mypy>=2.5.0",
     "pytest>=8.3.0",
     "ruff>=0.8.0",

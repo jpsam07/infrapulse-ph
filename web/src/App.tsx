@@ -247,7 +247,7 @@ export function App() {
           </span>
           <div className="flex flex-wrap items-center gap-4">
             <a
-              href="./notebooks/flood-control-story.html"
+              href="./notebook/"
               target="_blank"
               rel="noopener noreferrer"
               className="text-ink-secondary hover:text-ink-primary underline underline-offset-2"

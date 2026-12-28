@@ -340,12 +340,12 @@ export function StoryView({
           </div>
 
           <a
-            href="./notebooks/flood-control-story.html"
+            href="./notebook/"
             target="_blank"
             rel="noopener noreferrer"
             className="min-h-[44px] px-4 inline-flex items-center rounded border border-hairline bg-subtle text-xs font-semibold text-ink-primary hover:bg-canvas transition-colors"
           >
-            Open static Marimo notebook
+            Open interactive Marimo notebook
           </a>
         </div>
 
@@ -1011,12 +1011,12 @@ export function StoryView({
                 Open AI Triage Lab
               </button>
               <a
-                href="./notebooks/flood-control-story.html"
+                href="./notebook/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="min-h-[44px] px-4 inline-flex items-center rounded border border-hairline bg-card text-ink-primary text-xs font-semibold hover:bg-subtle transition-colors"
               >
-                Read full Marimo notebook
+                Try the triage simulator in Marimo
               </a>
             </div>
           </article>

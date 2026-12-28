@@ -29,7 +29,10 @@ jobs:
       - name: Typecheck with mypy
         run: uv run mypy src
 
-      - name: Run offline unit, dbt, eval-regression, and API tests
+      - name: Lint Marimo notebook
+        run: uv run marimo check notebooks/01_flood_control_story.py
+
+      - name: Run offline unit, dbt, eval-regression, API, and WASM notebook staging tests
         run: uv run pytest -v
 
       - name: Verify docs and harness gates
