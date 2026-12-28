@@ -1,8 +1,12 @@
-# Tech Stack
+# Tech stack
 
-- **Language & Packaging:** Python 3.11+, managed with `uv`
-- **Analytical Warehouse:** DuckDB (Bronze, Silver, Gold medallion SQL layers)
-- **HTTP Ingestion:** `httpx` with SHA-256 provenance manifests
-- **Testing & Quality:** `pytest`, `ruff`
-- **Planned Milestone 2:** FastAPI REST service, evaluated AI classification with offline deterministic stub + optional Claude/Gemini adapter
-- **Planned Milestone 3:** BI exports (CSV/Parquet), static KPI report, `Dockerfile`, GitHub Actions CI, `docs/BRD-FRD.md`, `docs/SOURCE_TO_TARGET_MAPPING.md`, `docs/RUNBOOK.md`
+Locked architectural decisions live in [docs/adr/README.md](../docs/adr/README.md).
+
+- **Language & packaging:** Python 3.11+, managed with `uv`
+- **Analytical warehouse & transformations:** DuckDB + `dbt-duckdb` (Bronze/Silver/Gold medallion SQL models and schema tests; ADR-0001)
+- **Data contracts & exports:** Pydantic v2 + DuckDB SQL assertions, partitioned Parquet/CSV + compact Gold JSON snapshots (ADR-0002, ADR-0005)
+- **HTTP ingestion:** `httpx` with SHA-256 provenance manifests
+- **Applied AI & evaluation:** 6-class taxonomy, 150-row real eval set, deterministic zero-key offline baseline + optional Gemini/Ollama/Claude adapter (ADR-0003)
+- **Backend API:** FastAPI `/api/v1` with RFC 7807 errors, OpenAPI export, and DuckDB read/write separation (ADR-0004)
+- **Interactive portfolio app:** Static React + TypeScript + Vite + Tailwind CSS + Apache ECharts deployed free on GitHub Pages (ADR-0005)
+- **Testing, linting & ops:** `pytest`, `ruff`, Playwright E2E + WCAG 2.2 AA checks, multi-stage `Dockerfile`, GitHub Actions CI/CD
