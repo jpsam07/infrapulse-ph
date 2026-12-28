@@ -8,8 +8,17 @@ from pathlib import Path
 
 import duckdb
 
+from infrapulse.api import export_openapi_schema
+from infrapulse.eval import (
+    DEFAULT_BASELINE_PATH,
+    DEFAULT_EVAL_SET,
+    check_eval_regression,
+    run_evaluation,
+    write_eval_report,
+)
 from infrapulse.export import export_bi_artifacts
 from infrapulse.fetch import fetch_all
+from infrapulse.triage import TriageInput, triage_project
 from infrapulse.warehouse import build_warehouse
 
 DEFAULT_RAW_DIR = Path("data/raw")
@@ -76,6 +85,20 @@ def main() -> None:
     p_exp.add_argument("--export-dir", type=Path, default=DEFAULT_EXPORT_DIR)
     p_exp.add_argument("--raw-dir", type=Path, default=DEFAULT_RAW_DIR)
 
+    p_tri = sub.add_parser("triage", help="Classify a project description and evaluate HITL escalation")
+    p_tri.add_argument("--description", required=True)
+    p_tri.add_argument("--type-of-work", default="")
+    p_tri.add_argument("--provider", default="offline")
+
+    p_eval = sub.add_parser("eval", help="Run offline 150-row AI evaluation and optional regression check")
+    p_eval.add_argument("--eval-set", type=Path, default=DEFAULT_EVAL_SET)
+    p_eval.add_argument("--provider", default="offline")
+    p_eval.add_argument("--write-baseline", type=Path, default=None)
+    p_eval.add_argument("--check-baseline", type=Path, default=None)
+
+    p_oas = sub.add_parser("export-openapi", help="Write FastAPI OpenAPI JSON schema")
+    p_oas.add_argument("--out", type=Path, default=Path("docs/openapi.json"))
+
     args = parser.parse_args()
     if args.cmd == "fetch":
         manifest = fetch_all(args.raw_dir)
@@ -93,6 +116,23 @@ def main() -> None:
     elif args.cmd == "export-bi":
         result = export_bi_artifacts(args.db_path, args.export_dir, raw_dir=args.raw_dir)
         print(json.dumps(result, indent=2))
+    elif args.cmd == "triage":
+        res = triage_project(
+            TriageInput(project_description=args.description, type_of_work=args.type_of_work),
+            provider=args.provider,
+        )
+        print(res.model_dump_json(indent=2))
+    elif args.cmd == "eval":
+        report = run_evaluation(eval_path=args.eval_set, provider=args.provider)
+        if args.write_baseline:
+            write_eval_report(report, args.write_baseline)
+        if args.check_baseline or DEFAULT_BASELINE_PATH.is_file():
+            bpath = args.check_baseline or DEFAULT_BASELINE_PATH
+            report["regression_check"] = check_eval_regression(report, baseline_path=bpath)
+        print(json.dumps(report, indent=2))
+    elif args.cmd == "export-openapi":
+        out = export_openapi_schema(args.out)
+        print(json.dumps({"openapi_path": str(out)}, indent=2))
 
 
 if __name__ == "__main__":

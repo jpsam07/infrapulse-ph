@@ -1,0 +1,393 @@
+"""FastAPI /api/v1 service with RFC 7807 errors and DuckDB read/write separation (ADR-0004)."""
+
+from __future__ import annotations
+
+import json
+import os
+import threading
+from pathlib import Path
+from typing import Any
+
+import duckdb
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+
+from infrapulse.triage import (
+    ReviewQueueItem,
+    ReviewResolutionRequest,
+    TriageInput,
+    TriageResult,
+    enqueue_review_item,
+    ensure_review_queue_table,
+    list_review_queue,
+    resolve_review_item,
+    triage_project,
+)
+
+DEFAULT_DB_PATH = Path("data/warehouse/infrapulse.duckdb")
+_WRITE_LOCK = threading.Lock()
+
+
+class ProblemDetail(BaseModel):
+    """RFC 7807 structured HTTP problem detail."""
+
+    type: str = "about:blank"
+    title: str
+    status: int
+    detail: str
+    instance: str
+
+
+def _problem_response(
+    *,
+    request: Request,
+    status: int,
+    title: str,
+    detail: str,
+    problem_type: str = "about:blank",
+) -> JSONResponse:
+    payload = ProblemDetail(
+        type=problem_type,
+        title=title,
+        status=status,
+        detail=detail,
+        instance=str(request.url.path),
+    )
+    return JSONResponse(
+        status_code=status,
+        content=payload.model_dump(),
+        media_type="application/problem+json",
+    )
+
+
+def _connect_read(db_path: Path) -> duckdb.DuckDBPyConnection:
+    if not db_path.is_file():
+        raise HTTPException(
+            status_code=503,
+            detail=f"DuckDB warehouse not found at {db_path}. Run `infrapulse build` first.",
+        )
+    return duckdb.connect(str(db_path), read_only=True)
+
+
+def create_app(db_path: Path | None = None) -> FastAPI:
+    """Create a configured FastAPI application bound to a DuckDB warehouse path."""
+    resolved_db = db_path or Path(os.getenv("INFRAPULSE_DB_PATH", str(DEFAULT_DB_PATH)))
+
+    app = FastAPI(
+        title="InfraPulse PH API",
+        version="0.4.0",
+        description=(
+            "Philippine public flood-control infrastructure warehouse, data-quality audit, "
+            "evaluated AI work-type triage, and human-in-the-loop review API."
+        ),
+    )
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+        allow_headers=["*"],
+    )
+
+    @app.exception_handler(HTTPException)
+    async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
+        return _problem_response(
+            request=request,
+            status=exc.status_code,
+            title="HTTP Error",
+            detail=str(exc.detail),
+            problem_type=f"https://infrapulse.ph/errors/http-{exc.status_code}",
+        )
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_exception_handler(
+        request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        return _problem_response(
+            request=request,
+            status=422,
+            title="Validation Error",
+            detail=json.dumps(exc.errors(), default=str),
+            problem_type="https://infrapulse.ph/errors/validation-error",
+        )
+
+    @app.exception_handler(Exception)
+    async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+        return _problem_response(
+            request=request,
+            status=500,
+            title="Internal Server Error",
+            detail=str(exc),
+            problem_type="https://infrapulse.ph/errors/internal-error",
+        )
+
+    @app.get("/health", tags=["Health"])
+    def health() -> dict[str, str]:
+        return {"status": "ok", "service": "infrapulse-ph"}
+
+    @app.get("/ready", tags=["Health"])
+    def ready() -> dict[str, Any]:
+        con = _connect_read(resolved_db)
+        try:
+            row = con.execute("SELECT COUNT(*) FROM v_kpi_regional_summary").fetchone()
+            regions = int(row[0]) if row else 0
+            return {"status": "ready", "db_path": str(resolved_db), "regions": regions}
+        finally:
+            con.close()
+
+    @app.get("/api/v1/kpis/regional", tags=["KPIs"])
+    def get_regional_kpis() -> dict[str, Any]:
+        cols = [
+            "region_key",
+            "project_count",
+            "total_contract_cost_php",
+            "avg_contract_cost_php",
+            "avg_budget_variance_pct",
+            "avg_schedule_variance_days",
+            "psgc_mismatch_count",
+            "psgc_mismatch_pct",
+            "missing_municipality_count",
+            "national_spend_share_pct",
+            "spend_rank",
+        ]
+        con = _connect_read(resolved_db)
+        try:
+            rows = con.execute(f"SELECT {', '.join(cols)} FROM v_kpi_regional_summary").fetchall()
+            items = [dict(zip(cols, r, strict=True)) for r in rows]
+            return {"count": len(items), "items": items}
+        finally:
+            con.close()
+
+    @app.get("/api/v1/kpis/contractors", tags=["KPIs"])
+    def get_contractor_kpis(
+        limit: int = Query(default=25, ge=1, le=200),
+    ) -> dict[str, Any]:
+        cols = [
+            "contractor_clean",
+            "is_joint_venture",
+            "project_count",
+            "total_contract_cost_php",
+            "spend_share_pct",
+            "cumulative_spend_pct",
+            "national_hhi",
+        ]
+        con = _connect_read(resolved_db)
+        try:
+            rows = con.execute(
+                f"SELECT {', '.join(cols)} FROM v_kpi_contractor_concentration LIMIT ?",
+                [limit],
+            ).fetchall()
+            items = [dict(zip(cols, r, strict=True)) for r in rows]
+            national_hhi = float(items[0]["national_hhi"]) if items else 0.0
+            return {"count": len(items), "national_hhi": national_hhi, "items": items}
+        finally:
+            con.close()
+
+    @app.get("/api/v1/kpis/rainfall-vs-spend", tags=["KPIs"])
+    def get_rainfall_vs_spend() -> dict[str, Any]:
+        cols = [
+            "region_key",
+            "infra_year",
+            "project_count",
+            "total_contract_cost_php",
+            "annual_precipitation_mm",
+            "heavy_rain_days",
+        ]
+        con = _connect_read(resolved_db)
+        try:
+            rows = con.execute(f"SELECT {', '.join(cols)} FROM v_kpi_rainfall_vs_spend").fetchall()
+            items = [dict(zip(cols, r, strict=True)) for r in rows]
+            return {"count": len(items), "items": items}
+        finally:
+            con.close()
+
+    @app.get("/api/v1/projects", tags=["Projects"])
+    def list_projects(
+        limit: int = Query(default=25, ge=1, le=200),
+        offset: int = Query(default=0, ge=0),
+        region_key: str | None = None,
+        infra_year: int | None = None,
+        has_psgc_mismatch: bool | None = None,
+        cost_exceeds_abc: bool | None = None,
+        q: str | None = None,
+    ) -> dict[str, Any]:
+        where: list[str] = []
+        params: list[Any] = []
+        if region_key:
+            where.append("region_key = ?")
+            params.append(region_key)
+        if infra_year is not None:
+            where.append("infra_year = ?")
+            params.append(infra_year)
+        if has_psgc_mismatch is not None:
+            where.append("has_psgc_region_mismatch = ?")
+            params.append(has_psgc_mismatch)
+        if cost_exceeds_abc is True:
+            where.append("contract_cost_php > abc_php")
+        elif cost_exceeds_abc is False:
+            where.append("contract_cost_php <= abc_php")
+        if q:
+            where.append(
+                "(LOWER(project_description) LIKE ? OR LOWER(contract_id) LIKE ? OR LOWER(contractor_clean) LIKE ?)"
+            )
+            like = f"%{q.strip().lower()}%"
+            params.extend([like, like, like])
+
+        where_sql = f"WHERE {' AND '.join(where)}" if where else ""
+        cols = [
+            "global_id",
+            "contract_id",
+            "infra_year",
+            "region_key",
+            "province_reported",
+            "psgc_expected_region_key",
+            "municipality_clean",
+            "project_description",
+            "type_of_work",
+            "contractor_clean",
+            "abc_php",
+            "contract_cost_php",
+            "budget_variance_pct",
+            "has_psgc_region_mismatch",
+            "has_missing_municipality",
+        ]
+        con = _connect_read(resolved_db)
+        try:
+            total_row = con.execute(
+                f"SELECT COUNT(*) FROM silver_flood_projects {where_sql}", params
+            ).fetchone()
+            total = int(total_row[0]) if total_row else 0
+            rows = con.execute(
+                f"SELECT {', '.join(cols)} FROM silver_flood_projects {where_sql} "
+                "ORDER BY contract_cost_php DESC LIMIT ? OFFSET ?",
+                [*params, limit, offset],
+            ).fetchall()
+            items = [dict(zip(cols, r, strict=True)) for r in rows]
+            return {"total": total, "limit": limit, "offset": offset, "items": items}
+        finally:
+            con.close()
+
+    @app.get("/api/v1/dq/runs", tags=["Data Quality"])
+    def get_dq_runs(limit: int = Query(default=20, ge=1, le=100)) -> dict[str, Any]:
+        cols = [
+            "batch_id",
+            "evaluated_at",
+            "bronze_rows",
+            "silver_rows",
+            "quarantined_rows",
+            "quarantine_rate_pct",
+            "psgc_mismatch_count",
+            "psgc_mismatch_pct",
+            "missing_municipality_count",
+            "cost_exceeds_abc_count",
+            "cost_exceeds_abc_pct",
+            "sla_status",
+            "sla_messages_json",
+        ]
+        con = _connect_read(resolved_db)
+        try:
+            rows = con.execute(
+                f"SELECT {', '.join(cols)} FROM meta_dq_runs ORDER BY evaluated_at DESC LIMIT ?",
+                [limit],
+            ).fetchall()
+            items = [
+                {
+                    col: (val.isoformat() if hasattr(val, "isoformat") else val)
+                    for col, val in zip(cols, r, strict=True)
+                }
+                for r in rows
+            ]
+            return {"count": len(items), "items": items}
+        finally:
+            con.close()
+
+    @app.get("/api/v1/dq/quarantine", tags=["Data Quality"])
+    def get_quarantine(
+        limit: int = Query(default=50, ge=1, le=200),
+        offset: int = Query(default=0, ge=0),
+    ) -> dict[str, Any]:
+        cols = ["batch_id", "quarantined_at", "global_id", "contract_id", "rule_name", "reason"]
+        con = _connect_read(resolved_db)
+        try:
+            total_row = con.execute("SELECT COUNT(*) FROM quarantine_projects").fetchone()
+            total = int(total_row[0]) if total_row else 0
+            rows = con.execute(
+                f"SELECT {', '.join(cols)} FROM quarantine_projects ORDER BY quarantined_at DESC LIMIT ? OFFSET ?",
+                [limit, offset],
+            ).fetchall()
+            items = [
+                {
+                    col: (val.isoformat() if hasattr(val, "isoformat") else val)
+                    for col, val in zip(cols, r, strict=True)
+                }
+                for r in rows
+            ]
+            return {"total": total, "limit": limit, "offset": offset, "items": items}
+        finally:
+            con.close()
+
+    @app.post("/api/v1/triage", response_model=TriageResult, tags=["AI Triage"])
+    def post_triage(payload: TriageInput) -> TriageResult:
+        result = triage_project(payload)
+        if payload.enqueue_if_needed and result.needs_human_review:
+            with _WRITE_LOCK:
+                resolved_db.parent.mkdir(parents=True, exist_ok=True)
+                con = duckdb.connect(str(resolved_db))
+                try:
+                    review_id = enqueue_review_item(con, payload, result)
+                    result = result.model_copy(update={"review_id": review_id})
+                finally:
+                    con.close()
+        return result
+
+    @app.get("/api/v1/review-queue", tags=["Human Review"])
+    def get_review_queue(
+        status: str | None = Query(default=None),
+        limit: int = Query(default=50, ge=1, le=200),
+        offset: int = Query(default=0, ge=0),
+    ) -> dict[str, Any]:
+        with _WRITE_LOCK:
+            resolved_db.parent.mkdir(parents=True, exist_ok=True)
+            con = duckdb.connect(str(resolved_db))
+            try:
+                ensure_review_queue_table(con)
+                items = list_review_queue(con, status=status, limit=limit, offset=offset)
+            finally:
+                con.close()
+        return {"count": len(items), "items": [i.model_dump() for i in items]}
+
+    @app.patch("/api/v1/review-queue/{review_id}", response_model=ReviewQueueItem, tags=["Human Review"])
+    def patch_review_queue(
+        review_id: str,
+        resolution: ReviewResolutionRequest,
+    ) -> ReviewQueueItem:
+        with _WRITE_LOCK:
+            resolved_db.parent.mkdir(parents=True, exist_ok=True)
+            con = duckdb.connect(str(resolved_db))
+            try:
+                updated = resolve_review_item(con, review_id, resolution)
+            finally:
+                con.close()
+        if not updated:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Review queue item '{review_id}' was not found.",
+            )
+        return updated
+
+    return app
+
+
+def export_openapi_schema(out_path: Path, db_path: Path | None = None) -> Path:
+    """Write the FastAPI OpenAPI 3.1 JSON schema to disk without starting a server."""
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    schema = create_app(db_path=db_path).openapi()
+    out_path.write_text(json.dumps(schema, indent=2), encoding="utf-8")
+    return out_path
+
+
+app = create_app()

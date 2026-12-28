@@ -1,0 +1,172 @@
+{
+  "evaluated_at_utc": "2026-12-28T08:49:29.360545+00:00",
+  "eval_dataset": "eval/labeled_projects.jsonl",
+  "provider": "offline_deterministic",
+  "total_samples": 150,
+  "accuracy": 0.98,
+  "macro_f1": 0.9802,
+  "weighted_f1": 0.9802,
+  "expected_calibration_error": 0.1364,
+  "escalation_count": 43,
+  "escalation_rate_pct": 28.67,
+  "escalation_triggers": {
+    "low_confidence": 28,
+    "high_value_contract": 7,
+    "cost_exceeds_abc": 9,
+    "psgc_region_mismatch": 1
+  },
+  "per_class": {
+    "floodwall_revetment": {
+      "precision": 1.0,
+      "recall": 0.92,
+      "f1": 0.9583,
+      "support": 25
+    },
+    "drainage_pumping": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 25
+    },
+    "slope_protection": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 25
+    },
+    "dredging_desilting": {
+      "precision": 1.0,
+      "recall": 0.96,
+      "f1": 0.9796,
+      "support": 25
+    },
+    "dike_levee": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 25
+    },
+    "multi_scope_unclear": {
+      "precision": 0.8929,
+      "recall": 1.0,
+      "f1": 0.9434,
+      "support": 25
+    }
+  },
+  "confusion_matrix": {
+    "labels": [
+      "floodwall_revetment",
+      "drainage_pumping",
+      "slope_protection",
+      "dredging_desilting",
+      "dike_levee",
+      "multi_scope_unclear"
+    ],
+    "matrix": [
+      [
+        23,
+        0,
+        0,
+        0,
+        0,
+        2
+      ],
+      [
+        0,
+        25,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        25,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        24,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        25,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        25
+      ]
+    ]
+  },
+  "calibration_bins": [
+    {
+      "range": "0.6-0.7",
+      "count": 25,
+      "avg_confidence": 0.68,
+      "empirical_accuracy": 0.88
+    },
+    {
+      "range": "0.7-0.8",
+      "count": 3,
+      "avg_confidence": 0.74,
+      "empirical_accuracy": 1.0
+    },
+    {
+      "range": "0.8-0.9",
+      "count": 111,
+      "avg_confidence": 0.8757,
+      "empirical_accuracy": 1.0
+    },
+    {
+      "range": "0.9-1.0",
+      "count": 11,
+      "avg_confidence": 0.92,
+      "empirical_accuracy": 1.0
+    }
+  ],
+  "error_count": 3,
+  "error_samples": [
+    {
+      "global_id": "4089def8-fc2e-4092-a934-28b05042082f",
+      "contract_id": "23DB0016",
+      "gold_label": "floodwall_revetment",
+      "predicted_class": "multi_scope_unclear",
+      "confidence": 0.68,
+      "project_description": "Construction of Riverbank Protection along Binambang River, Sta. 0 + 000 - Sta. 0 + 536 (Upstream L/S) at Balayan, Batangas",
+      "rationale": "No single structural work-type signal found in generic description; routed for review."
+    },
+    {
+      "global_id": "f9908637-eacb-4668-87fb-c7834b732424",
+      "contract_id": "23DI0053",
+      "gold_label": "floodwall_revetment",
+      "predicted_class": "multi_scope_unclear",
+      "confidence": 0.68,
+      "project_description": "Construction of Structure for Riverbank Protection along Sta. Rosa River, (near CALAX), Sta. Rosa City, Laguna",
+      "rationale": "No single structural work-type signal found in generic description; routed for review."
+    },
+    {
+      "global_id": "48a81fcb-fedc-44d0-8feb-0e4657313f05",
+      "contract_id": "22PA0187",
+      "gold_label": "dredging_desilting",
+      "predicted_class": "multi_scope_unclear",
+      "confidence": 0.68,
+      "project_description": "Rechanneling of Baay River, Lagangilang Section, Lagangilang, Abra",
+      "rationale": "No single structural work-type signal found in generic description; routed for review."
+    }
+  ]
+}
