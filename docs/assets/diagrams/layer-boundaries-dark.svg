@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 564" width="1200" height="564" role="img" aria-labelledby="layer-boundaries-dark-title layer-boundaries-dark-desc">
+  <title id="layer-boundaries-dark-title">InfraPulse PH Layer Boundaries</title>
+  <desc id="layer-boundaries-dark-desc">Six-layer architectural stack from public data acquisition and Pydantic contracts through DuckDB medallion storage, dbt-duckdb marts, applied-AI evaluation, and FastAPI plus static web serving.</desc>
+  <defs>
+    <pattern id="layer-boundaries-dark-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#2A3038"/>
+    </pattern>
+    <marker id="layer-boundaries-dark-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#B3B9C1"/>
+    </marker>
+    <marker id="layer-boundaries-dark-arr-spend" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#60A5FA"/>
+    </marker>
+    <marker id="layer-boundaries-dark-arr-danger" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#FCA5A5"/>
+    </marker>
+    <marker id="layer-boundaries-dark-arr-rain" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#2DD4BF"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="564" rx="12" fill="#111315"/>
+  <rect width="1200" height="564" rx="12" fill="url(#layer-boundaries-dark-dots)"/>
+  <rect x="1" y="1" width="1198" height="562" rx="11" fill="none" stroke="#2E343B" stroke-width="1.2"/>
+  <text x="36" y="38" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11" font-weight="600" letter-spacing="1.2" fill="#60A5FA">LAYER BOUNDARIES</text>
+  <text x="36" y="68" font-family="Georgia, 'Newsreader', serif" font-size="26" font-weight="600" fill="#F2F0EC">Strict Module Ownership and Trust Contracts</text>
+  <text x="36" y="90" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="13" fill="#B3B9C1">Each horizontal layer owns one clear responsibility, enforces explicit I/O contracts, and isolates failures before downstream promotion.</text>
+  <g>
+    <rect x="36" y="114" width="1128" height="60" rx="8" fill="#17263A" stroke="#60A5FA" stroke-width="1.3"/>
+    <text x="54" y="136" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" font-weight="600" fill="#60A5FA">LAYER 06 · PRESENTATION</text>
+    <text x="54" y="158" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="14.5" font-weight="600" fill="#F2F0EC">Static Web App &amp; REST API</text>
+    <text x="380" y="140" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11" fill="#F2F0EC">web/ (React + ECharts) · src/infrapulse/api.py (FastAPI /api/v1, RFC 7807)</text>
+    <text x="380" y="160" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="12" fill="#B3B9C1">Guarantee: Read-only Gold JSON &amp; DuckDB R/W locks</text>
+  </g>
+  <g>
+    <rect x="36" y="186" width="1128" height="60" rx="8" fill="#112E2B" stroke="#2DD4BF" stroke-width="1.3"/>
+    <text x="54" y="208" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" font-weight="600" fill="#2DD4BF">LAYER 05 · APPLIED AI</text>
+    <text x="54" y="230" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="14.5" font-weight="600" fill="#F2F0EC">Evaluated Triage &amp; Human Review</text>
+    <text x="380" y="212" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11" fill="#F2F0EC">src/infrapulse/triage.py · eval.py · eval/labeled_projects.jsonl</text>
+    <text x="380" y="232" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="12" fill="#B3B9C1">Guarantee: 0.9802 Macro F1 gate + 4-trigger HITL queue</text>
+  </g>
+  <g>
+    <rect x="36" y="258" width="1128" height="60" rx="8" fill="#133223" stroke="#86EFAC" stroke-width="1.3"/>
+    <text x="54" y="280" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" font-weight="600" fill="#86EFAC">LAYER 04 · ANALYTICS &amp; BI</text>
+    <text x="54" y="302" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="14.5" font-weight="600" fill="#F2F0EC">dbt-duckdb Marts &amp; Lakehouse Exports</text>
+    <text x="380" y="284" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11" fill="#F2F0EC">dbt/models/{staging,marts}/ · src/infrapulse/export.py</text>
+    <text x="380" y="304" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="12" fill="#B3B9C1">Guarantee: 21 schema/singular tests + partitioned Parquet</text>
+  </g>
+  <g>
+    <rect x="36" y="330" width="1128" height="60" rx="8" fill="#17263A" stroke="#60A5FA" stroke-width="1.3"/>
+    <text x="54" y="352" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" font-weight="600" fill="#60A5FA">LAYER 03 · MEDALLION CORE</text>
+    <text x="54" y="374" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="14.5" font-weight="600" fill="#F2F0EC">Transactional DuckDB Warehouse</text>
+    <text x="380" y="356" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11" fill="#F2F0EC">src/infrapulse/warehouse.py (Bronze -&gt; 6-Rule DQ -&gt; Silver -&gt; Gold)</text>
+    <text x="380" y="376" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="12" fill="#B3B9C1">Guarantee: Idempotent global_id upsert + quarantine DLQ</text>
+  </g>
+  <g>
+    <rect x="36" y="402" width="1128" height="60" rx="8" fill="#3B2A10" stroke="#FCD34D" stroke-width="1.3"/>
+    <text x="54" y="424" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" font-weight="600" fill="#FCD34D">LAYER 02 · CONTRACTS</text>
+    <text x="54" y="446" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="14.5" font-weight="600" fill="#F2F0EC">Schema Drift, Lineage &amp; SLA Gates</text>
+    <text x="380" y="428" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11" fill="#F2F0EC">src/infrapulse/contracts.py · lineage.py (Pydantic v2 + SQL assertions)</text>
+    <text x="380" y="448" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="12" fill="#B3B9C1">Guarantee: Halts before Bronze on missing columns</text>
+  </g>
+  <g>
+    <rect x="36" y="474" width="1128" height="60" rx="8" fill="#191C20" stroke="#434C56" stroke-width="1.3"/>
+    <text x="54" y="496" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" font-weight="600" fill="#B3B9C1">LAYER 01 · ACQUISITION</text>
+    <text x="54" y="518" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="14.5" font-weight="600" fill="#F2F0EC">Public Dataset Ingestion &amp; Provenance</text>
+    <text x="380" y="500" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11" fill="#F2F0EC">src/infrapulse/fetch.py (BetterGov CSV, PSA PSGC, Open-Meteo)</text>
+    <text x="380" y="520" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="12" fill="#B3B9C1">Guarantee: SHA-256 manifest.json + license tracking</text>
+  </g>
+</svg>

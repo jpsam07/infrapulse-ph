@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTheme } from './hooks/useTheme';
 import type {
   ActiveTab,
   DqData,
@@ -21,7 +22,10 @@ const NAV_TABS: { id: ActiveTab; label: string }[] = [
   { id: 'ai', label: 'AI Triage Lab' },
 ];
 
+const OPTIONAL_DEV_API_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
+
 export function App() {
+  const { theme, toggleTheme, chartPalette } = useTheme();
   const [activeTab, setActiveTab] = useState<ActiveTab>('overview');
   const [summary, setSummary] = useState<SummaryData | null>(null);
   const [projects, setProjects] = useState<ProjectRecord[]>([]);
@@ -30,8 +34,6 @@ export function App() {
   const [lineage, setLineage] = useState<LineageManifest | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [liveApiBaseUrl, setLiveApiBaseUrl] = useState('');
-  const [showApiConfig, setShowApiConfig] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -77,77 +79,110 @@ export function App() {
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col bg-canvas text-ink-primary">
       <a href="#main-content" className="skip-link">
         Skip to main content
       </a>
 
-      <header className="sticky top-0 z-30 bg-[#FFFFFF] border-b border-[#E4E2DC]">
+      <header className="sticky top-0 z-30 bg-card border-b border-hairline">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="font-editorial text-xl font-semibold text-[#14171A]">
+            <svg
+              width="32"
+              height="32"
+              viewBox="0 0 36 36"
+              fill="none"
+              aria-hidden="true"
+              className="shrink-0"
+            >
+              <rect x="2" y="2" width="32" height="32" rx="7" fill="#14171A" stroke="#2E343B" strokeWidth="1" />
+              <rect x="7" y="19" width="4" height="10" rx="1" fill="#697077" opacity="0.7" />
+              <rect x="14" y="14" width="4" height="15" rx="1" fill="#60A5FA" opacity="0.9" />
+              <rect x="21" y="9" width="4" height="20" rx="1" fill="#2DD4BF" opacity="0.95" />
+              <path
+                d="M5.5 20.5H11L14.5 13L18.5 23.5L22.5 11.5L25.5 17.5H30.5"
+                stroke="#F8F7F4"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <circle cx="30.5" cy="17.5" r="2" fill="#2DD4BF" />
+            </svg>
+            <span className="font-editorial text-xl font-semibold text-ink-primary">
               InfraPulse PH
             </span>
-            <span className="px-2 py-0.5 rounded-full text-[11px] uppercase tracking-wider font-medium bg-[#F2F0EC] text-[#4F565E]">
-              {liveApiBaseUrl.trim() ? 'Live API Mode' : 'Static Gold'}
+            <span className="hidden sm:inline-block px-2.5 py-0.5 rounded-full text-[11px] uppercase tracking-wider font-medium bg-subtle text-ink-secondary">
+              {summary
+                ? `Verified Snapshot · ${summary.totals.project_count.toLocaleString()} Contracts`
+                : 'Verified Snapshot'}
             </span>
           </div>
 
-          <nav aria-label="Primary sections" className="flex flex-wrap items-center gap-1">
-            {NAV_TABS.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                aria-current={activeTab === tab.id ? 'page' : undefined}
-                onClick={() => setActiveTab(tab.id)}
-                className={`min-h-[44px] px-3.5 text-sm font-medium rounded cursor-pointer transition-colors ${
-                  activeTab === tab.id
-                    ? 'bg-[#14171A] text-white'
-                    : 'text-[#4F565E] hover:bg-[#F2F0EC] hover:text-[#14171A]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <nav aria-label="Primary sections" className="flex flex-wrap items-center gap-1">
+              {NAV_TABS.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  aria-current={activeTab === tab.id ? 'page' : undefined}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`min-h-[44px] px-3.5 text-sm font-medium rounded cursor-pointer transition-colors ${
+                    activeTab === tab.id
+                      ? 'bg-active text-on-active'
+                      : 'text-ink-secondary hover:bg-subtle hover:text-ink-primary'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </nav>
+
             <button
               type="button"
-              onClick={() => setShowApiConfig((v) => !v)}
-              aria-expanded={showApiConfig}
-              className="min-h-[44px] px-3 text-xs font-medium text-[#1B5E9E] hover:underline cursor-pointer"
+              onClick={toggleTheme}
+              aria-pressed={theme === 'dark'}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded border border-hairline bg-card text-ink-primary hover:bg-subtle cursor-pointer transition-colors"
             >
-              API toggle
+              {theme === 'dark' ? (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <circle cx="12" cy="12" r="4.5" stroke="currentColor" strokeWidth="1.75" />
+                  <path
+                    d="M12 2.5V5M12 19V21.5M4.93 4.93L6.7 6.7M17.3 17.3L19.07 19.07M2.5 12H5M19 12H21.5M4.93 19.07L6.7 17.3M17.3 6.7L19.07 4.93"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              ) : (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path
+                    d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              )}
             </button>
-          </nav>
-        </div>
-
-        {showApiConfig && (
-          <div className="border-t border-[#E4E2DC] bg-[#F8F7F4]">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center gap-3 text-xs">
-              <label htmlFor="api-base-url" className="font-medium text-[#4F565E]">
-                Optional local FastAPI URL (leave blank for 100% static Gold snapshot):
-              </label>
-              <input
-                id="api-base-url"
-                type="url"
-                value={liveApiBaseUrl}
-                onChange={(e) => setLiveApiBaseUrl(e.target.value)}
-                placeholder="http://127.0.0.1:8000"
-                className="min-h-[44px] px-3 rounded border border-[#E4E2DC] bg-white font-mono-tabular text-xs w-64"
-              />
-            </div>
           </div>
-        )}
+        </div>
       </header>
 
       <main id="main-content" className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
         {loading && (
-          <div role="status" className="ledger-card p-8 text-sm text-[#4F565E]">
+          <div role="status" className="ledger-card p-8 text-sm text-ink-secondary">
             Loading verified Gold flood-control snapshot...
           </div>
         )}
 
         {error && (
-          <div role="alert" className="ledger-card p-6 border-[#991B1B] bg-[#FEE2E2] text-[#991B1B] text-sm">
+          <div
+            role="alert"
+            className="ledger-card p-6 border-danger-ink bg-danger-bg text-danger-ink text-sm"
+          >
             <strong>Unable to load static snapshot:</strong> {error}. Run{' '}
             <code className="font-mono-tabular">uv run infrapulse export-bi</code> and sync{' '}
             <code className="font-mono-tabular">web/public/data/</code>.
@@ -156,20 +191,26 @@ export function App() {
 
         {!loading && !error && summary && dq && evalReport && (
           <>
-            {activeTab === 'overview' && <OverviewView summary={summary} />}
+            {activeTab === 'overview' && (
+              <OverviewView summary={summary} chartPalette={chartPalette} />
+            )}
             {activeTab === 'projects' && <ProjectsView projects={projects} />}
             {activeTab === 'dq' && (
               <DataQualityView dq={dq} summary={summary} lineage={lineage} />
             )}
             {activeTab === 'ai' && (
-              <AiTriageView evalReport={evalReport} liveApiBaseUrl={liveApiBaseUrl} />
+              <AiTriageView
+                evalReport={evalReport}
+                liveApiBaseUrl={OPTIONAL_DEV_API_URL}
+                chartPalette={chartPalette}
+              />
             )}
           </>
         )}
       </main>
 
-      <footer className="border-t border-[#E4E2DC] bg-[#FFFFFF] mt-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[#697077]">
+      <footer className="border-t border-hairline bg-card mt-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
           <span>
             InfraPulse PH · Public data: BetterGov.PH DPWH (MIT), PSA PSGC, Open-Meteo (CC BY 4.0)
           </span>
