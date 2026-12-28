@@ -10,7 +10,7 @@ Most portfolio repositories fail for one of two reasons: they rely on toy synthe
 - **Every reviewer gets a friction-free funnel:**
   - **30 seconds (Recruiter / Hiring Manager):** Branded hero banner, plain-English value statement, Light/Dark live UI screenshots, and concrete real-data outcomes.
   - **3 minutes (Tech Lead / Senior Engineer):** Custom end-to-end architecture visual, Cloud-to-OSS matrix, and one-command offline verification.
-  - **30 minutes (Deep Technical Interviewer):** Full tradeoff analysis in [docs/WHY-AND-HOW.md](WHY-AND-HOW.md), 5 ADRs, dbt SQL models, FastAPI OpenAPI spec, and interactive Archify diagrams.
+  - **30 minutes (Deep Technical Interviewer):** Full tradeoff analysis in [docs/WHY-AND-HOW.md](WHY-AND-HOW.md), 6 ADRs (`0001` to `0006`), dbt SQL models, FastAPI OpenAPI spec, interactive Archify diagrams, and the 6-chapter EDA narrative in [EDA-STORY-BLUEPRINT.md](EDA-STORY-BLUEPRINT.md).
 
 ## Positioning summary
 
@@ -30,7 +30,17 @@ Most portfolio repositories fail for one of two reasons: they rely on toy synthe
 - Engineered **InfraPulse PH**, an end-to-end open-source medallion data platform (`DuckDB`, `dbt-duckdb`, `Pydantic v2`, `Parquet`) ingesting `9,855` real Philippine DPWH flood-control contracts (`PHP 547.60B`) and `11,688` Open-Meteo rainfall records with SHA-256 provenance, pre-Bronze schema-drift gating, and transactional idempotent crash recovery.
 - Built a 6-rule Data Quality Gate and ADR-0002 SLA evaluator that isolates blocking defects into raw-JSON quarantine while surfacing `770` over-budget contracts, `666` missing municipalities, and `60` official PSA PSGC geographic mismatches across `21` automated `dbt` schema and singular tests.
 - Designed an offline-reproducible applied-AI triage pipeline resolving a `64.5%` generic DPWH work-type label skew into 6 structural categories (`0.9802` macro F1 across `150` stratified real projects) with a 4-trigger human-in-the-loop escalation policy (`28.67%` routed to review) and a versioned FastAPI `/api/v1` service using RFC 7807 errors.
-- Shipped a zero-cost, WCAG 2.2 AA dual-theme React, TypeScript, and Apache ECharts civic-ledger web app with deterministic faceted ARIA comboboxes, live ISO 4217 currency formatting, Playwright desktop/mobile E2E tests, and automated GitHub Actions CI/CD.
+- Shipped a zero-cost, WCAG 2.2 AA dual-theme React, TypeScript, and Apache ECharts civic-ledger web app opening on an accessible 6-chapter sticky scrollytelling `Story` tab (`eda.json` + synchronized Marimo notebook), paired with deterministic faceted ARIA comboboxes, live ISO 4217 currency formatting, `@axe-core/playwright` desktop/mobile E2E checks, and automated GitHub Actions CI/CD.
+
+### Compact 5-beat portfolio walkthrough script (3 to 5 minutes)
+
+Use this verified, plain-English walkthrough during live screen-shares or recorded Loom demos:
+
+1. **Beat 1 (Hook and coverage check, 0:00 to 0:45):** Open the app on the **Story** tab (`StoryView.tsx`). State the scope (`9,855` real DPWH contracts, `PHP 547.60B`, `2018-2025`) and show Chapter 1's bar chart: `92.9%` of rows sit in `2022-2024`, so marking `2018-2020` and `2025` as partial coverage stops readers from mistaking missing public reporting for budget cuts.
+2. **Beat 2 (Where raw spreadsheets break, 0:45 to 1:45):** Jump to Chapter 2 and trace real contract `24EE0036` (three incompatible date formats in one row plus Roxas, Palawan logged under Isabela province). Toggle to the `366x join fan-out` chart showing how a naive daily-rainfall join inflates Region III's 2024 spend from `PHP 35.25B` to `PHP 12.90T`, explaining why the warehouse separates blocking Quarantine errors from non-blocking Silver audit flags.
+3. **Beat 3 (Money, ceiling, and clock, 1:45 to 2:45):** Step through Chapters 3 and 4: median `PHP 48.99M` (IQR `PHP 60.80M`) with bimodal peaks (`25M-50M` and `75M-100M`), `770` over-ABC rows separated into `509` rounding vs `116` > `+1%` (`22JA0038` `+7.72%`, `23I00087` `+3.26%`), `109` multi-component packages (`23FA0034`), and `5,483` (`55.66%`) late completions stretching to `+1,628` days (`18EB0118`). Click **Filter Projects to Over ABC** to jump straight into the live table.
+4. **Beat 4 (National vs local contrast and safe AI, 2:45 to 3:45):** Return to Chapters 5 and 6: national HHI `28.99` hides `4` locally concentrated provinces `>= 2,500` (`MUNTINLUPA CITY` `3,055.6`, `APAYAO` `2,834.0`), while Joint Ventures win `60%` larger median contracts (`PHP 77.16M` vs `PHP 48.25M`). Switch to the AI Triage view: `0.9802` Macro F1 on `150` real eval rows, and an honest `63.57%` (`6,265` of `9,855`) full-ledger escalation rate because `5,781` titles omit the physical structure.
+5. **Beat 5 (Honest boundaries and reproducible close, 3:45 to 4:30):** Point to a `What this data cannot prove` callout and the Light/Dark theme toggle (`0` axe WCAG 2.2 AA violations on desktop and mobile), then close with one offline terminal receipt (`uv run pytest -v`) proving the entire platform runs with zero paid services or API keys.
 
 ### LinkedIn launch post template
 

@@ -22,7 +22,7 @@ Accepted architecture decision records (ADRs) and six-layer system boundaries.
 
 | Article | Summary | Updated |
 |---|---|---|
-| [Accepted architecture decisions and layers](architecture/accepted-decisions-and-layers.md) | ADRs 0001 to 0005, SLA thresholds, 4-trigger HITL policy, and six architectural layers | 2026-12-28 |
+| [Accepted architecture decisions and layers](architecture/accepted-decisions-and-layers.md) | ADRs 0001 to 0006, SLA thresholds, 4-trigger HITL policy, accessible scrollytelling, and six layers | 2026-12-29 |
 
 ## warehouse
 
@@ -47,7 +47,7 @@ Verified exploratory data analysis findings and concrete contract trace proofs.
 
 | Article | Summary | Updated |
 |---|---|---|
-| [Flood-control EDA data story](eda/flood-control-eda-story.md) | Raw 24EE0036/23I00087 traces, 366x Region III fan-out proof, and Marimo notebook exports | 2026-12-28 |
+| [Flood-control EDA data story](eda/flood-control-eda-story.md) | Comprehensive EDA receipts: bimodal costs, ABC clustering, 109 multi-component contracts, delays, local HHI, full-ledger triage, and 366x fan-out | 2026-12-29 |
 
 ## product
 
@@ -55,4 +55,4 @@ Verified civic-ledger web app views, dual-theme accessibility, and visual archit
 
 | Article | Summary | Updated |
 |---|---|---|
-| [Civic-ledger web application](product/civic-ledger-web-app.md) | Static React/ECharts 4-view app, StartHereBanner, TermExplainers, WCAG 2.2 AA themes, and diagrams | 2026-12-28 |
+| [Civic-ledger web application](product/civic-ledger-web-app.md) | Static React/ECharts 5-view app with opening Story tab, deep links, WCAG 2.2 AA axe checks, and diagrams | 2026-12-29 |

@@ -25,11 +25,11 @@ I engineered the solution in five stages on a 100% free open-source stack:
 
 ### 10-minute live portfolio walkthrough (screen-share order)
 
-1. **Minute 0 to 2 (The Story):** Open the Marimo EDA story (`web/public/notebooks/flood-control-story.html`) to show raw contract `24EE0036` (3 date formats + Roxas Palawan vs. Isabela bug) and the 366x Region III fan-out proof.
-2. **Minute 2 to 4 (Executive Overview):** Open the web app `Overview` tab. Point out PHP 547.60B total spend, Region III leading (`17.9%`), fragmented national contractor HHI (`28.99`), and the honest Region XI vs. Region III rainfall insight.
-3. **Minute 4 to 6 (Projects & Data Quality):** Filter `Projects` with the deterministic faceted comboboxes (showing zero dead-end searches), then switch to `Data Quality` to show SLA thresholds, SHA-256 manifests, and column-level lineage.
-4. **Minute 6 to 8 (AI Triage Lab):** Show the 6x6 confusion matrix (all 3 mistakes fell back safely to human review) and run a live simulation with a PHP 102M over-ABC contract so the interviewer sees two human-review triggers fire immediately.
-5. **Minute 8 to 10 (Code & Tradeoffs):** Open `docs/ARCHITECTURE.md` (Cloud-to-OSS matrix) and run `uv run pytest -v` locally to show offline reproducibility with zero API keys.
+1. **Minute 0 to 2 (The Story):** Open the web app's opening **Story** tab (`StoryView.tsx`) and step through Chapters 1 to 3 (partial-year coverage bias in 2018-2020 and 2025, raw contract `24EE0036` with 3 date formats + Roxas Palawan vs. Isabela mismatch, `366x` Region III join fan-out, and bimodal costs peaking at `25M-50M` and `75M-100M`). Click **Filter Projects to Over ABC** to jump directly from the narrative into the `770` over-ABC rows.
+2. **Minute 2 to 4 (Executive Overview & Local HHI):** Switch to `Overview` for `PHP 547.60B` total spend, Region III leading (`17.9%`), national HHI (`28.99`) contrasted with Chapter 5's `4` locally concentrated provinces (`>= 2,500`), and the honest Region XI vs. Region III rainfall scatter plot.
+3. **Minute 4 to 6 (Projects & Data Quality):** Filter `Projects` with the deterministic faceted comboboxes (showing zero dead-end searches and inspecting `23FA0034` or `18EB0118`), then switch to `Data Quality` to show SLA thresholds, SHA-256 manifests, and column-level lineage.
+4. **Minute 6 to 8 (AI Triage Lab):** Show the 6x6 confusion matrix (`0.9802` macro F1, all 3 eval mistakes safely routed to review; `63.57%` full-ledger escalation across 9,855 contracts) and run a live simulation with a `PHP 102M` over-ABC contract so two human-review triggers fire immediately.
+5. **Minute 8 to 10 (Code, Notebook, & Tradeoffs):** Mention the synchronized 6-chapter Marimo notebook (`web/public/notebooks/flood-control-story.html`), open `docs/ARCHITECTURE.md` (Cloud-to-OSS matrix), and run `uv run pytest -v` locally to verify offline reproducibility with zero API keys.
 
 ### 45-minute system-design whiteboard blueprint
 
@@ -72,13 +72,13 @@ I engineered the solution in five stages on a 100% free open-source stack:
 ### Data quality and domain honesty
 
 6. **"Are you claiming the 770 over-ABC contracts are proof of corruption?"**
-   No. `PRODUCT.md` explicitly states these are objective data-quality and public-finance audit signals, not legal conclusions. Under RA 9184 Section 31 / RA 12009, initial bids cannot exceed ABC, so `ContractCost > ABC` flags records that merit checking for clerical typos, approved post-award variation orders, or reporting discrepancies.
+   No. `PRODUCT.md` and every Story chapter's `What this data cannot prove` callout state explicitly that these are objective public-finance audit signals, not legal conclusions. Our Phase 8 EDA further splits those `770` rows: `509` are tiny centavo/rounding overages (`0.00%` rounded), `145` sit within `+1%`, and `116` exceed ABC by more than `+1%` (`PHP 6.07B`, topped by `22JA0038` at `+7.72%` and `23I00087` at `+3.26%`). Similarly, deep negative variances like `-97.52%` on `23FA0034` reflect `109` multi-component ContractIDs repeating one parent ABC across sub-rows, not 97% discounts.
 7. **"Why didn't you drop the 60 PSGC-mismatch rows or auto-overwrite Isabela to Palawan?"**
    Dropping them hides real spending; silently overwriting raw fields destroys audit provenance. Instead, we preserve `region_reported` and `province_reported`, attach `psgc_expected_region_key` and `has_psgc_region_mismatch = true`, and let human auditors see the exact conflict (`24EE0036`).
 8. **"Region XI gets the most rain (`3,666 mm/yr`) but gets nearly 5x less money than Region III (`2,282 mm/yr`). Does that mean budgets are misallocated?"**
    Not automatically. Rainfall is only one input to flood risk; flat, densely populated alluvial basins like Pampanga and Bulacan in Region III collect huge upstream runoff even with less local rainfall. Showing rainfall alongside spending surfaces a concrete policy question rather than making an unsupported causal claim.
 9. **"Your national HHI is `28.99`, which looks very competitive. Could contractor concentration still exist locally?"**
-   Yes. National HHI aggregates across 2,409 contractors nationwide. A single contractor could still hold a large share inside one province or District Engineering Office, which is why the `Projects` tab lets analysts cross-filter by region, province, and contractor directly.
+   Yes, and our Phase 8 EDA proves it quantitatively. Across provinces with at least 20 contracts, **4 markets cross the `2,500` highly concentrated threshold**: Muntinlupa City (`3,055.6`), Apayao (`2,834.0`), Ifugao (`2,570.1`), and Las Piñas City (`2,530.8`), where one firm holds `46%` to `53%` of local spend. Larger provinces like Abra (`2,399.6` across 105 projects and 12 firms) and Bukidnon (`1,939.2`) are moderately concentrated, and joint ventures win contracts 60% larger at the median (`PHP 77.16M` vs `PHP 48.25M` for solo firms). High local HHI in remote provinces can still reflect a thin local contractor pool rather than collusion.
 
 ### Applied AI and evaluation
 
@@ -88,8 +88,8 @@ I engineered the solution in five stages on a 100% free open-source stack:
     Exactly 3 rows (`23DB0016` and `23DI0053` mentioning "Riverbank Protection", and `22PA0187` mentioning "Rechanneling"). Every single one fell back conservatively to `multi_scope_unclear` at `0.68` confidence (`< 0.80`), so all 3 automatically escalated to human review instead of silently shipping wrong labels.
 12. **"Why is your ECE `0.1364` when accuracy is `98%`?"**
     Because the classifier is intentionally under-confident: in the `0.8-0.9` confidence bucket (`111` rows), average confidence is `0.8757` while empirical accuracy is `1.00`. Under-confidence creates a slightly higher ECE number but fails safely by pushing borderline contracts to human review rather than over-confidently auto-approving errors.
-13. **"Why escalate `28.67%` of rows to human review? Isn't that expensive operationally?"**
-    In public finance, reviewing `~29%` of contracts (especially `>= PHP 100M` or over-ABC rows) is far cheaper than publishing wrong audit labels on billion-peso projects. And as reviewers resolve items in `human_review_queue`, those verified labels improve future rubric rules and calibration.
+13. **"Why escalate `28.67%` on the eval set, and what happens on all `9,855` contracts?"**
+    We report both numbers honestly. On the balanced 150-row eval set, `28.67%` escalate. Across the full 9,855-row ledger (`eda.json`), `6,265` (`63.57%`) escalate because `5,781` contracts (`PHP 337.69B`) genuinely omit any physical structure in their public title, alongside `770` over-ABC, `599` high-value (`>= PHP 100M`), and `60` PSGC mismatch triggers. Auto-approving `3,590` clear titles while routing vague or high-risk contracts to human reviewers with Bills of Quantities is far safer than letting software guess on billion-peso public works.
 
 ### Frontend, testing, and AI-assisted workflow
 
@@ -98,10 +98,10 @@ I engineered the solution in five stages on a 100% free open-source stack:
 15. **"How do you prevent XSS, SQL injection, or broken builds?"**
     FastAPI uses parameterized DuckDB queries, Pydantic v2 validation, and RFC 7807 errors. React escapes all rendered text via JSX. CI runs `ruff`, `mypy`, `pytest`, `dbt build`, `infrapulse eval --check-baseline`, Playwright E2E, `tool/check_docs.sh`, and `tool/check_promotion_policy.sh` on every change.
 16. **"How much of this project was AI-generated, and what did you personally own?"**
-    Be direct and honest: I led the product framing, `$0` OSS constraint, all five ADRs, domain alignment, UX critiques (removing clutter, enforcing accessible comboboxes, adding beginner storytelling), branch promotion gates, and verification. AI accelerated boilerplate drafting across SQL, Python, React, and docs, while every claim and test was verified mechanically offline.
+    Be direct and honest: I led the product framing, `$0` OSS constraint, all six ADRs (`0001` to `0006`), domain alignment, statistical rigor rules, UX critiques (removing clutter, enforcing accessible comboboxes, adding sticky scrollytelling and beginner explainers), branch promotion gates, and verification. AI accelerated boilerplate drafting across SQL, Python, React, and docs, while every claim, WCAG audit, and test was verified mechanically offline.
 
 ## 4. Fifteen-minute pre-interview refresh checklist
 
 1. Skim the 2-minute summary and the 10-row Recruiter-vs-Staff table above (5 minutes).
-2. Open [web/public/notebooks/flood-control-story.html](../web/public/notebooks/flood-control-story.html) and recall two contract IDs (`24EE0036` for Roxas Palawan vs. Isabela + 3 date formats; `23I00087` for PHP 110.97M + `+3.26%` over ABC) and one math proof (`366x` Region III fan-out: `PHP 35.25B` -> `PHP 12.90T`) (5 minutes).
+2. Open the **Story** tab (or [web/public/notebooks/flood-control-story.html](../web/public/notebooks/flood-control-story.html)) and recall five real contract IDs (`24EE0036` Roxas Palawan vs. Isabela + 3 date formats, `23I00087` PHP 110.97M + `+3.26%` over ABC, `22JA0038` `+7.72%` max over-ABC, `23FA0034` 3-row multi-component package, `18EB0118` `+1,628` days late) plus the `366x` Region III fan-out proof (`PHP 35.25B` -> `PHP 12.90T`) (5 minutes).
 3. Run `uv run pytest -v && bash tool/check_docs.sh` locally so you know the repo is green if asked to share your terminal (5 minutes).
