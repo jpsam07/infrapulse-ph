@@ -1,0 +1,7 @@
+infrapulse_duckdb:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('INFRAPULSE_DB_PATH', 'data/warehouse/infrapulse.duckdb') }}"
+      threads: 4

@@ -8,11 +8,13 @@ from pathlib import Path
 
 import duckdb
 
+from infrapulse.export import export_bi_artifacts
 from infrapulse.fetch import fetch_all
 from infrapulse.warehouse import build_warehouse
 
 DEFAULT_RAW_DIR = Path("data/raw")
 DEFAULT_DB_PATH = Path("data/warehouse/infrapulse.duckdb")
+DEFAULT_EXPORT_DIR = Path("data/exports")
 
 
 def cmd_report(db_path: Path) -> None:
@@ -64,19 +66,33 @@ def main() -> None:
     p_build.add_argument("--raw-dir", type=Path, default=DEFAULT_RAW_DIR)
     p_build.add_argument("--db-path", type=Path, default=DEFAULT_DB_PATH)
     p_build.add_argument("--batch-id", default=None)
+    p_build.add_argument("--enforce-sla", action="store_true", help="Fail build on blocking DQ SLA violations")
 
     p_rep = sub.add_parser("report", help="Print Data Quality and Regional KPI summary")
     p_rep.add_argument("--db-path", type=Path, default=DEFAULT_DB_PATH)
+
+    p_exp = sub.add_parser("export-bi", help="Export partitioned Parquet, BI CSVs, lineage, and static web JSON")
+    p_exp.add_argument("--db-path", type=Path, default=DEFAULT_DB_PATH)
+    p_exp.add_argument("--export-dir", type=Path, default=DEFAULT_EXPORT_DIR)
+    p_exp.add_argument("--raw-dir", type=Path, default=DEFAULT_RAW_DIR)
 
     args = parser.parse_args()
     if args.cmd == "fetch":
         manifest = fetch_all(args.raw_dir)
         print(json.dumps(manifest, indent=2))
     elif args.cmd == "build":
-        summary = build_warehouse(args.raw_dir, args.db_path, batch_id=args.batch_id)
+        summary = build_warehouse(
+            args.raw_dir,
+            args.db_path,
+            batch_id=args.batch_id,
+            enforce_sla=args.enforce_sla,
+        )
         print(json.dumps(summary, indent=2))
     elif args.cmd == "report":
         cmd_report(args.db_path)
+    elif args.cmd == "export-bi":
+        result = export_bi_artifacts(args.db_path, args.export_dir, raw_dir=args.raw_dir)
+        print(json.dumps(result, indent=2))
 
 
 if __name__ == "__main__":
