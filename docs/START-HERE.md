@@ -102,7 +102,7 @@ Compare that with a second real contract, **`23I00087`** (Tigbao River, Tacloban
 
 ## Where to go next
 
-1. **See the real data break and recover step by step:** Open the in-app **Story** tab (`web/`), run the 6-chapter Marimo EDA notebook locally (`uv run marimo run notebooks/01_flood_control_story.py`), or read its zero-setup static page at [web/public/notebooks/flood-control-story.html](../web/public/notebooks/flood-control-story.html).
+1. **See the real data break and recover step by step:** Open the in-app **Story** tab (`web/`), open the live interactive Marimo WASM notebook at `./notebook/`, or run [notebooks/01_flood_control_story.py](../notebooks/01_flood_control_story.py) locally (`uv run marimo run notebooks/01_flood_control_story.py`).
 2. **Understand every architectural tradeoff:** Read [docs/WHY-AND-HOW.md](WHY-AND-HOW.md).
 3. **Prepare for technical and system-design interviews:** Read [docs/INTERVIEW-PLAYBOOK.md](INTERVIEW-PLAYBOOK.md).
 4. **Look up any term in one sentence:** Check [GLOSSARY.md](../GLOSSARY.md).

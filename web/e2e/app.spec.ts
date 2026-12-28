@@ -54,10 +54,17 @@ test.describe('InfraPulse PH portfolio data app', () => {
     ).toBeVisible();
     await expect(page.locator('[data-chapter-id]')).toHaveCount(6);
     await expect(page.getByText('What this data cannot prove:')).toHaveCount(6);
-    await expect(page.getByRole('link', { name: 'Open static Marimo notebook' })).toHaveAttribute(
-      'href',
-      './notebooks/flood-control-story.html'
-    );
+    await expect(
+      page.getByRole('link', { name: 'Open interactive Marimo notebook' })
+    ).toHaveAttribute('href', './notebook/');
+    await expect(
+      page.getByRole('link', { name: 'Try the triage simulator in Marimo' })
+    ).toHaveAttribute('href', './notebook/');
+    await expect(
+      page.getByRole('link', { name: 'EDA data story', exact: true })
+    ).toHaveAttribute('href', './notebook/');
+    // No link may point at the retired static export
+    await expect(page.locator('a[href*="notebooks/flood-control-story"]')).toHaveCount(0);
 
     // Keyboard chapter jump navigation + sticky chart update on desktop
     const ch3Jump = page.getByRole('button', { name: '3. Money and ABC' });
@@ -135,7 +142,7 @@ test.describe('InfraPulse PH portfolio data app', () => {
 
     await expect(page.getByRole('link', { name: 'Open EDA data story' })).toHaveAttribute(
       'href',
-      './notebooks/flood-control-story.html'
+      './notebook/'
     );
     await page.getByRole('button', { name: 'Read 60-second guide' }).click();
     await expect(page.getByText('1. Budget ceiling (ABC)')).toBeVisible();
@@ -201,6 +208,52 @@ test.describe('InfraPulse PH portfolio data app', () => {
 
     // Zero runtime console or uncaught errors
     expect(consoleErrors).toEqual([]);
+  });
+
+  test('serves the interactive Marimo WASM notebook at /notebook/ and runs Python live in the browser', async ({
+    page,
+  }) => {
+    // Pyodide downloads its runtime from a public CDN on first boot, so allow generous time.
+    test.setTimeout(240_000);
+    test.skip(
+      process.env.INFRAPULSE_E2E_OFFLINE === '1',
+      'Pyodide runtime needs CDN access; set INFRAPULSE_E2E_OFFLINE=0 to run.'
+    );
+
+    const pageErrors: string[] = [];
+    const sameOrigin404s: string[] = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+    page.on('response', (res) => {
+      if (res.status() === 404 && res.url().startsWith('http://127.0.0.1:4173')) {
+        sameOrigin404s.push(res.url());
+      }
+    });
+
+    const response = await page.goto('/notebook/');
+    expect(response?.status()).toBe(200);
+
+    // Hero heading renders only after Pyodide executes the notebook cells
+    await expect(
+      page.getByRole('heading', { name: 'InfraPulse PH: Six-Chapter Exploratory Data Story' })
+    ).toBeVisible({ timeout: 180_000 });
+
+    // Live 4-trigger triage simulator: default inputs fire cost and high-value triggers only
+    const psgcCombo = page.getByText('psgc_region_mismatch, cost_exceeds_abc');
+    await expect(
+      page.getByText('cost_exceeds_abc, high_value_contract (>= PHP 100M)').first()
+    ).toBeVisible({ timeout: 60_000 });
+    await expect(psgcCombo).toHaveCount(0);
+
+    // Toggling the PSGC checkbox re-runs Python in the browser and adds a fourth trigger
+    const psgcToggle = page.getByRole('checkbox', {
+      name: 'Simulate PSA PSGC province-region mismatch',
+    });
+    await psgcToggle.scrollIntoViewIfNeeded();
+    await psgcToggle.check();
+    await expect(psgcCombo.first()).toBeVisible({ timeout: 60_000 });
+
+    expect(sameOrigin404s).toEqual([]);
+    expect(pageErrors).toEqual([]);
   });
 
   test('keeps all Story chapters immediately readable under prefers-reduced-motion: reduce', async ({

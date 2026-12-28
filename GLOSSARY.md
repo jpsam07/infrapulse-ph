@@ -208,6 +208,18 @@ _Avoid_: Free-text box, raw dropdown
 A brief visual flicker where a web page paints default light colors before JavaScript applies a saved dark theme, prevented by reading stored theme state in an inline head script before first paint.
 _Avoid_: White flash
 
+**html-wasm**:
+A static web export format produced by Marimo that bundles a notebook and its frontend runtime so Python cells execute interactively inside the user's browser through **Pyodide** and **WebAssembly (WASM)** without a backend server.
+_Avoid_: Static HTML dump
+
 **Open Graph card**:
 Structured `<meta property="og:*">` tags and a `1200x630` preview image that control how links to the live app or repository render when shared on LinkedIn, X, Slack, or chat apps.
 _Avoid_: Link banner
+
+**Pyodide**:
+A distribution of CPython compiled to **WebAssembly (WASM)** that runs Python code directly inside a web browser sandbox with zero server-side compute.
+_Avoid_: Browser server
+
+**WebAssembly (WASM)**:
+A portable binary instruction format supported by modern web browsers that lets non-JavaScript runtimes such as **Pyodide** execute safely on the client device at near-native speed.
+_Avoid_: Plugin, applet

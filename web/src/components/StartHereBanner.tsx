@@ -31,7 +31,7 @@ export function StartHereBanner() {
           </button>
 
           <a
-            href="./notebooks/flood-control-story.html"
+            href="./notebook/"
             target="_blank"
             rel="noopener noreferrer"
             className="min-h-[44px] px-3.5 inline-flex items-center rounded bg-active text-on-active text-xs font-semibold hover:opacity-90 transition-opacity"

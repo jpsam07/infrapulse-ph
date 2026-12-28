@@ -2,6 +2,16 @@
 
 All notable changes to InfraPulse PH are documented here. Entries are grouped by user impact following Keep a Changelog and Semantic Versioning.
 
+## [1.4.0] - 2026-12-29
+
+### Added
+- **Interactive browser-executed Marimo `html-wasm` notebook (`ADR-0007`):** Refactored `notebooks/01_flood_control_story.py` to pure Python stdlib plus `marimo` (zero `duckdb` imports) reading verified Gold JSON receipts (`eda.json`, `summary.json` with compact `top_contracts_by_region`, `eval.json`), keeping all 6 chapters, 9 SVG charts, 5-contract tracer, region picker, and live 4-trigger AI triage simulator identical across local `marimo run` and browser Pyodide.
+- **Automated WASM notebook exporter and CI/Pages workflow:** Added `src/infrapulse/notebook_export.py` (`uv run infrapulse export-notebook`), `[dependency-groups].notebook` in `pyproject.toml`, offline staging and triage-parity tests (`tests/test_notebook_wasm_export.py`), `marimo check` in `.github/workflows/ci.yml`, and automated `/notebook/` builds on every push to `main` and Monday refresh in `.github/workflows/deploy-pages.yml`.
+- **Live `/notebook/` Playwright E2E verification:** Updated all in-app links (`App.tsx`, `StartHereBanner.tsx`, `StoryView.tsx`) from the retired static HTML dump to `./notebook/` and expanded `web/e2e/app.spec.ts` to verify HTTP 200, zero 404 assets, zero page errors, and live Pyodide widget reactivity on desktop and mobile while maintaining `0` WCAG 2.2 AA violations.
+
+### Removed
+- Removed the tracked static `web/public/notebooks/flood-control-story.html` export; generated WASM assets now build cleanly into gitignored `web/public/notebook/`.
+
 ## [1.3.0] - 2026-12-29
 
 ### Added

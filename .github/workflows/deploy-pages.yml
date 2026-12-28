@@ -26,8 +26,8 @@ jobs:
         with:
           enable-cache: true
 
-      - name: Install Python dependencies
-        run: uv sync --frozen --no-dev
+      - name: Install Python dependencies (runtime + notebook group, no dev linters)
+        run: uv sync --frozen --no-dev --group notebook
 
       - name: Fetch live PH public datasets, build DuckDB + dbt, and export static Gold JSON
         run: |
@@ -39,6 +39,9 @@ jobs:
           cp data/exports/web/summary.json data/exports/web/projects.json data/exports/web/dq.json data/exports/web/eda.json web/public/data/
           cp eval/baseline.json web/public/data/eval.json
           cp data/exports/lineage_manifest.json web/public/data/lineage.json
+
+      - name: Build browser-executed Marimo html-wasm notebook into web/public/notebook
+        run: uv run infrapulse export-notebook
 
       - uses: actions/setup-node@v4
         with:

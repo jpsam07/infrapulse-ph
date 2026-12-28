@@ -139,6 +139,52 @@ def export_bi_artifacts(
             ).fetchall()
         ]
 
+        top_region_contract_rows = con.execute(
+            """
+            SELECT
+                region_key,
+                contract_id,
+                province_reported,
+                infra_year,
+                ROUND(contract_cost_php / 1e6, 2) AS contract_cost_php_m,
+                ROUND(budget_variance_pct, 2) AS budget_variance_pct,
+                has_psgc_region_mismatch,
+                LEFT(project_description, 70) AS description
+            FROM (
+                SELECT
+                    region_key,
+                    contract_id,
+                    province_reported,
+                    infra_year,
+                    contract_cost_php,
+                    budget_variance_pct,
+                    has_psgc_region_mismatch,
+                    project_description,
+                    ROW_NUMBER() OVER (
+                        PARTITION BY region_key
+                        ORDER BY contract_cost_php DESC, contract_id ASC
+                    ) AS rn
+                FROM silver_flood_projects
+            )
+            WHERE rn <= 5
+            ORDER BY region_key, rn
+            """
+        ).fetchall()
+        top_contracts_by_region: dict[str, list[dict[str, Any]]] = {}
+        for row in top_region_contract_rows:
+            reg_key = str(row[0])
+            top_contracts_by_region.setdefault(reg_key, []).append(
+                {
+                    "contract_id": str(row[1]),
+                    "province_reported": str(row[2]),
+                    "infra_year": int(row[3]) if row[3] is not None else None,
+                    "contract_cost_php_m": float(row[4]),
+                    "budget_variance_pct": float(row[5]),
+                    "has_psgc_region_mismatch": bool(row[6]),
+                    "description": str(row[7]),
+                }
+            )
+
         totals_row = con.execute(
             """
             SELECT
@@ -174,6 +220,7 @@ def export_bi_artifacts(
             "regional_summary": regional_rows,
             "top_contractors": contractor_rows,
             "rainfall_vs_spend": rainfall_rows,
+            "top_contracts_by_region": top_contracts_by_region,
             "provenance": manifest_data,
         }
         (web_dir / "summary.json").write_text(

@@ -26,3 +26,4 @@ Create an ADR only when all three criteria hold:
 | [0004](0004-fastapi-v1-rfc7807-and-duckdb-rw-separation.md) | Expose versioned FastAPI /api/v1 endpoints with RFC 7807 errors and DuckDB read/write separation | Accepted | 2026-12-28 |
 | [0005](0005-static-react-echarts-and-compact-gold-json.md) | Build a static React + TypeScript + ECharts portfolio app backed by compact Gold JSON snapshots | Accepted | 2026-12-28 |
 | [0006](0006-phased-eda-storytelling-and-accessible-scrollytelling.md) | Adopt a phased EDA storytelling architecture with accessible sticky scrollytelling | Accepted | 2026-12-29 |
+| [0007](0007-interactive-marimo-wasm-notebook-architecture.md) | Adopt browser-executed Marimo html-wasm notebook backed by Gold JSON snapshots | Accepted | 2026-12-29 |
