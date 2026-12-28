@@ -10,10 +10,10 @@ This document is the single source of truth for module ownership, dependency dir
 | `CAP-02` | `src/infrapulse/warehouse.py` | DuckDB Bronze, Silver, and Gold star schema, 6-rule DQ gate, quarantine isolation, and idempotent upsert | `CAP-01` | Verified (M1) |
 | `CAP-03` | `src/infrapulse/cli.py` | CLI entrypoints (`fetch`, `build`, `report`, and planned `export-bi`, `triage`, `eval`) | `CAP-01`, `CAP-02` | Verified (M1) |
 | `CAP-04` | `tool/` + `.knowledge/` + root docs | Repo harness, Karpathy LLM Wiki, doc/link/style gates, and branch promotion policy enforcement | None | Verified (Phase 1) |
-| `CAP-05` | `src/infrapulse/contracts.py`, `lineage.py`, `export.py` | Pydantic v2 contracts, DuckDB SQL assertions, `meta_dq_runs`, `meta_pipeline_runs`, column lineage manifest, and BI Parquet/CSV/JSON exports | `CAP-01`, `CAP-02` | Built & verified (Phase 3) |
-| `CAP-06` | `dbt/` (`dbt-duckdb`) + GitHub Actions schedule | Modular Silver/Gold SQL models, 21 schema/singular tests, lineage docs, and scheduled refresh workflow | `CAP-02`, `CAP-05` | Built & verified (Phase 3) |
-| `CAP-07` | `src/infrapulse/triage.py`, `src/infrapulse/eval.py`, `eval/` | 6-class taxonomy, 150-row stratified real eval set, zero-key offline baseline + pluggable LLM adapter, 4-trigger human-review queue | `CAP-02`, `CAP-05` | Approved (ADR-0003) |
-| `CAP-08` | `src/infrapulse/api.py` | Versioned FastAPI `/api/v1` service with RFC 7807 errors, OpenAPI export, and DuckDB read/write separation | `CAP-02`, `CAP-07` | Approved (ADR-0004) |
+| `CAP-05` | `src/infrapulse/contracts.py`, `lineage.py`, `export.py` | Pydantic v2 contracts, DuckDB SQL assertions, `meta_dq_runs`, `meta_pipeline_runs`, column lineage manifest, and BI Parquet/CSV/JSON exports | `CAP-01`, `CAP-02` | Verified (Phase 3) |
+| `CAP-06` | `dbt/` (`dbt-duckdb`) + GitHub Actions schedule | Modular Silver/Gold SQL models, 21 schema/singular tests, lineage docs, and scheduled refresh workflow | `CAP-02`, `CAP-05` | Verified (Phase 3) |
+| `CAP-07` | `src/infrapulse/triage.py`, `src/infrapulse/eval.py`, `eval/` | 6-class taxonomy, 150-row stratified real eval set, zero-key offline baseline + pluggable LLM adapter, 4-trigger human-review queue | `CAP-02`, `CAP-05` | Built & verified (Phase 4) |
+| `CAP-08` | `src/infrapulse/api.py`, `docs/openapi.json` | Versioned FastAPI `/api/v1` service with RFC 7807 errors, OpenAPI export, and DuckDB read/write separation | `CAP-02`, `CAP-07` | Built & verified (Phase 4) |
 | `CAP-09` | Static React + TypeScript + ECharts app + CI/Docker | Civic-ledger portfolio data app (compact Gold JSON + live API toggle), Playwright E2E + WCAG 2.2 AA audit, Docker, and GitHub Pages deploy | `CAP-05`, `CAP-07`, `CAP-08` | Approved (ADR-0005) |
 
 ## Dependency DAG
