@@ -27,3 +27,7 @@
 ## [2026-12-28] ingest | Civic-ledger web application
 - Disposition: New
 - Raw: raw/product/2026-12-28-phase5-6-civic-ledger-web-and-brand.md
+
+## [2026-12-28] ingest | Flood-control EDA data story
+- Disposition: New
+- Raw: raw/eda/2026-12-28-eda-storytelling-findings.md

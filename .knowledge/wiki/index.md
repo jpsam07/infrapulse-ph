@@ -41,6 +41,14 @@ Verified 6-class AI triage evaluation metrics, error analysis, and FastAPI v1 su
 |---|---|---|
 | [AI triage evaluation and FastAPI](applied-ai/triage-eval-and-api.md) | 0.9802 macro F1, 0.1364 ECE, 28.67% escalation, 3 misclassified rows, and `/api/v1` endpoints | 2026-12-28 |
 
+## eda
+
+Verified exploratory data analysis findings and concrete contract trace proofs.
+
+| Article | Summary | Updated |
+|---|---|---|
+| [Flood-control EDA data story](eda/flood-control-eda-story.md) | Raw 24EE0036/23I00087 traces, 366x Region III fan-out proof, and Marimo notebook exports | 2026-12-28 |
+
 ## product
 
 Verified civic-ledger web app views, dual-theme accessibility, and visual architecture.
