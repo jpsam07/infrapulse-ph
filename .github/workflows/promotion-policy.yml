@@ -1,0 +1,17 @@
+name: Branch Promotion Policy
+
+on:
+  pull_request:
+    branches: [dev, main]
+
+jobs:
+  promotion-policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enforce feat|fix|docs|chore -> dev -> main promotion
+        env:
+          GITHUB_BASE_REF: ${{ github.base_ref }}
+          GITHUB_HEAD_REF: ${{ github.head_ref }}
+        run: bash tool/check_promotion_policy.sh

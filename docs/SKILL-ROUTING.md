@@ -1,0 +1,16 @@
+# Skill routing map
+
+Load the matching installed skill (`SKILL.md`) before executing work in its domain. Never claim a skill was applied without reading it first.
+
+| Domain | Primary skills | When to load |
+|---|---|---|
+| Gap discovery & live research | `find-skills`, `research` | Before adding new tooling, checking latest library specs, or verifying public dataset schemas |
+| Alignment & domain modeling | `grilling`, `domain-modeling`, `spec-driven-development`, `architecture-decision-records`, `architecture-patterns`, `ddia-systems`, `prd`, `writing-design-docs` | Phase 2 `/grill-with-docs`, writing `GLOSSARY.md` terms, recording ADRs, authoring specs |
+| Context engineering & wiki | `context-engineering`, `harness-creator`, `context-driven-development`, `karpathy-llm-wiki`, `writing-for-agents`, `track-management`, `workflow-patterns` | Maintaining `AGENTS.md`, `conductor/`, and `.knowledge/` |
+| Data engineering & DuckDB | `duckdb-docs`, `query`, `dbt-transformation-patterns`, `airflow-dag-patterns`, `polars`, `data-quality-frameworks`, `sql-optimization-patterns`, `sql-code-review`, `safe-sql-execution`, `database-migration`, `database-observability`, `dataset-curation`, `schema` | Phase 3 warehouse hardening, contracts, SQL models, lineage, and BI exports |
+| Analytics & storytelling | `kpi-dashboard-design`, `dashboarding`, `dashboard-builder`, `data-visualization`, `data-storytelling`, `d3-viz`, `statistics-fundamentals`, `statistics-skills` | KPI design, HHI concentration metrics, rainfall-vs-spend views, and chart design |
+| Applied AI & evaluation | `eval-harness-first`, `evaluation-methodology`, `llm-evaluation`, `instructor`, `prompt-engineering-patterns`, `prompt-guard`, `ai-debt-detector` | Phase 4 150-row eval set, offline/LLM triage adapters, calibration, and regression gates |
+| Python, FastAPI & ops | `uv-package-manager`, `python-project-structure`, `python-design-patterns`, `python-type-safety`, `python-error-handling`, `python-resilience`, `python-observability`, `python-testing-patterns`, `python-anti-patterns`, `fastapi-templates`, `api-and-interface-design`, `api-design-principles`, `openapi-spec-generation`, `tdd`, `systematic-debugging`, `multi-stage-dockerfile`, `github-actions-templates`, `ci-cd-and-automation`, `observability-and-instrumentation`, `security-best-practices`, `secrets-management` | Phase 3 to 5 backend code, testing, Docker, security, and CI/CD |
+| UI/UX & accessibility | `ux-heuristics`, `ui-ux-pro-max`, `design-taste-frontend`, `impeccable`, `deslop`, `minimalist-ui`, `visual-design-foundations`, `wcag-audit-patterns`, `accessibility-compliance`, `web-design-guidelines`, `vercel-react-best-practices`, `tailwind-design-system`, `webapp-testing`, `playwright` | Phase 2 `DESIGN.md` and Phase 5 interactive portfolio data app |
+| Technical prose & diagrams | `technical-writing`, `reviewing-technical-prose`, `humanizer`, `avoid-ai-writing`, `writing-runbooks`, `writing-changelogs`, `writing-guidelines`, `create-readme`, `archify`, `beautiful-mermaid` | Every doc, ADR, runbook, changelog, Mermaid diagram, and README update |
+| Git & release discipline | `git-workflow-and-versioning` | Branching, atomic commits, semantic versioning, and release promotion |

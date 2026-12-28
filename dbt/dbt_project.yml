@@ -1,0 +1,21 @@
+name: "infrapulse_dbt"
+version: "1.0.0"
+config-version: 2
+
+profile: "infrapulse_duckdb"
+
+model-paths: ["models"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  infrapulse_dbt:
+    staging:
+      +materialized: view
+      +schema: dbt_staging
+    marts:
+      +materialized: table
+      +schema: dbt_marts

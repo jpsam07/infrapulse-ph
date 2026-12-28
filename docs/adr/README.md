@@ -1,0 +1,27 @@
+# Architecture decision records
+
+Architecture decision records (ADRs) capture *why* hard-to-reverse technical and product choices were made. Code remains the source of truth for *what* the system does.
+
+## When to add an ADR
+
+Create an ADR only when all three criteria hold:
+
+1. **Hard to reverse:** Changing direction later carries meaningful rework.
+2. **Surprising without context:** A future reader would ask why this path was chosen.
+3. **Real tradeoff:** Genuine alternatives existed and were evaluated.
+
+## Naming and format
+
+- Files live in `docs/adr/` with sequential four-digit prefixes: `0001-short-slug.md`, `0002-short-slug.md`.
+- Keep each ADR concise: context, decision, and rationale in 1 to 3 short paragraphs, plus optional **Considered options** and **Consequences** sections when non-obvious.
+- When a decision is superseded, write a new ADR referencing the old option under **Considered options** and remove or mark the superseded ADR clearly.
+
+## Decision index
+
+| ID | Title | Status | Date |
+|---|---|---|---|
+| [0001](0001-dbt-duckdb-and-github-actions-orchestration.md) | Use dbt-duckdb for SQL transformations and GitHub Actions for scheduled orchestration | Accepted | 2026-12-28 |
+| [0002](0002-pydantic-contracts-parquet-lakehouse-and-dq-sla.md) | Use Pydantic v2 contracts, DuckDB SQL assertions, partitioned Parquet exports, and DQ SLA gates | Accepted | 2026-12-28 |
+| [0003](0003-six-class-flood-taxonomy-and-hitl-escalation.md) | Adopt a 6-class flood-control taxonomy, 150-row real eval set, and 4-trigger human-review escalation | Accepted | 2026-12-28 |
+| [0004](0004-fastapi-v1-rfc7807-and-duckdb-rw-separation.md) | Expose versioned FastAPI /api/v1 endpoints with RFC 7807 errors and DuckDB read/write separation | Accepted | 2026-12-28 |
+| [0005](0005-static-react-echarts-and-compact-gold-json.md) | Build a static React + TypeScript + ECharts portfolio app backed by compact Gold JSON snapshots | Accepted | 2026-12-28 |

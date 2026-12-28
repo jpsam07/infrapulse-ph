@@ -1,0 +1,21 @@
+SELECT
+    global_id,
+    contract_id,
+    project_id,
+    infra_year,
+    region_key,
+    COALESCE(psgc_province_code, 'UNMAPPED-' || province_key) AS location_key,
+    contractor_clean,
+    is_joint_venture,
+    type_of_work,
+    abc_php,
+    contract_cost_php,
+    budget_variance_pct,
+    is_cost_exceeds_abc,
+    start_date,
+    completion_date_original,
+    completion_date_actual,
+    schedule_variance_days,
+    has_psgc_region_mismatch,
+    has_missing_municipality
+FROM {{ ref('stg_flood_projects') }}

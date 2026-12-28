@@ -11,6 +11,15 @@ from typing import Any
 
 import duckdb
 
+from infrapulse.contracts import (
+    DQSlaThresholds,
+    DQSlaViolationError,
+    evaluate_dq_sla,
+    run_warehouse_sql_assertions,
+    summarize_sql_assertions,
+    validate_csv_schema,
+)
+
 REGION_ALIASES: dict[str, str] = {
     "NATIONAL CAPITAL REGION": "NCR",
     "NCR": "NCR",
@@ -173,6 +182,46 @@ def _init_schema(con: duckdb.DuckDBPyConnection) -> None:
             detail VARCHAR
         );
 
+        CREATE TABLE IF NOT EXISTS meta_pipeline_runs (
+            run_id VARCHAR PRIMARY KEY,
+            batch_id VARCHAR,
+            started_at TIMESTAMP,
+            completed_at TIMESTAMP,
+            status VARCHAR,
+            bronze_rows INTEGER,
+            silver_rows INTEGER,
+            quarantined_rows INTEGER,
+            sla_status VARCHAR,
+            error_message VARCHAR
+        );
+
+        CREATE TABLE IF NOT EXISTS meta_dq_runs (
+            batch_id VARCHAR PRIMARY KEY,
+            evaluated_at TIMESTAMP,
+            bronze_rows INTEGER,
+            silver_rows INTEGER,
+            quarantined_rows INTEGER,
+            quarantine_rate_pct DOUBLE,
+            psgc_mismatch_count INTEGER,
+            psgc_mismatch_pct DOUBLE,
+            missing_municipality_count INTEGER,
+            cost_exceeds_abc_count INTEGER,
+            cost_exceeds_abc_pct DOUBLE,
+            sla_status VARCHAR,
+            sla_messages_json VARCHAR
+        );
+
+        CREATE OR REPLACE VIEW quarantine_projects AS
+        SELECT
+            batch_id,
+            quarantined_at,
+            global_id,
+            contract_id,
+            rule_name,
+            reason,
+            raw_payload
+        FROM quarantine_records;
+
         CREATE TABLE IF NOT EXISTS silver_flood_projects (
             global_id VARCHAR PRIMARY KEY,
             batch_id VARCHAR,
@@ -316,18 +365,33 @@ def _build_gold_layer(con: duckdb.DuckDBPyConnection) -> None:
             FROM fact_flood_projects f
             JOIN dim_contractor c ON f.contractor_key = c.contractor_key
             GROUP BY c.contractor_clean, c.is_joint_venture
+        ),
+        shares AS (
+            SELECT
+                contractor_clean,
+                is_joint_venture,
+                project_count,
+                total_contract_cost_php,
+                ROUND(
+                    100.0 * total_contract_cost_php / NULLIF(SUM(total_contract_cost_php) OVER (), 0),
+                    4
+                ) AS spend_share_pct,
+                ROUND(
+                    100.0 * SUM(total_contract_cost_php) OVER (ORDER BY total_contract_cost_php DESC)
+                    / NULLIF(SUM(total_contract_cost_php) OVER (), 0),
+                    2
+                ) AS cumulative_spend_pct
+            FROM ranked
         )
         SELECT
             contractor_clean,
             is_joint_venture,
             project_count,
             total_contract_cost_php,
-            ROUND(
-                100.0 * SUM(total_contract_cost_php) OVER (ORDER BY total_contract_cost_php DESC)
-                / NULLIF(SUM(total_contract_cost_php) OVER (), 0),
-                2
-            ) AS cumulative_spend_pct
-        FROM ranked
+            spend_share_pct,
+            cumulative_spend_pct,
+            ROUND(SUM(POWER(spend_share_pct, 2)) OVER (), 2) AS national_hhi
+        FROM shares
         ORDER BY total_contract_cost_php DESC;
 
         CREATE OR REPLACE VIEW v_kpi_rainfall_vs_spend AS
@@ -370,15 +434,22 @@ def build_warehouse(
     db_path: Path,
     batch_id: str | None = None,
     fail_after_bronze: bool = False,
+    enforce_sla: bool = False,
+    sla_thresholds: DQSlaThresholds | None = None,
 ) -> dict[str, Any]:
     """Ingest real raw files into DuckDB Bronze, apply DQ Gate + Quarantine, and build Silver/Gold."""
     db_path.parent.mkdir(parents=True, exist_ok=True)
     run_batch = batch_id or dt.datetime.now(dt.UTC).strftime("batch-%Y%m%dT%H%M%SZ")
     now_ts = dt.datetime.now(dt.UTC).replace(tzinfo=None)
+    run_id = f"{run_batch}-{now_ts.strftime('%H%M%S%f')}"
 
     con = duckdb.connect(str(db_path))
     try:
         _init_schema(con)
+        con.execute(
+            "INSERT INTO meta_pipeline_runs VALUES (?, ?, ?, NULL, 'RUNNING', 0, 0, 0, 'PENDING', NULL)",
+            [run_id, run_batch, now_ts],
+        )
 
         # Load PSA PSGC reference tables (idempotent replace)
         regions = json.loads((raw_dir / "psgc_regions.json").read_text(encoding="utf-8"))
@@ -436,10 +507,12 @@ def build_warehouse(
             ],
         )
 
-        # Read BetterGov Flood Control CSV into Bronze
+        # Read BetterGov Flood Control CSV into Bronze (validate contract schema first)
         csv_path = raw_dir / "bettergov_flood_control.csv"
         with csv_path.open("r", encoding="utf-8", errors="replace", newline="") as fh:
-            raw_rows = list(csv.DictReader(fh))
+            reader = csv.DictReader(fh)
+            validate_csv_schema(reader.fieldnames or [])
+            raw_rows = list(reader)
 
         con.execute("DELETE FROM bronze_flood_projects WHERE batch_id = ?", [run_batch])
         bronze_tuples = [
@@ -476,6 +549,14 @@ def build_warehouse(
         )
 
         if fail_after_bronze:
+            con.execute(
+                """
+                UPDATE meta_pipeline_runs
+                SET completed_at = ?, status = 'FAILED', bronze_rows = ?, error_message = ?
+                WHERE run_id = ?
+                """,
+                [dt.datetime.now(dt.UTC).replace(tzinfo=None), len(raw_rows), "Simulated mid-pipeline crash after Bronze landing.", run_id],
+            )
             raise RuntimeError("Simulated mid-pipeline crash after Bronze landing.")
 
         # Data Quality Gate + Quarantine + Silver promotion inside one atomic transaction
@@ -594,6 +675,20 @@ def build_warehouse(
                 )
             )
 
+        psgc_mismatch_batch = sum(1 for row in silver_rows if row[10])
+        missing_muni_batch = sum(1 for row in silver_rows if row[12])
+        cost_exceeds_batch = sum(1 for row in silver_rows if row[20] > row[19])
+
+        sla_eval = evaluate_dq_sla(
+            bronze_rows=len(raw_rows),
+            silver_rows=len(silver_rows),
+            quarantined_rows=len(quarantine_rows),
+            psgc_mismatch_count=psgc_mismatch_batch,
+            missing_municipality_count=missing_muni_batch,
+            cost_exceeds_abc_count=cost_exceeds_batch,
+            thresholds=sla_thresholds,
+        )
+
         con.execute("BEGIN TRANSACTION")
         try:
             con.execute("DELETE FROM quarantine_records WHERE batch_id = ?", [run_batch])
@@ -621,24 +716,91 @@ def build_warehouse(
                 con.execute("INSERT INTO silver_flood_projects SELECT * FROM tmp_silver")
                 con.execute("DROP TABLE tmp_silver")
 
+            con.execute("DELETE FROM meta_dq_runs WHERE batch_id = ?", [run_batch])
+            con.execute(
+                "INSERT INTO meta_dq_runs VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                [
+                    run_batch,
+                    now_ts,
+                    sla_eval.bronze_rows,
+                    sla_eval.silver_rows,
+                    sla_eval.quarantined_rows,
+                    sla_eval.quarantine_rate_pct,
+                    sla_eval.psgc_mismatch_count,
+                    sla_eval.psgc_mismatch_pct,
+                    sla_eval.missing_municipality_count,
+                    sla_eval.cost_exceeds_abc_count,
+                    sla_eval.cost_exceeds_abc_pct,
+                    sla_eval.status,
+                    json.dumps(
+                        {"violations": sla_eval.violations, "warnings": sla_eval.warnings}
+                    ),
+                ],
+            )
+
             _build_gold_layer(con)
             con.execute("COMMIT")
-        except Exception:
+        except Exception as exc:
             con.execute("ROLLBACK")
+            con.execute(
+                """
+                UPDATE meta_pipeline_runs
+                SET completed_at = ?, status = 'FAILED', error_message = ?
+                WHERE run_id = ?
+                """,
+                [dt.datetime.now(dt.UTC).replace(tzinfo=None), str(exc), run_id],
+            )
             raise
 
+        sql_assertions = summarize_sql_assertions(run_warehouse_sql_assertions(con))
+        completed_ts = dt.datetime.now(dt.UTC).replace(tzinfo=None)
+        final_status = "FAILED" if (enforce_sla and sla_eval.status == "FAIL") else "SUCCEEDED"
+        con.execute(
+            """
+            UPDATE meta_pipeline_runs
+            SET completed_at = ?, status = ?, bronze_rows = ?, silver_rows = ?,
+                quarantined_rows = ?, sla_status = ?, error_message = ?
+            WHERE run_id = ?
+            """,
+            [
+                completed_ts,
+                final_status,
+                len(raw_rows),
+                len(silver_rows),
+                len(quarantine_rows),
+                sla_eval.status,
+                "; ".join(sla_eval.violations) if sla_eval.violations else None,
+                run_id,
+            ],
+        )
+
+        if enforce_sla and sla_eval.status == "FAIL":
+            raise DQSlaViolationError(
+                f"Batch {run_batch} failed DQ SLA gate: {'; '.join(sla_eval.violations)}"
+            )
+
+        silver_total_row = con.execute("SELECT COUNT(*) FROM silver_flood_projects").fetchone()
+        psgc_total_row = con.execute(
+            "SELECT COUNT(*) FROM silver_flood_projects WHERE has_psgc_region_mismatch"
+        ).fetchone()
+        muni_total_row = con.execute(
+            "SELECT COUNT(*) FROM silver_flood_projects WHERE has_missing_municipality"
+        ).fetchone()
+        weather_total_row = con.execute("SELECT COUNT(*) FROM fact_weather_daily").fetchone()
+
         summary = {
+            "run_id": run_id,
             "batch_id": run_batch,
             "bronze_rows": len(raw_rows),
-            "silver_rows_total": con.execute("SELECT COUNT(*) FROM silver_flood_projects").fetchone()[0],
+            "silver_rows_total": int(silver_total_row[0]) if silver_total_row else 0,
             "quarantined_rows": len(quarantine_rows),
-            "psgc_mismatch_rows": con.execute(
-                "SELECT COUNT(*) FROM silver_flood_projects WHERE has_psgc_region_mismatch"
-            ).fetchone()[0],
-            "missing_municipality_rows": con.execute(
-                "SELECT COUNT(*) FROM silver_flood_projects WHERE has_missing_municipality"
-            ).fetchone()[0],
-            "weather_rows": con.execute("SELECT COUNT(*) FROM fact_weather_daily").fetchone()[0],
+            "psgc_mismatch_rows": int(psgc_total_row[0]) if psgc_total_row else 0,
+            "missing_municipality_rows": int(muni_total_row[0]) if muni_total_row else 0,
+            "weather_rows": int(weather_total_row[0]) if weather_total_row else 0,
+            "sla_status": sla_eval.status,
+            "sla_violations": sla_eval.violations,
+            "sla_warnings": sla_eval.warnings,
+            "sql_assertions": sql_assertions,
         }
         return summary
     finally:

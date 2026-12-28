@@ -1,0 +1,32 @@
+version: 2
+
+models:
+  - name: stg_flood_projects
+    description: "Cleaned Silver flood-control projects with derived cost-over-ABC flag."
+    columns:
+      - name: global_id
+        data_tests:
+          - unique
+          - not_null
+      - name: contract_id
+        data_tests:
+          - not_null
+      - name: region_key
+        data_tests:
+          - not_null
+      - name: abc_php
+        data_tests:
+          - not_null
+      - name: contract_cost_php
+        data_tests:
+          - not_null
+
+  - name: stg_weather_daily
+    description: "Daily regional precipitation and temperature with heavy-rain indicator (>= 50 mm)."
+    columns:
+      - name: region_key
+        data_tests:
+          - not_null
+      - name: weather_date
+        data_tests:
+          - not_null

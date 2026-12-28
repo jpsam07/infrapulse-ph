@@ -1,0 +1,952 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "InfraPulse PH API",
+    "description": "Philippine public flood-control infrastructure warehouse, data-quality audit, evaluated AI work-type triage, and human-in-the-loop review API.",
+    "version": "0.4.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Health",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Health Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ready": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Ready",
+        "operationId": "ready_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Ready Ready Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/kpis/regional": {
+      "get": {
+        "tags": [
+          "KPIs"
+        ],
+        "summary": "Get Regional Kpis",
+        "operationId": "get_regional_kpis_api_v1_kpis_regional_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Regional Kpis Api V1 Kpis Regional Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/kpis/contractors": {
+      "get": {
+        "tags": [
+          "KPIs"
+        ],
+        "summary": "Get Contractor Kpis",
+        "operationId": "get_contractor_kpis_api_v1_kpis_contractors_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Contractor Kpis Api V1 Kpis Contractors Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/kpis/rainfall-vs-spend": {
+      "get": {
+        "tags": [
+          "KPIs"
+        ],
+        "summary": "Get Rainfall Vs Spend",
+        "operationId": "get_rainfall_vs_spend_api_v1_kpis_rainfall_vs_spend_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Rainfall Vs Spend Api V1 Kpis Rainfall Vs Spend Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects": {
+      "get": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "List Projects",
+        "operationId": "list_projects_api_v1_projects_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "region_key",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region Key"
+            }
+          },
+          {
+            "name": "infra_year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Infra Year"
+            }
+          },
+          {
+            "name": "has_psgc_mismatch",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Has Psgc Mismatch"
+            }
+          },
+          {
+            "name": "cost_exceeds_abc",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cost Exceeds Abc"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response List Projects Api V1 Projects Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dq/runs": {
+      "get": {
+        "tags": [
+          "Data Quality"
+        ],
+        "summary": "Get Dq Runs",
+        "operationId": "get_dq_runs_api_v1_dq_runs_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Dq Runs Api V1 Dq Runs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dq/quarantine": {
+      "get": {
+        "tags": [
+          "Data Quality"
+        ],
+        "summary": "Get Quarantine",
+        "operationId": "get_quarantine_api_v1_dq_quarantine_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Quarantine Api V1 Dq Quarantine Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/triage": {
+      "post": {
+        "tags": [
+          "AI Triage"
+        ],
+        "summary": "Post Triage",
+        "operationId": "post_triage_api_v1_triage_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TriageInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriageResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/review-queue": {
+      "get": {
+        "tags": [
+          "Human Review"
+        ],
+        "summary": "Get Review Queue",
+        "operationId": "get_review_queue_api_v1_review_queue_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Review Queue Api V1 Review Queue Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/review-queue/{review_id}": {
+      "patch": {
+        "tags": [
+          "Human Review"
+        ],
+        "summary": "Patch Review Queue",
+        "operationId": "patch_review_queue_api_v1_review_queue__review_id__patch",
+        "parameters": [
+          {
+            "name": "review_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Review Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewResolutionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewQueueItem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "ReviewQueueItem": {
+        "properties": {
+          "review_id": {
+            "type": "string",
+            "title": "Review Id"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "global_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Global Id"
+          },
+          "contract_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract Id"
+          },
+          "region_key": {
+            "type": "string",
+            "title": "Region Key"
+          },
+          "project_description": {
+            "type": "string",
+            "title": "Project Description"
+          },
+          "predicted_class": {
+            "type": "string",
+            "enum": [
+              "floodwall_revetment",
+              "drainage_pumping",
+              "slope_protection",
+              "dredging_desilting",
+              "dike_levee",
+              "multi_scope_unclear"
+            ],
+            "title": "Predicted Class"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "escalation_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Escalation Reasons"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "overridden",
+              "dismissed"
+            ],
+            "title": "Status"
+          },
+          "resolved_class": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "floodwall_revetment",
+                  "drainage_pumping",
+                  "slope_protection",
+                  "dredging_desilting",
+                  "dike_levee",
+                  "multi_scope_unclear"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved Class"
+          },
+          "reviewer_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer Note"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "review_id",
+          "created_at",
+          "global_id",
+          "contract_id",
+          "region_key",
+          "project_description",
+          "predicted_class",
+          "confidence",
+          "provider",
+          "escalation_reasons",
+          "status",
+          "resolved_class",
+          "reviewer_note",
+          "resolved_at"
+        ],
+        "title": "ReviewQueueItem",
+        "description": "Persistent human-review queue record stored in DuckDB."
+      },
+      "ReviewResolutionRequest": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "overridden",
+              "dismissed"
+            ],
+            "title": "Status"
+          },
+          "resolved_class": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "floodwall_revetment",
+                  "drainage_pumping",
+                  "slope_protection",
+                  "dredging_desilting",
+                  "dike_levee",
+                  "multi_scope_unclear"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved Class"
+          },
+          "reviewer_note": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 2,
+            "title": "Reviewer Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "reviewer_note"
+        ],
+        "title": "ReviewResolutionRequest",
+        "description": "Human analyst decision payload for resolving a queued triage item."
+      },
+      "TriageInput": {
+        "properties": {
+          "global_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Global Id"
+          },
+          "contract_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract Id"
+          },
+          "project_description": {
+            "type": "string",
+            "minLength": 3,
+            "title": "Project Description"
+          },
+          "type_of_work": {
+            "type": "string",
+            "title": "Type Of Work",
+            "default": ""
+          },
+          "region_key": {
+            "type": "string",
+            "title": "Region Key",
+            "default": "UNKNOWN"
+          },
+          "abc_php": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abc Php"
+          },
+          "contract_cost_php": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract Cost Php"
+          },
+          "has_psgc_region_mismatch": {
+            "type": "boolean",
+            "title": "Has Psgc Region Mismatch",
+            "default": false
+          },
+          "enqueue_if_needed": {
+            "type": "boolean",
+            "title": "Enqueue If Needed",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "project_description"
+        ],
+        "title": "TriageInput",
+        "description": "Input payload for classifying and auditing a flood-control project."
+      },
+      "TriageResult": {
+        "properties": {
+          "predicted_class": {
+            "type": "string",
+            "enum": [
+              "floodwall_revetment",
+              "drainage_pumping",
+              "slope_protection",
+              "dredging_desilting",
+              "dike_levee",
+              "multi_scope_unclear"
+            ],
+            "title": "Predicted Class"
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "rationale": {
+            "type": "string",
+            "title": "Rationale"
+          },
+          "matched_signals": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Matched Signals"
+          },
+          "needs_human_review": {
+            "type": "boolean",
+            "title": "Needs Human Review"
+          },
+          "escalation_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Escalation Reasons"
+          },
+          "review_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "predicted_class",
+          "confidence",
+          "provider",
+          "rationale",
+          "needs_human_review"
+        ],
+        "title": "TriageResult",
+        "description": "Structured triage output with confidence score and HITL escalation decision."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

@@ -1,0 +1,46 @@
+# Multi-stage production Dockerfile for InfraPulse PH API & CLI
+FROM python:3.11-slim AS builder
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy
+
+RUN pip install --no-cache-dir uv
+
+WORKDIR /app
+
+COPY pyproject.toml uv.lock README.md ./
+COPY src ./src
+COPY dbt ./dbt
+COPY eval ./eval
+
+RUN uv sync --frozen --no-dev
+
+FROM python:3.11-slim AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH="/app/.venv/bin:$PATH" \
+    INFRAPULSE_DB_PATH="/app/data/warehouse/infrapulse.duckdb"
+
+RUN groupadd --system infrapulse && useradd --system --gid infrapulse --create-home infrapulse
+
+WORKDIR /app
+
+COPY --from=builder --chown=infrapulse:infrapulse /app/.venv /app/.venv
+COPY --from=builder --chown=infrapulse:infrapulse /app/src /app/src
+COPY --from=builder --chown=infrapulse:infrapulse /app/dbt /app/dbt
+COPY --from=builder --chown=infrapulse:infrapulse /app/eval /app/eval
+
+RUN mkdir -p /app/data/raw /app/data/warehouse /app/data/exports && \
+    chown -R infrapulse:infrapulse /app/data
+
+USER infrapulse
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+
+CMD ["uvicorn", "infrapulse.api:app", "--host", "0.0.0.0", "--port", "8000"]

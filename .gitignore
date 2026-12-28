@@ -12,3 +12,13 @@ data/warehouse/*
 !data/warehouse/.gitkeep
 data/exports/*
 !data/exports/.gitkeep
+.knowledge/scratch/
+.knowledge/private/
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+web/node_modules/
+web/dist/
+web/public/data/
+web/test-results/
+web/playwright-report/

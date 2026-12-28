@@ -1,0 +1,46 @@
+# Git workflow and promotion policy
+
+InfraPulse PH follows a strict branch promotion model so `main` stays deployable at every commit while development and user acceptance testing (UAT) integrate cleanly on `dev`.
+
+## Branch topology
+
+| Branch | Purpose | Branches from | Merges into |
+|---|---|---|---|
+| `main` | Production and live portfolio release branch; tagged with Semantic Versioning (`vMAJOR.MINOR.PATCH`) | Initialized from verified M1 baseline (`342fa5f`) | None (release target) |
+| `dev` | Development and UAT integration branch | `main` | `main` (only after full verification and UAT approval) |
+| `feat/<slug>` | New capability or milestone slice | `dev` | `dev` |
+| `fix/<slug>` | Defect fix | `dev` | `dev` |
+| `docs/<slug>` | Documentation-only change | `dev` | `dev` |
+| `chore/<slug>` | Tooling, harness, CI, or dependency update | `dev` | `dev` |
+
+Promotion path: `feat|fix|docs|chore/<slug> -> dev -> main`. Never merge a feature branch directly into `main`.
+
+## Mechanical enforcement
+
+Run `bash tool/check_promotion_policy.sh` locally (and in `.github/workflows/promotion-policy.yml` once CI is added in Phase 5) to verify:
+
+- Branch naming matches allowed patterns (`main`, `dev`, `feat/*`, `fix/*`, `docs/*`, `chore/*`).
+- Direct commits to `main` are blocked unless promoting from `dev`.
+- Pull requests targeting `main` originate from `dev`.
+
+## Atomic commit standards
+
+- Keep each commit focused on one logical change (target 100 to 300 lines where practical).
+- Use conventional prefixes: `feat(scope):`, `fix(scope):`, `docs(scope):`, `test(scope):`, `chore(scope):`, `refactor(scope):`.
+- Explain *why* the change exists in the commit body when the diff alone does not tell the full story.
+- Separate refactors and formatting changes from behavior changes.
+
+## Mandatory pre-commit checklist
+
+Run and verify every item before requesting commit approval:
+
+1. Inspect `git diff --cached` for secrets, private data, raw downloads, or `.duckdb` files.
+2. Run `uv run ruff check .`.
+3. Run `uv run pytest -v`.
+4. Run `bash tool/check_docs.sh`.
+5. Run `bash tool/check_promotion_policy.sh`.
+6. When `.knowledge/` changed, run `check_evidence.py` against `.knowledge`.
+
+## Approval gate
+
+Never create commits, merge branches, create tags, configure remotes, or push without explicit user approval.
