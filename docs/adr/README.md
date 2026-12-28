@@ -20,4 +20,8 @@ Create an ADR only when all three criteria hold:
 
 | ID | Title | Status | Date |
 |---|---|---|---|
-| (none yet) | Phase 2 `/grill-with-docs` decisions will populate `0001+` | Planned | Pending Phase 2 |
+| [0001](0001-dbt-duckdb-and-github-actions-orchestration.md) | Use dbt-duckdb for SQL transformations and GitHub Actions for scheduled orchestration | Accepted | 2026-12-28 |
+| [0002](0002-pydantic-contracts-parquet-lakehouse-and-dq-sla.md) | Use Pydantic v2 contracts, DuckDB SQL assertions, partitioned Parquet exports, and DQ SLA gates | Accepted | 2026-12-28 |
+| [0003](0003-six-class-flood-taxonomy-and-hitl-escalation.md) | Adopt a 6-class flood-control taxonomy, 150-row real eval set, and 4-trigger human-review escalation | Accepted | 2026-12-28 |
+| [0004](0004-fastapi-v1-rfc7807-and-duckdb-rw-separation.md) | Expose versioned FastAPI /api/v1 endpoints with RFC 7807 errors and DuckDB read/write separation | Accepted | 2026-12-28 |
+| [0005](0005-static-react-echarts-and-compact-gold-json.md) | Build a static React + TypeScript + ECharts portfolio app backed by compact Gold JSON snapshots | Accepted | 2026-12-28 |

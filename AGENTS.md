@@ -15,7 +15,7 @@ Load deeper docs only when the task enters their scope:
 - Product scope, personas, KPIs, and non-goals: [PRODUCT.md](PRODUCT.md)
 - Module boundaries, ownership, and build DAG: [CAPABILITY-MAP.md](CAPABILITY-MAP.md)
 - Canonical domain vocabulary: [GLOSSARY.md](GLOSSARY.md)
-- UI design system and WCAG rules (Phase 2+): `DESIGN.md`
+- UI design system and WCAG rules (Phase 2+): [DESIGN.md](DESIGN.md)
 - Branching, commits, and promotion policy: [docs/GIT-WORKFLOW.md](docs/GIT-WORKFLOW.md)
 - Skill routing by domain: [docs/SKILL-ROUTING.md](docs/SKILL-ROUTING.md)
 - Architecture decision records: [docs/adr/README.md](docs/adr/README.md)

@@ -9,12 +9,12 @@ This document is the single source of truth for module ownership, dependency dir
 | `CAP-01` | `src/infrapulse/fetch.py` | Live acquisition of BetterGov DPWH CSV, PSA PSGC JSON, and Open-Meteo daily rainfall with SHA-256 `manifest.json` | None | Verified (M1) |
 | `CAP-02` | `src/infrapulse/warehouse.py` | DuckDB Bronze, Silver, and Gold star schema, 6-rule DQ gate, quarantine isolation, and idempotent upsert | `CAP-01` | Verified (M1) |
 | `CAP-03` | `src/infrapulse/cli.py` | CLI entrypoints (`fetch`, `build`, `report`, and planned `export-bi`, `triage`, `eval`) | `CAP-01`, `CAP-02` | Verified (M1) |
-| `CAP-04` | `tool/` + `.knowledge/` + root docs | Repo harness, Karpathy LLM Wiki, doc/link/style gates, and branch promotion policy enforcement | None | In progress (Phase 1) |
-| `CAP-05` | `src/infrapulse/contracts.py` + DQ history & lineage | Declarative schema contracts, `meta_dq_runs`, `meta_pipeline_runs`, column lineage manifest, and BI Parquet/CSV exports | `CAP-01`, `CAP-02` | Planned (Phase 3) |
-| `CAP-06` | Transformation & orchestration layer (`dbt-duckdb` / asset DAG) | Modular SQL models, schema tests, lineage graph, and scheduled refresh workflow (finalized in Phase 2 ADRs) | `CAP-02`, `CAP-05` | Planned (Phase 3) |
-| `CAP-07` | `src/infrapulse/triage.py`, `src/infrapulse/eval.py`, `eval/` | 150-row stratified real eval set, deterministic offline baseline + pluggable LLM adapter, calibration, human-review queue, regression checks | `CAP-02`, `CAP-05` | Planned (Phase 4) |
-| `CAP-08` | `src/infrapulse/api.py` | Typed FastAPI read/write service with RFC 7807 errors, OpenAPI export, KPI/DQ endpoints, and human-review resolution workflow | `CAP-02`, `CAP-07` | Planned (Phase 4) |
-| `CAP-09` | Interactive portfolio web app + CI/Docker | Static React + TypeScript + Tailwind data app (Gold Parquet/JSON), Playwright E2E + WCAG 2.2 AA audit, Docker, and GitHub Actions | `CAP-05`, `CAP-07`, `CAP-08` | Planned (Phase 5) |
+| `CAP-04` | `tool/` + `.knowledge/` + root docs | Repo harness, Karpathy LLM Wiki, doc/link/style gates, and branch promotion policy enforcement | None | Verified (Phase 1) |
+| `CAP-05` | `src/infrapulse/contracts.py` + DQ history & lineage | Pydantic v2 contracts, DuckDB SQL assertions, `meta_dq_runs`, `meta_pipeline_runs`, column lineage manifest, and BI Parquet/CSV/JSON exports | `CAP-01`, `CAP-02` | Approved (ADR-0002) |
+| `CAP-06` | `dbt/` (`dbt-duckdb`) + GitHub Actions schedule | Modular Silver/Gold SQL models, schema tests, lineage docs, and scheduled refresh workflow | `CAP-02`, `CAP-05` | Approved (ADR-0001) |
+| `CAP-07` | `src/infrapulse/triage.py`, `src/infrapulse/eval.py`, `eval/` | 6-class taxonomy, 150-row stratified real eval set, zero-key offline baseline + pluggable LLM adapter, 4-trigger human-review queue | `CAP-02`, `CAP-05` | Approved (ADR-0003) |
+| `CAP-08` | `src/infrapulse/api.py` | Versioned FastAPI `/api/v1` service with RFC 7807 errors, OpenAPI export, and DuckDB read/write separation | `CAP-02`, `CAP-07` | Approved (ADR-0004) |
+| `CAP-09` | Static React + TypeScript + ECharts app + CI/Docker | Civic-ledger portfolio data app (compact Gold JSON + live API toggle), Playwright E2E + WCAG 2.2 AA audit, Docker, and GitHub Pages deploy | `CAP-05`, `CAP-07`, `CAP-08` | Approved (ADR-0005) |
 
 ## Dependency DAG
 

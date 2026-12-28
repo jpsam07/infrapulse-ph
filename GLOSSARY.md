@@ -42,6 +42,10 @@ _Avoid_: Region name, area string
 The raw landing zone that preserves source records as received, tagged with batch metadata and verified against a SHA-256 **Provenance manifest**.
 _Avoid_: Staging dump, raw folder
 
+**Column lineage**:
+A machine-readable map tracing how each target column in the **Silver layer** and **Gold layer** derives from upstream source fields and transformations.
+_Avoid_: Field notes
+
 **Data contract**:
 An explicit, versioned schema and quality agreement between a data producer and downstream consumers.
 _Avoid_: Informal schema
@@ -74,6 +78,18 @@ _Avoid_: Trash table, error log
 The cleaned, deduplicated, type-normalized, and **PSGC**-enriched project table promoted from the **Bronze layer**.
 _Avoid_: Clean CSV
 
+**SLA gate**:
+A numeric quality threshold evaluated during a pipeline run that warns or fails the build when anomaly or quarantine rates cross an agreed limit.
+_Avoid_: Soft alert
+
+**Static Gold snapshot**:
+A compact, pre-exported JSON bundle derived from the **Gold layer** so the portfolio web app runs interactively on static hosting without a live backend server.
+_Avoid_: Mock JSON
+
+**RFC 7807 problem detail**:
+A standardized HTTP error response format (`application/problem+json`) carrying machine-readable error type, title, status code, and plain-English detail.
+_Avoid_: Raw stack trace
+
 ## Applied AI and evaluation
 
 **Confidence calibration**:
@@ -89,5 +105,9 @@ A persistent triage queue for **Flood-control project** records routed to a huma
 _Avoid_: Manual bucket
 
 **Macro F1**:
-The unweighted mean of per-class F1 scores across all work-type categories, giving rare categories equal weight with frequent ones.
+The unweighted mean of per-class F1 scores across all **Work-type taxonomy** categories, giving rare categories equal weight with frequent ones.
 _Avoid_: Average accuracy
+
+**Work-type taxonomy**:
+The canonical six-class classification of Philippine **Flood-control project** structures (`floodwall_revetment`, `drainage_pumping`, `slope_protection`, `dredging_desilting`, `dike_levee`, `multi_scope_unclear`) used to normalize free-text DPWH descriptions.
+_Avoid_: Tag list
