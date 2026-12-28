@@ -174,4 +174,255 @@ export interface TriageOutput {
   review_id?: string | null;
 }
 
-export type ActiveTab = 'overview' | 'projects' | 'dq' | 'ai';
+export interface MissingColumnStat {
+  column: string;
+  missing_count: number;
+  missing_pct: number;
+}
+
+export interface DateColumnFormatStat {
+  column: string;
+  us_mm_dd_yyyy: number;
+  unix_epoch_ms: number;
+  iso_yyyy_mm_dd: number;
+  blank_null: number;
+  other: number;
+}
+
+export interface HistogramBucket {
+  label: string;
+  count: number;
+  pct: number;
+  spend_php_b: number | null;
+}
+
+export interface InventoryAudit {
+  bronze_total_rows: number;
+  bronze_batch_count: number;
+  latest_batch_id: string | null;
+  latest_batch_rows: number;
+  silver_rows: number;
+  quarantine_rows: number;
+  dq_findings_rows: number;
+  unique_contractors: number;
+  min_year: number | null;
+  max_year: number | null;
+  bronze_missing_columns: MissingColumnStat[];
+  date_format_mix: DateColumnFormatStat[];
+}
+
+export interface CostDistribution {
+  count: number;
+  total_spend_php_b: number;
+  min_php_m: number;
+  q25_php_m: number;
+  median_php_m: number;
+  mean_php_m: number;
+  sd_php_m: number;
+  q75_php_m: number;
+  p90_php_m: number;
+  p95_php_m: number;
+  max_php_m: number;
+  iqr_php_m: number;
+  mad_php_m: number;
+  trimmed_mean_5pct_php_m: number;
+  buckets: HistogramBucket[];
+}
+
+export interface ExtremeContractSample {
+  contract_id: string;
+  region_key: string;
+  province: string;
+  abc_php_m: number;
+  contract_cost_php_m: number;
+  budget_variance_pct: number;
+  schedule_variance_days: number | null;
+  description: string;
+}
+
+export interface BudgetVarianceAudit {
+  count: number;
+  min_pct: number;
+  median_pct: number;
+  mean_pct: number;
+  max_pct: number;
+  exact_equal_abc_count: number;
+  over_abc_total_count: number;
+  over_abc_rounding_only_count: number;
+  over_abc_pct: number;
+  multi_component_contract_ids: number;
+  buckets: HistogramBucket[];
+  lowest_examples: ExtremeContractSample[];
+  highest_examples: ExtremeContractSample[];
+}
+
+export interface ScheduleVarianceAudit {
+  dated_count: number;
+  missing_target_date_count: number;
+  early_count: number;
+  on_time_count: number;
+  late_count: number;
+  late_pct: number;
+  min_days: number | null;
+  q25_days: number | null;
+  median_days: number | null;
+  mean_days: number | null;
+  q75_days: number | null;
+  max_days: number | null;
+  buckets: HistogramBucket[];
+  most_delayed_examples: ExtremeContractSample[];
+}
+
+export interface YearCoverageRow {
+  infra_year: number;
+  project_count: number;
+  spend_php_b: number;
+  share_of_projects_pct: number;
+  is_partial_coverage: boolean;
+}
+
+export interface CoverageAudit {
+  by_year: YearCoverageRow[];
+  same_funding_and_infra_year_count: number;
+  different_funding_year_count: number;
+}
+
+export interface DuplicateCoordinateCluster {
+  latitude: number;
+  longitude: number;
+  project_count: number;
+  sample_province: string;
+}
+
+export interface CoordinateAudit {
+  total_rows: number;
+  in_ph_bounding_box_count: number;
+  outside_ph_bounding_box_count: number;
+  missing_coord_count: number;
+  min_lat: number | null;
+  max_lat: number | null;
+  min_lon: number | null;
+  max_lon: number | null;
+  top_shared_points: DuplicateCoordinateCluster[];
+}
+
+export interface JointVentureRow {
+  group: string;
+  is_joint_venture: boolean;
+  project_count: number;
+  spend_php_b: number;
+  spend_share_pct: number;
+  median_cost_php_m: number;
+  mean_cost_php_m: number;
+  over_abc_pct: number;
+}
+
+export interface LocalHhiRow {
+  province: string;
+  region_key: string;
+  project_count: number;
+  spend_php_b: number;
+  unique_contractors: number;
+  local_hhi: number;
+  top_contractor_share_pct: number;
+  concentration_tier: string;
+}
+
+export interface PsgcMismatchPattern {
+  reported_region: string;
+  expected_psgc_region: string;
+  count: number;
+}
+
+export interface TriageClassBreakdown {
+  predicted_class: string;
+  project_count: number;
+  project_share_pct: number;
+  spend_php_b: number;
+}
+
+export interface TriageTriggerBreakdown {
+  trigger: string;
+  count: number;
+  pct: number;
+}
+
+export interface FullLedgerTriageAudit {
+  total_projects: number;
+  generic_type_of_work_count: number;
+  generic_type_of_work_pct: number;
+  escalated_count: number;
+  escalated_pct: number;
+  auto_approved_count: number;
+  auto_approved_pct: number;
+  classes: TriageClassBreakdown[];
+  triggers: TriageTriggerBreakdown[];
+}
+
+export interface FanoutProof {
+  region_key: string;
+  infra_year: number;
+  true_rows: number;
+  true_spend_php_b: number;
+  naive_joined_rows: number;
+  naive_spend_php_b: number;
+  inflation_multiplier: number;
+}
+
+export interface TraceContractReceipt {
+  contract_id: string;
+  role_label: string;
+  region_reported: string;
+  region_key: string;
+  province_reported: string;
+  psgc_expected_region_key: string | null;
+  has_psgc_region_mismatch: boolean;
+  municipality_clean: string | null;
+  abc_php: number;
+  contract_cost_php: number;
+  budget_variance_pct: number;
+  start_date_raw: string | null;
+  completion_date_original_raw: string | null;
+  completion_date_actual_raw: string | null;
+  start_date_iso: string | null;
+  completion_date_original_iso: string | null;
+  completion_date_actual_iso: string | null;
+  schedule_variance_days: number | null;
+  type_of_work: string;
+  project_description: string;
+  triage_class: string;
+  triage_confidence: number;
+  needs_human_review: boolean;
+  escalation_reasons: string[];
+}
+
+export interface EdaReport {
+  generated_at_utc: string;
+  inventory: InventoryAudit;
+  cost_distribution: CostDistribution;
+  budget_variance: BudgetVarianceAudit;
+  schedule_variance: ScheduleVarianceAudit;
+  coverage: CoverageAudit;
+  coordinates: CoordinateAudit;
+  joint_ventures: JointVentureRow[];
+  national_hhi: number;
+  local_hhi_min_projects: number;
+  local_hhi_top_provinces: LocalHhiRow[];
+  psgc_mismatch_patterns: PsgcMismatchPattern[];
+  full_ledger_triage: FullLedgerTriageAudit;
+  fanout_proof: FanoutProof | null;
+  trace_contracts: TraceContractReceipt[];
+  caveats: string[];
+}
+
+export type AnomalyFilter = 'all' | 'psgc' | 'over_abc' | 'high_value';
+
+export interface ProjectDeepLinkFilter {
+  anomaly?: AnomalyFilter;
+  region?: string;
+  province?: string;
+  contractId?: string;
+  nonce?: number;
+}
+
+export type ActiveTab = 'story' | 'overview' | 'projects' | 'dq' | 'ai';

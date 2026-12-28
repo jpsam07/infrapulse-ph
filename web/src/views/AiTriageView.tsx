@@ -334,7 +334,12 @@ export function AiTriageView({ evalReport, liveApiBaseUrl, chartPalette }: AiTri
             <code className="font-mono-tabular">eval/labeled_projects.jsonl</code>.
           </p>
         </div>
-        <div className="overflow-x-auto">
+        <div
+          className="overflow-x-auto"
+          tabIndex={0}
+          role="region"
+          aria-label="Per-class evaluation metrics table"
+        >
           <table className="w-full text-left border-collapse text-[13px]">
             <thead className="bg-subtle text-ink-secondary border-b border-hairline">
               <tr>

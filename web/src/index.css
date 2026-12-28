@@ -124,6 +124,26 @@ body {
   top: 12px;
 }
 
+@keyframes story-settle {
+  from {
+    opacity: 0.9;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.story-chapter-card {
+  scroll-margin-top: 96px;
+  transition: border-color 180ms ease;
+}
+
+.story-chapter-card[data-revealed="true"] {
+  animation: story-settle 280ms ease-out 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -132,5 +152,10 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .story-chapter-card[data-revealed="true"] {
+    animation: none !important;
+    transform: none !important;
   }
 }
