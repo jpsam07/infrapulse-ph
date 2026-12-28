@@ -55,4 +55,4 @@ Verified civic-ledger web app views, dual-theme accessibility, and visual archit
 
 | Article | Summary | Updated |
 |---|---|---|
-| [Civic-ledger web application](product/civic-ledger-web-app.md) | Static React/ECharts 4-view app, faceted comboboxes, WCAG 2.2 AA Light/Dark themes, and diagrams | 2026-12-28 |
+| [Civic-ledger web application](product/civic-ledger-web-app.md) | Static React/ECharts 4-view app, StartHereBanner, TermExplainers, WCAG 2.2 AA themes, and diagrams | 2026-12-28 |
