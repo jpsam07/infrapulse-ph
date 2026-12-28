@@ -1,29 +1,32 @@
 import { useMemo, useState } from 'react';
 import type * as echarts from 'echarts';
+import { CurrencyInput } from '../components/CurrencyInput';
 import { EChartBox } from '../components/EChartBox';
+import type { ChartPalette } from '../hooks/useTheme';
 import type { EvalReport, TriageOutput } from '../types';
 import { formatClassLabel, runOfflineTriageClient } from '../utils/format';
 
 interface AiTriageViewProps {
   evalReport: EvalReport;
   liveApiBaseUrl: string;
+  chartPalette: ChartPalette;
 }
 
-export function AiTriageView({ evalReport, liveApiBaseUrl }: AiTriageViewProps) {
+export function AiTriageView({ evalReport, liveApiBaseUrl, chartPalette }: AiTriageViewProps) {
   const [description, setDescription] = useState(
     'Construction of Flood Mitigation Structure with Desilting along Bulacao River, Cebu City'
   );
   const typeOfWork = 'Construction of Flood Mitigation Structure';
-  const [abcPhp, setAbcPhp] = useState('95000000');
-  const [costPhp, setCostPhp] = useState('102000000');
+  const [abcPhp, setAbcPhp] = useState(95_000_000);
+  const [costPhp, setCostPhp] = useState(102_000_000);
   const [psgcMismatch, setPsgcMismatch] = useState(false);
   const [result, setResult] = useState<TriageOutput | null>(() =>
     runOfflineTriageClient({
       project_description:
         'Construction of Flood Mitigation Structure with Desilting along Bulacao River, Cebu City',
       type_of_work: 'Construction of Flood Mitigation Structure',
-      abc_php: 95000000,
-      contract_cost_php: 102000000,
+      abc_php: 95_000_000,
+      contract_cost_php: 102_000_000,
       has_psgc_region_mismatch: false,
     })
   );
@@ -44,9 +47,13 @@ export function AiTriageView({ evalReport, liveApiBaseUrl }: AiTriageViewProps) 
     return {
       tooltip: {
         position: 'top',
-        backgroundColor: '#FFFFFF',
-        borderColor: '#E4E2DC',
-        textStyle: { color: '#14171A', fontFamily: 'JetBrains Mono, monospace', fontSize: 12 },
+        backgroundColor: chartPalette.surfaceCard,
+        borderColor: chartPalette.borderHairline,
+        textStyle: {
+          color: chartPalette.inkPrimary,
+          fontFamily: 'JetBrains Mono, monospace',
+          fontSize: 12,
+        },
         formatter: (params: unknown) => {
           const p = params as { value: [number, number, number] };
           const [predIdx, goldIdx, count] = p.value;
@@ -57,19 +64,23 @@ export function AiTriageView({ evalReport, liveApiBaseUrl }: AiTriageViewProps) 
       xAxis: {
         type: 'category',
         data: shortLabels,
-        axisLabel: { color: '#4F565E', fontSize: 10, interval: 0 },
+        axisLabel: { color: chartPalette.inkSecondary, fontSize: 10, interval: 0 },
+        axisLine: { lineStyle: { color: chartPalette.borderHairline } },
       },
       yAxis: {
         type: 'category',
         data: shortLabels,
         inverse: true,
-        axisLabel: { color: '#4F565E', fontSize: 10 },
+        axisLabel: { color: chartPalette.inkSecondary, fontSize: 10 },
+        axisLine: { lineStyle: { color: chartPalette.borderHairline } },
       },
       visualMap: {
         min: 0,
         max: maxVal,
         show: false,
-        inRange: { color: ['#F8F7F4', '#DCEAF7', '#1B5E9E'] },
+        inRange: {
+          color: [chartPalette.heatmapLow, chartPalette.heatmapMid, chartPalette.heatmapHigh],
+        },
       },
       series: [
         {
@@ -80,13 +91,13 @@ export function AiTriageView({ evalReport, liveApiBaseUrl }: AiTriageViewProps) 
             show: true,
             fontFamily: 'JetBrains Mono, monospace',
             fontSize: 12,
-            color: '#14171A',
+            color: chartPalette.heatmapLabel,
           },
-          itemStyle: { borderColor: '#FFFFFF', borderWidth: 2 },
+          itemStyle: { borderColor: chartPalette.surfaceCard, borderWidth: 2 },
         },
       ],
     };
-  }, [evalReport]);
+  }, [evalReport, chartPalette]);
 
   const handleTriage = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -95,8 +106,8 @@ export function AiTriageView({ evalReport, liveApiBaseUrl }: AiTriageViewProps) 
     const payload = {
       project_description: description,
       type_of_work: typeOfWork,
-      abc_php: Number(abcPhp) || 0,
-      contract_cost_php: Number(costPhp) || 0,
+      abc_php: abcPhp,
+      contract_cost_php: costPhp,
       has_psgc_region_mismatch: psgcMismatch,
       enqueue_if_needed: true,
     };
@@ -125,58 +136,62 @@ export function AiTriageView({ evalReport, liveApiBaseUrl }: AiTriageViewProps) 
   return (
     <section aria-labelledby="ai-heading" className="space-y-6">
       <div className="space-y-1">
-        <h1 id="ai-heading" className="font-editorial text-2xl sm:text-3xl font-semibold text-[#14171A]">
+        <h1
+          id="ai-heading"
+          className="font-editorial text-2xl sm:text-3xl font-semibold text-ink-primary"
+        >
           AI evaluation and human-in-the-loop triage lab
         </h1>
-        <p className="text-sm text-[#4F565E]">
-          Evaluated on {evalReport.total_samples} stratified real DPWH projects across 6 structural work-type classes (ADR-0003).
+        <p className="text-sm text-ink-secondary">
+          Evaluated on {evalReport.total_samples} stratified real DPWH projects across 6 structural
+          work-type classes (ADR-0003).
         </p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="ledger-card p-5">
-          <div className="text-xs font-medium text-[#4F565E]">Macro F1 (regression gate)</div>
-          <div className="font-mono-tabular text-2xl font-semibold mt-1 text-[#1E603A]">
+          <div className="text-xs font-medium text-ink-secondary">Macro F1 (regression gate)</div>
+          <div className="font-mono-tabular text-2xl font-semibold mt-1 text-ok-ink">
             {(evalReport.macro_f1 * 100).toFixed(2)}%
           </div>
-          <div className="text-xs text-[#697077] mt-1">
+          <div className="text-xs text-ink-muted mt-1">
             Accuracy {(evalReport.accuracy * 100).toFixed(1)}% across 6 classes
           </div>
         </div>
 
         <div className="ledger-card p-5">
-          <div className="text-xs font-medium text-[#4F565E]">Expected calibration error</div>
-          <div className="font-mono-tabular text-2xl font-semibold mt-1 text-[#14171A]">
+          <div className="text-xs font-medium text-ink-secondary">Expected calibration error</div>
+          <div className="font-mono-tabular text-2xl font-semibold mt-1 text-ink-primary">
             {evalReport.expected_calibration_error.toFixed(4)}
           </div>
-          <div className="text-xs text-[#697077] mt-1">5-bin confidence calibration gap</div>
+          <div className="text-xs text-ink-muted mt-1">5-bin confidence calibration gap</div>
         </div>
 
         <div className="ledger-card p-5">
-          <div className="text-xs font-medium text-[#4F565E]">Human-review escalation</div>
-          <div className="font-mono-tabular text-2xl font-semibold mt-1 text-[#92400E]">
+          <div className="text-xs font-medium text-ink-secondary">Human-review escalation</div>
+          <div className="font-mono-tabular text-2xl font-semibold mt-1 text-warn-ink">
             {evalReport.escalation_rate_pct.toFixed(1)}%
           </div>
-          <div className="text-xs text-[#697077] mt-1">
+          <div className="text-xs text-ink-muted mt-1">
             {evalReport.escalation_count} of {evalReport.total_samples} routed to review queue
           </div>
         </div>
 
         <div className="ledger-card p-5">
-          <div className="text-xs font-medium text-[#4F565E]">Misclassified slices</div>
-          <div className="font-mono-tabular text-2xl font-semibold mt-1 text-[#991B1B]">
+          <div className="text-xs font-medium text-ink-secondary">Misclassified slices</div>
+          <div className="font-mono-tabular text-2xl font-semibold mt-1 text-danger-ink">
             {evalReport.error_count}
           </div>
-          <div className="text-xs text-[#697077] mt-1">Logged for error analysis and rubric refinement</div>
+          <div className="text-xs text-ink-muted mt-1">
+            Logged for error analysis and rubric refinement
+          </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <article className="ledger-card p-5">
-          <h2 className="text-sm font-semibold text-[#14171A]">
-            6x6 evaluation confusion matrix
-          </h2>
-          <p className="text-xs text-[#4F565E] mt-0.5 mb-3">
+          <h2 className="text-sm font-semibold text-ink-primary">6x6 evaluation confusion matrix</h2>
+          <p className="text-xs text-ink-secondary mt-0.5 mb-3">
             Rows show human-verified gold labels; columns show offline baseline predictions.
           </p>
           <EChartBox
@@ -188,17 +203,18 @@ export function AiTriageView({ evalReport, liveApiBaseUrl }: AiTriageViewProps) 
 
         <article className="ledger-card p-5 space-y-4">
           <div>
-            <h2 className="text-sm font-semibold text-[#14171A]">
+            <h2 className="text-sm font-semibold text-ink-primary">
               Interactive triage and escalation simulator
             </h2>
-            <p className="text-xs text-[#4F565E] mt-0.5">
-              Test the 6-class classifier and 4-trigger human-review policy (confidence &lt; 0.80, PSGC mismatch, over ABC, or &gt;= PHP 100M).
+            <p className="text-xs text-ink-secondary mt-0.5">
+              Test the 6-class classifier and 4-trigger human-review policy (confidence &lt; 0.80,
+              PSGC mismatch, over ABC, or &gt;= PHP 100M).
             </p>
           </div>
 
           <form onSubmit={handleTriage} className="space-y-3">
             <div>
-              <label htmlFor="triage-desc" className="block text-xs font-medium text-[#4F565E] mb-1">
+              <label htmlFor="triage-desc" className="block text-xs font-medium text-ink-secondary mb-1">
                 Project description
               </label>
               <textarea
@@ -207,39 +223,29 @@ export function AiTriageView({ evalReport, liveApiBaseUrl }: AiTriageViewProps) 
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 required
-                className="w-full p-2.5 rounded border border-[#E4E2DC] bg-white text-sm text-[#14171A]"
+                className="w-full p-2.5 rounded border border-hairline bg-card text-sm text-ink-primary"
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label htmlFor="triage-abc" className="block text-xs font-medium text-[#4F565E] mb-1">
-                  ABC (PHP)
-                </label>
-                <input
-                  id="triage-abc"
-                  type="number"
-                  value={abcPhp}
-                  onChange={(e) => setAbcPhp(e.target.value)}
-                  className="w-full min-h-[44px] px-3 rounded border border-[#E4E2DC] bg-white font-mono-tabular text-sm"
-                />
-              </div>
-              <div>
-                <label htmlFor="triage-cost" className="block text-xs font-medium text-[#4F565E] mb-1">
-                  Contract cost (PHP)
-                </label>
-                <input
-                  id="triage-cost"
-                  type="number"
-                  value={costPhp}
-                  onChange={(e) => setCostPhp(e.target.value)}
-                  className="w-full min-h-[44px] px-3 rounded border border-[#E4E2DC] bg-white font-mono-tabular text-sm"
-                />
-              </div>
+              <CurrencyInput
+                id="triage-abc"
+                label="ABC (PHP)"
+                value={abcPhp}
+                onChange={setAbcPhp}
+                placeholder="PHP 95,000,000.00"
+              />
+              <CurrencyInput
+                id="triage-cost"
+                label="Contract cost (PHP)"
+                value={costPhp}
+                onChange={setCostPhp}
+                placeholder="PHP 102,000,000.00"
+              />
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <label className="inline-flex items-center gap-2 text-xs text-[#14171A] cursor-pointer min-h-[44px]">
+              <label className="inline-flex items-center gap-2 text-xs text-ink-primary cursor-pointer min-h-[44px]">
                 <input
                   type="checkbox"
                   checked={psgcMismatch}
@@ -251,7 +257,7 @@ export function AiTriageView({ evalReport, liveApiBaseUrl }: AiTriageViewProps) 
               <button
                 type="submit"
                 disabled={submitting}
-                className="min-h-[44px] px-4 rounded bg-[#14171A] text-white text-xs font-semibold hover:bg-[#2F3437] cursor-pointer disabled:opacity-50"
+                className="min-h-[44px] px-4 rounded bg-active text-on-active text-xs font-semibold hover:opacity-90 cursor-pointer disabled:opacity-50"
               >
                 {submitting ? 'Running triage...' : 'Run triage'}
               </button>
@@ -259,39 +265,39 @@ export function AiTriageView({ evalReport, liveApiBaseUrl }: AiTriageViewProps) 
           </form>
 
           {apiNotice && (
-            <div role="status" className="p-2.5 rounded bg-[#FEF3C7] text-[#92400E] text-xs">
+            <div role="status" className="p-2.5 rounded bg-warn-bg text-warn-ink text-xs">
               {apiNotice}
             </div>
           )}
 
           {result && (
-            <div className="p-4 rounded bg-[#F8F7F4] border border-[#E4E2DC] space-y-2">
+            <div className="p-4 rounded bg-canvas border border-hairline space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="text-sm font-semibold text-[#14171A]">
+                <div className="text-sm font-semibold text-ink-primary">
                   {formatClassLabel(result.predicted_class)}
                 </div>
-                <span className="font-mono-tabular text-xs font-semibold text-[#1B5E9E]">
+                <span className="font-mono-tabular text-xs font-semibold text-spend">
                   Confidence {(result.confidence * 100).toFixed(1)}%
                 </span>
               </div>
-              <p className="text-xs text-[#4F565E]">{result.rationale}</p>
+              <p className="text-xs text-ink-secondary">{result.rationale}</p>
               <div className="flex flex-wrap items-center gap-1.5 pt-1">
                 {result.needs_human_review ? (
                   <>
-                    <span className="px-2 py-0.5 rounded-full text-[11px] uppercase tracking-wider font-medium bg-[#FEF3C7] text-[#92400E]">
+                    <span className="px-2 py-0.5 rounded-full text-[11px] uppercase tracking-wider font-medium bg-warn-bg text-warn-ink">
                       Human review required
                     </span>
                     {result.escalation_reasons.map((reason) => (
                       <span
                         key={reason}
-                        className="px-2 py-0.5 rounded-full text-[11px] font-mono-tabular bg-[#FEE2E2] text-[#991B1B]"
+                        className="px-2 py-0.5 rounded-full text-[11px] font-mono-tabular bg-danger-bg text-danger-ink"
                       >
                         {reason}
                       </span>
                     ))}
                   </>
                 ) : (
-                  <span className="px-2 py-0.5 rounded-full text-[11px] uppercase tracking-wider font-medium bg-[#E6F4EA] text-[#1E603A]">
+                  <span className="px-2 py-0.5 rounded-full text-[11px] uppercase tracking-wider font-medium bg-ok-bg text-ok-ink">
                     Auto-approved
                   </span>
                 )}
@@ -302,27 +308,38 @@ export function AiTriageView({ evalReport, liveApiBaseUrl }: AiTriageViewProps) 
       </div>
 
       <article className="ledger-card overflow-hidden">
-        <div className="p-5 border-b border-[#E4E2DC]">
-          <h2 className="text-sm font-semibold text-[#14171A]">Per-class evaluation metrics</h2>
-          <p className="text-xs text-[#4F565E] mt-0.5">
-            Balanced 25-row support per class from `eval/labeled_projects.jsonl`.
+        <div className="p-5 border-b border-hairline">
+          <h2 className="text-sm font-semibold text-ink-primary">Per-class evaluation metrics</h2>
+          <p className="text-xs text-ink-secondary mt-0.5">
+            Balanced 25-row support per class from{' '}
+            <code className="font-mono-tabular">eval/labeled_projects.jsonl</code>.
           </p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-[13px]">
-            <thead className="bg-[#F2F0EC] text-[#4F565E] border-b border-[#E4E2DC]">
+            <thead className="bg-subtle text-ink-secondary border-b border-hairline">
               <tr>
-                <th scope="col" className="py-2.5 px-4 font-semibold">Work-type class</th>
-                <th scope="col" className="py-2.5 px-4 font-semibold text-right">Precision</th>
-                <th scope="col" className="py-2.5 px-4 font-semibold text-right">Recall</th>
-                <th scope="col" className="py-2.5 px-4 font-semibold text-right">F1 score</th>
-                <th scope="col" className="py-2.5 px-4 font-semibold text-right">Support</th>
+                <th scope="col" className="py-2.5 px-4 font-semibold">
+                  Work-type class
+                </th>
+                <th scope="col" className="py-2.5 px-4 font-semibold text-right">
+                  Precision
+                </th>
+                <th scope="col" className="py-2.5 px-4 font-semibold text-right">
+                  Recall
+                </th>
+                <th scope="col" className="py-2.5 px-4 font-semibold text-right">
+                  F1 score
+                </th>
+                <th scope="col" className="py-2.5 px-4 font-semibold text-right">
+                  Support
+                </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E4E2DC]">
+            <tbody className="divide-y divide-hairline">
               {Object.entries(evalReport.per_class).map(([cls, m]) => (
                 <tr key={cls}>
-                  <td className="py-2.5 px-4 font-medium text-[#14171A]">
+                  <td className="py-2.5 px-4 font-medium text-ink-primary">
                     {formatClassLabel(cls)}
                   </td>
                   <td className="py-2.5 px-4 text-right font-mono-tabular">
@@ -331,7 +348,7 @@ export function AiTriageView({ evalReport, liveApiBaseUrl }: AiTriageViewProps) 
                   <td className="py-2.5 px-4 text-right font-mono-tabular">
                     {(m.recall * 100).toFixed(1)}%
                   </td>
-                  <td className="py-2.5 px-4 text-right font-mono-tabular font-semibold text-[#1B5E9E]">
+                  <td className="py-2.5 px-4 text-right font-mono-tabular font-semibold text-spend">
                     {(m.f1 * 100).toFixed(1)}%
                   </td>
                   <td className="py-2.5 px-4 text-right font-mono-tabular">{m.support}</td>

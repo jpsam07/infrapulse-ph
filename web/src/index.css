@@ -1,9 +1,33 @@
 @import "tailwindcss";
 
-:root {
+@theme {
+  --color-canvas: var(--surface-canvas);
+  --color-card: var(--surface-card);
+  --color-subtle: var(--surface-subtle);
+  --color-active: var(--surface-active);
+  --color-on-active: var(--ink-on-active);
+  --color-hairline: var(--border-hairline);
+  --color-ink-primary: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-spend: var(--signal-spend);
+  --color-rain: var(--signal-rain);
+  --color-warn-bg: var(--signal-warn-bg);
+  --color-warn-ink: var(--signal-warn-ink);
+  --color-danger-bg: var(--signal-danger-bg);
+  --color-danger-ink: var(--signal-danger-ink);
+  --color-ok-bg: var(--signal-ok-bg);
+  --color-ok-ink: var(--signal-ok-ink);
+}
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
   --surface-canvas: #F8F7F4;
   --surface-card: #FFFFFF;
   --surface-subtle: #F2F0EC;
+  --surface-active: #14171A;
+  --ink-on-active: #FFFFFF;
   --border-hairline: #E4E2DC;
   --ink-primary: #14171A;
   --ink-secondary: #4F565E;
@@ -16,6 +40,29 @@
   --signal-danger-ink: #991B1B;
   --signal-ok-bg: #E6F4EA;
   --signal-ok-ink: #1E603A;
+  --selection-bg: #DCEAF7;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-canvas: #111315;
+  --surface-card: #191C20;
+  --surface-subtle: #22262B;
+  --surface-active: #F2F0EC;
+  --ink-on-active: #111315;
+  --border-hairline: #2E343B;
+  --ink-primary: #F2F0EC;
+  --ink-secondary: #B3B9C1;
+  --ink-muted: #8E96A0;
+  --signal-spend: #60A5FA;
+  --signal-rain: #2DD4BF;
+  --signal-warn-bg: #3B2A10;
+  --signal-warn-ink: #FCD34D;
+  --signal-danger-bg: #3B1619;
+  --signal-danger-ink: #FCA5A5;
+  --signal-ok-bg: #133223;
+  --signal-ok-ink: #86EFAC;
+  --selection-bg: #1E3A5F;
 }
 
 * {
@@ -33,7 +80,7 @@ body {
 }
 
 ::selection {
-  background-color: #DCEAF7;
+  background-color: var(--selection-bg);
   color: var(--ink-primary);
 }
 
@@ -63,8 +110,8 @@ body {
   position: absolute;
   top: -100px;
   left: 16px;
-  background: var(--ink-primary);
-  color: #FFFFFF;
+  background: var(--surface-active);
+  color: var(--ink-on-active);
   padding: 10px 16px;
   border-radius: 4px;
   font-size: 13px;
