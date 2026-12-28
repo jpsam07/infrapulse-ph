@@ -4,5 +4,5 @@
 - [x] **Phase 1 (Verified):** Agent harness (`AGENTS.md`, thin shims, root docs), Karpathy LLM Wiki (`.knowledge/`), and automated doc/promotion policy gate scripts.
 - [x] **Phase 2 (Verified):** Architectural alignment (`/grill-with-docs`), ADRs `0001` to `0005` in `docs/adr/`, `GLOSSARY.md` updates, and `DESIGN.md`.
 - [x] **Phase 3 (Verified):** Pydantic v2 contracts, DuckDB SQL assertions, DQ SLA run history, column lineage, `dbt-duckdb` Silver/Gold models, and BI Parquet/CSV/JSON exports (`ADR-0001`, `ADR-0002`).
-- [~] **Phase 4 (In progress):** 6-class flood-control taxonomy, 150-row stratified real eval set, zero-key offline baseline + pluggable LLM adapter, 4-trigger human-review queue, and FastAPI `/api/v1` service (`ADR-0003`, `ADR-0004`).
-- [ ] **Phase 5 (Approved):** Static React + TypeScript + Tailwind + ECharts portfolio app on GitHub Pages, Playwright E2E and WCAG 2.2 AA audit, Docker, GitHub Actions CI/CD, and release polish (`ADR-0005`).
+- [x] **Phase 4 (Verified):** 6-class flood-control taxonomy, 150-row stratified real eval set, zero-key offline baseline + pluggable LLM adapter, 4-trigger human-review queue, and FastAPI `/api/v1` service (`ADR-0003`, `ADR-0004`).
+- [x] **Phase 5 (Verified):** Static React + TypeScript + Tailwind + ECharts portfolio app on GitHub Pages, Playwright E2E and WCAG 2.2 AA audit, Docker, GitHub Actions CI/CD, and release polish (`ADR-0005`).
