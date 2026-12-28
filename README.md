@@ -7,9 +7,11 @@
 
 **Auditable Philippine flood-control data warehouse, 6-rule data quality gate, evaluated 6-class AI triage pipeline, and dual-theme civic-ledger web application on a 100% free open-source stack.**
 
-InfraPulse PH solves three real-world public infrastructure analytics problems: messy raw DPWH records with silent date/location/budget defects, unmeasured alignment between flood-control spending and regional rainfall, and a `64.5%` generic work-type label skew that hides what physical structures were funded.
+InfraPulse PH checks **9,855 real Philippine DPWH flood-control contracts** worth **PHP 547.60 billion** against official PSA geographic codes and Open-Meteo historical rainfall. It catches broken dates, impossible province-region pairs, and over-budget contracts without hiding audit evidence, resolves a `64.5%` generic work-type label wall with evaluated AI + human review, and publishes an interactive public ledger at `$0` hosting cost.
 
-- **New here?** Read the 60-second tour below or jump straight to [docs/WHY-AND-HOW.md](docs/WHY-AND-HOW.md) for every architectural tradeoff, stakeholder breakdown, and interview defense note.
+- **New to Philippine flood-control data or data engineering?** Start with [docs/START-HERE.md](docs/START-HERE.md) (plain-English primer tracing one real contract from raw CSV to dashboard).
+- **See the real data break and recover step by step:** Open the interactive Marimo EDA story (`uv run marimo run notebooks/01_flood_control_story.py`) or read the zero-setup static page at [web/public/notebooks/flood-control-story.html](web/public/notebooks/flood-control-story.html).
+- **System design and interview preparation:** Read [docs/WHY-AND-HOW.md](docs/WHY-AND-HOW.md) (4-rung architectural tradeoffs) and [docs/INTERVIEW-PLAYBOOK.md](docs/INTERVIEW-PLAYBOOK.md) (spoken scripts and 16 tough Q&A drills).
 - **Interactive architecture:** Open [end-to-end-dataflow.html](web/public/diagrams/end-to-end-dataflow.html) or [warehouse-erd.html](web/public/diagrams/warehouse-erd.html) locally in any browser (also published with the static web bundle).
 
 ## 60-second guided tour
@@ -96,7 +98,10 @@ cd web && npm install && npm run dev
 
 ## Documentation index
 
-- System design, WH-questions, and interview defense: [docs/WHY-AND-HOW.md](docs/WHY-AND-HOW.md)
+- Plain-English beginner primer (zero prior domain knowledge): [docs/START-HERE.md](docs/START-HERE.md)
+- Interactive Marimo EDA and data story: [notebooks/01_flood_control_story.py](notebooks/01_flood_control_story.py) and static HTML [web/public/notebooks/flood-control-story.html](web/public/notebooks/flood-control-story.html)
+- System design and 4-rung architectural tradeoffs: [docs/WHY-AND-HOW.md](docs/WHY-AND-HOW.md)
+- Spoken interview scripts, translations, and Q&A drills: [docs/INTERVIEW-PLAYBOOK.md](docs/INTERVIEW-PLAYBOOK.md)
 - Portfolio case study and positioning playbook: [docs/PORTFOLIO-CASE-STUDY.md](docs/PORTFOLIO-CASE-STUDY.md)
 - Brand identity, logo system, and shareability kit: [docs/BRAND.md](docs/BRAND.md)
 - Product scope and KPIs: [PRODUCT.md](PRODUCT.md)
