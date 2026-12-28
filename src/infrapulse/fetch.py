@@ -20,7 +20,7 @@ PSGC_PROVINCES_URL = "https://psgc.gitlab.io/api/provinces/"
 OPEN_METEO_ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
 
 # Representative regional capitals for Open-Meteo historical daily precipitation (2021 to 2024)
-REGIONAL_HUBS = [
+REGIONAL_HUBS: list[dict[str, Any]] = [
     {"region_key": "NCR", "hub_city": "Manila", "lat": 14.5995, "lon": 120.9842},
     {"region_key": "Region I", "hub_city": "Vigan", "lat": 17.5747, "lon": 120.3869},
     {"region_key": "Region III", "hub_city": "San Fernando", "lat": 15.0286, "lon": 120.6898},
