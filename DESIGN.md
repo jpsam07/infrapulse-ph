@@ -68,11 +68,12 @@ Color is a scarce semantic resource. Never use saturated brand colors for large 
 
 - **Container width:** `max-w-7xl` (`1280px`) centered with `24px` desktop (`16px` mobile) horizontal gutters.
 - **Bento cards:** `background: var(--surface-card)`, `border: 1px solid var(--border-hairline)`, `border-radius: 8px`, internal padding `20px` to `24px`. Zero heavy drop shadows (`shadow-md`, `shadow-lg`, `shadow-xl` are banned).
-- **Navigation (Trunk Test compliant):** Persistent top header displaying the custom InfraPulse PH SVG logo mark, site identity (`InfraPulse PH`), verified snapshot pill (`9,855 Contracts`), four top-level tabs with clear active state, and the Sun/Moon Light/Dark theme toggle:
-  1. `Overview` (Executive KPIs, regional spend vs rainfall, contractor HHI)
-  2. `Projects` (Deterministic faceted combobox explorer across all 9,855 validated projects)
-  3. `Data Quality` (6-rule DQ gate pass rates, SLA run history, quarantine log, SHA-256 provenance, column lineage)
-  4. `AI Triage Lab` (Confusion matrix, per-class precision/recall, ISO 4217 formatted currency simulator and 4-trigger escalation)
+- **Navigation (Trunk Test compliant):** Persistent top header displaying the custom InfraPulse PH SVG logo mark, site identity (`InfraPulse PH`), verified snapshot pill (`9,855 Contracts`), five top-level tabs with clear active state, and the Sun/Moon Light/Dark theme toggle:
+  1. `Story` (Phased plain-English EDA scrollytelling with sticky ECharts visuals, honest caveats, and deep links into explorer views)
+  2. `Overview` (Executive KPIs, regional spend vs rainfall, contractor HHI)
+  3. `Projects` (Deterministic faceted combobox explorer across all 9,855 validated projects)
+  4. `Data Quality` (6-rule DQ gate pass rates, SLA run history, quarantine log, SHA-256 provenance, column lineage)
+  5. `AI Triage Lab` (Confusion matrix, per-class precision/recall, ISO 4217 formatted currency simulator and 4-trigger escalation)
 - **No dev-only controls in public UI:** Never expose local server URL inputs or debug toggles in the public navigation bar.
 
 ## Chart, search, and form ergonomics
@@ -81,6 +82,7 @@ Color is a scarce semantic resource. Never use saturated brand colors for large 
 - **Deterministic faceted search (`Projects`):** Provide accessible ARIA comboboxes (`role="combobox"` + `role="listbox"`) for `Province`, `Contractor`, `ContractID`, and `Description` alongside `Region`, `Year`, and `Anomaly` filters. Cross-filter all options dynamically against active constraints and display live hit counts (`(N)`) next to every option so every selection guarantees matching rows.
 - **Currency inputs (`AI Triage Lab`):** Format monetary inputs live as the user types using ISO 4217 notation (`PHP 95,000,000` with comma grouping and up to 2 decimal places, such as `PHP 95,000,000.50`), preserving caret position across edits and paste events.
 - **Progressive-disclosure plain-English explainers:** Pair a collapsible 60-second orientation banner (`StartHereBanner`, linking to the static Marimo EDA story) with inline `44x44 px` keyboard-accessible `?` disclosure buttons (`TermExplainer`, `aria-expanded` + `role="note"`) next to domain acronyms (`ABC`, `PSGC`, `HHI`, `SLA`, `Macro F1`, `ECE`) so beginners understand every KPI without cluttering the editorial layout.
+- **Accessible sticky scrollytelling (`Story`):** Pair a sticky Apache ECharts panel on desktop with scrolling plain-English story chapters tracked via `IntersectionObserver` (stacking cleanly on mobile). Use subtle once-only viewport reveals that disable completely under `@media (prefers-reduced-motion: reduce)`. Never add splash preloaders, scroll hijacking, or content that requires JavaScript animation to become readable.
 - **Tables:** Sticky header on scroll, right-aligned numeric columns (`ABC`, `Contract Cost`, `Variance %`, `Confidence`), left-aligned text columns, explicit sort arrows (`aria-sort`), visible row count ("Showing 1 to 25 of 9,855 projects"), and one-click filter reset.
 - **Color is never the sole indicator:** Every warning, cost outlier, or mismatch badge pairs color with an explicit text label (`PSGC mismatch`, `Over ABC`, `Review needed`).
 

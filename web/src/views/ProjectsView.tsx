@@ -1,13 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { SearchableCombobox, type ComboboxOption } from '../components/SearchableCombobox';
-import type { ProjectRecord } from '../types';
+import type { AnomalyFilter, ProjectDeepLinkFilter, ProjectRecord } from '../types';
 import { formatPhpCompact } from '../utils/format';
 
 interface ProjectsViewProps {
   projects: ProjectRecord[];
+  initialFilter?: ProjectDeepLinkFilter | null;
 }
 
-type AnomalyFilter = 'all' | 'psgc' | 'over_abc' | 'high_value';
 type SortField = 'contract_cost_php' | 'budget_variance_pct' | 'infra_year';
 
 function matchesBaseFilters(
@@ -55,18 +55,30 @@ function matchesBaseFilters(
   return true;
 }
 
-export function ProjectsView({ projects }: ProjectsViewProps) {
-  const [region, setRegion] = useState('ALL');
+export function ProjectsView({ projects, initialFilter }: ProjectsViewProps) {
+  const [region, setRegion] = useState(initialFilter?.region ?? 'ALL');
   const [year, setYear] = useState('ALL');
-  const [anomaly, setAnomaly] = useState<AnomalyFilter>('all');
-  const [province, setProvince] = useState('');
+  const [anomaly, setAnomaly] = useState<AnomalyFilter>(initialFilter?.anomaly ?? 'all');
+  const [province, setProvince] = useState(initialFilter?.province ?? '');
   const [contractor, setContractor] = useState('');
-  const [contractId, setContractId] = useState('');
+  const [contractId, setContractId] = useState(initialFilter?.contractId ?? '');
   const [description, setDescription] = useState('');
   const [sortField, setSortField] = useState<SortField>('contract_cost_php');
   const [sortDesc, setSortDesc] = useState(true);
   const [page, setPage] = useState(0);
   const pageSize = 25;
+
+  useEffect(() => {
+    if (!initialFilter) return;
+    setRegion(initialFilter.region ?? 'ALL');
+    setYear('ALL');
+    setAnomaly(initialFilter.anomaly ?? 'all');
+    setProvince(initialFilter.province ?? '');
+    setContractor('');
+    setContractId(initialFilter.contractId ?? '');
+    setDescription('');
+    setPage(0);
+  }, [initialFilter]);
 
   const activeFilters = useMemo(
     () => ({ region, year, anomaly, province, contractor, contractId, description }),
@@ -467,7 +479,12 @@ export function ProjectsView({ projects }: ProjectsViewProps) {
             </button>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div
+            className="overflow-x-auto"
+            tabIndex={0}
+            role="region"
+            aria-label="Filtered flood-control projects table"
+          >
             <table className="w-full text-left border-collapse text-[13px]">
               <thead className="bg-subtle text-ink-secondary border-b border-hairline sticky top-0">
                 <tr>

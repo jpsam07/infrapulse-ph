@@ -10,6 +10,7 @@ from typing import Any
 
 import duckdb
 
+from infrapulse.eda import compute_eda_report
 from infrapulse.lineage import write_lineage_manifest
 
 
@@ -263,7 +264,15 @@ def export_bi_artifacts(
             encoding="utf-8",
         )
 
-        # 6. Column-level lineage manifest
+        # 6. Typed Phase 8 statistical EDA receipt bundle for Marimo and web Story tab
+        eda_report = compute_eda_report(db_path, raw_dir=raw_dir)
+        eda_json_path = web_dir / "eda.json"
+        eda_json_path.write_text(
+            eda_report.model_dump_json(indent=2),
+            encoding="utf-8",
+        )
+
+        # 7. Column-level lineage manifest
         lineage_path = write_lineage_manifest(export_dir / "lineage_manifest.json")
 
         return {
@@ -273,6 +282,7 @@ def export_bi_artifacts(
             "parquet_gold_fact_dir": str(fact_part_dir),
             "csv_count": len(csv_targets),
             "web_projects_exported": len(proj_rows),
+            "web_eda_json": str(eda_json_path),
             "lineage_manifest": str(lineage_path),
         }
     finally:

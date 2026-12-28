@@ -156,7 +156,12 @@ export function DataQualityView({ dq, summary, lineage }: DataQualityViewProps) 
               and validated by Pydantic v2 contracts.
             </p>
           </div>
-          <div className="overflow-x-auto">
+          <div
+            className="overflow-x-auto"
+            tabIndex={0}
+            role="region"
+            aria-label="SHA-256 provenance manifest table"
+          >
             <table className="w-full text-left border-collapse text-[13px]">
               <thead className="bg-subtle text-ink-secondary border-b border-hairline">
                 <tr>
@@ -213,7 +218,12 @@ export function DataQualityView({ dq, summary, lineage }: DataQualityViewProps) 
               </select>
             </label>
           </div>
-          <div className="overflow-x-auto">
+          <div
+            className="overflow-x-auto"
+            tabIndex={0}
+            role="region"
+            aria-label="Column-level lineage table"
+          >
             <table className="w-full text-left border-collapse text-[13px]">
               <thead className="bg-subtle text-ink-secondary border-b border-hairline">
                 <tr>

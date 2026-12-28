@@ -42,10 +42,10 @@ When a project description combines several of these works or stays too vague to
 
 Every warning flag in InfraPulse PH traces to an official Philippine standard or economic measure:
 
-- **Approved Budget for the Contract (`ABC`):** Under Philippine procurement law (Republic Act No. 9184 Section 31, continued in Republic Act No. 12009), the `ABC` is the strict legal maximum price the government can accept for a public works bid. Any bid above the `ABC` must be disqualified outright. InfraPulse PH finds **770 contracts** where the reported awarded cost exceeds the `ABC`. That does not automatically prove wrongdoing (it can reflect data-entry typos or later approved contract variations), but it is an objective audit signal worth inspecting.
+- **Approved Budget for the Contract (`ABC`):** Under Philippine procurement law (Republic Act No. 9184 Section 31, continued in Republic Act No. 12009), the `ABC` is the strict legal maximum price the government can accept for a public works bid. Any bid above the `ABC` must be disqualified outright. InfraPulse PH finds **770 contracts** where the reported awarded cost exceeds the `ABC`: **509** are tiny centavo/rounding overages (`0.00%` rounded), **145** sit within `+1%`, and **116** exceed `ABC` by more than `+1%` (`PHP 6.07B`, topped by `22JA0038` at `+7.72%` and `23I00087` at `+3.26%`). Separately, **109 multi-component ContractIDs** (such as `23FA0034`) repeat one parent `ABC` across sub-rows. None of these flags automatically prove wrongdoing, but they are objective audit signals worth inspecting.
 - **PSA `PSGC` map conflict:** Every Philippine province officially belongs to exactly one administrative region under PSA's Philippine Standard Geographic Code. InfraPulse PH checks every contract's reported region against its province's official PSGC region and flags **60 mismatches**.
 - **PAGASA `50 mm` daily rainfall mark:** The Philippine weather agency (PAGASA) issues a **Yellow Weather Advisory** when 24-hour accumulated rainfall reaches **50 to 100 mm**, warning that flooding is possible in low-lying areas (`100 to 200 mm` is Orange; over `200 mm` is Red). That official standard is why InfraPulse PH counts heavy-rain days at `>= 50 mm`.
-- **Herfindahl-Hirschman Index (`HHI`):** A standard economic score from `0` (many small competing firms) to `10,000` (one single monopoly firm). Any score under `1,500` indicates a fragmented, competitive market. Nationally, DPWH flood-control contracts score **`28.99`**, meaning no single firm dominates the national total (the #1 firm holds `1.51%`, and the top 5 combined hold `6.34%`).
+- **Herfindahl-Hirschman Index (`HHI`):** A standard economic score from `0` (many small competing firms) to `10,000` (one single monopoly firm). Any score under `1,500` indicates a competitive market, `1,500` to `2,499` is moderately concentrated, and `2,500+` is highly concentrated. Nationally, DPWH flood-control contracts score **`28.99`** (the #1 firm holds `1.51%`, and the top 5 combined hold `6.34%`). Zooming into local provinces with at least 20 contracts flips the picture: **4 markets cross `2,500`** (`MUNTINLUPA CITY` `3,055.6`, `APAYAO` `2,834.0`, `IFUGAO` `2,570.1`, `LAS PIÑAS CITY` `2,530.8`).
 
 ## Life of one real contract: tracing `24EE0036` from raw CSV to dashboard
 
@@ -96,13 +96,13 @@ Because `24EE0036` carries the vague `Construction of Flood Mitigation Structure
 
 Compare that with a second real contract, **`23I00087`** (Tigbao River, Tacloban City, Leyte): its awarded cost (**PHP 110.97M**) exceeds both its legal `ABC` ceiling (**PHP 107.47M**, `+3.26%`) and the **PHP 100M** high-value audit threshold, routing it to human review even if a model were confident about its category.
 
-### Step 6: Serving the result (`export.py`, `api.py`, `web/`)
+### Step 6: Serving the result (`export.py`, `eda.py`, `api.py`, `web/`)
 
-`export.py` writes partitioned Parquet files for BI tools and compact Gold JSON files (`~1.2 MB` gzipped) for the free GitHub Pages web app, while `api.py` exposes the exact same data over FastAPI `/api/v1`.
+`export.py` and `eda.py` write partitioned Parquet files for BI tools and compact Gold JSON files (`summary.json`, `eda.json`, `projects.json`, `dq.json`, `eval.json`, `lineage.json`, `~1.2 MB` gzipped) for the free GitHub Pages web app, which opens on a 6-chapter accessible sticky `Story` tab backed by the same DuckDB receipts as the Marimo notebook. `api.py` exposes the same warehouse over FastAPI `/api/v1`.
 
 ## Where to go next
 
-1. **See the real data break and recover step by step:** Open the interactive Marimo EDA story notebook locally (`uv run marimo run notebooks/01_flood_control_story.py`) or read its zero-setup static page at [web/public/notebooks/flood-control-story.html](../web/public/notebooks/flood-control-story.html).
+1. **See the real data break and recover step by step:** Open the in-app **Story** tab (`web/`), run the 6-chapter Marimo EDA notebook locally (`uv run marimo run notebooks/01_flood_control_story.py`), or read its zero-setup static page at [web/public/notebooks/flood-control-story.html](../web/public/notebooks/flood-control-story.html).
 2. **Understand every architectural tradeoff:** Read [docs/WHY-AND-HOW.md](WHY-AND-HOW.md).
 3. **Prepare for technical and system-design interviews:** Read [docs/INTERVIEW-PLAYBOOK.md](INTERVIEW-PLAYBOOK.md).
 4. **Look up any term in one sentence:** Check [GLOSSARY.md](../GLOSSARY.md).

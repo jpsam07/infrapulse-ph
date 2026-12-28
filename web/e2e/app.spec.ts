@@ -1,8 +1,32 @@
-import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+
+async function expectZeroAxeViolations(page: Page, contextLabel: string) {
+  await page.evaluate(() =>
+    Promise.allSettled(document.getAnimations().map((anim) => anim.finished))
+  );
+  const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+  expect(
+    results.violations,
+    `Expected 0 WCAG 2.2 AA violations on ${contextLabel}, got:\n${JSON.stringify(
+      results.violations.map((v) => ({
+        id: v.id,
+        impact: v.impact,
+        help: v.help,
+        nodes: v.nodes.map((n) => ({ html: n.html, failureSummary: n.failureSummary })),
+      })),
+      null,
+      2
+    )}`
+  ).toEqual([]);
+}
 
 test.describe('InfraPulse PH portfolio data app', () => {
-  test('renders all four views, toggles light/dark theme, removes API toggle, filters via deterministic comboboxes, formats ISO 4217 currency, and passes WCAG checks', async ({
+  test('opens on the 6-chapter Story tab, syncs chapters and deep links, renders all five views, toggles themes, and passes WCAG 2.2 AA checks', async ({
     page,
+    isMobile,
   }) => {
     const consoleErrors: string[] = [];
     page.on('pageerror', (err) => consoleErrors.push(err.message));
@@ -23,18 +47,88 @@ test.describe('InfraPulse PH portfolio data app', () => {
     await expect(page.getByRole('button', { name: /API toggle/i })).toHaveCount(0);
     await expect(page.getByLabel(/Optional local FastAPI URL/i)).toHaveCount(0);
 
-    // Light/Dark theme toggle with persistence across reload
+    // 1. Default Story view (Light mode + WCAG audit)
+    await expect(page.locator('h1')).toHaveCount(1);
+    await expect(
+      page.getByRole('heading', { name: 'Philippine flood-control data story' })
+    ).toBeVisible();
+    await expect(page.locator('[data-chapter-id]')).toHaveCount(6);
+    await expect(page.getByText('What this data cannot prove:')).toHaveCount(6);
+    await expect(page.getByRole('link', { name: 'Open static Marimo notebook' })).toHaveAttribute(
+      'href',
+      './notebooks/flood-control-story.html'
+    );
+
+    // Keyboard chapter jump navigation + sticky chart update on desktop
+    const ch3Jump = page.getByRole('button', { name: '3. Money and ABC' });
+    await ch3Jump.focus();
+    await page.keyboard.press('Enter');
+    await expect(ch3Jump).toHaveAttribute('aria-pressed', 'true');
+
+    if (!isMobile) {
+      const stickyAside = page.locator('aside[aria-label="Synchronized story visualization"]');
+      await expect(stickyAside).toBeVisible();
+      await expect(stickyAside.getByText('Active visual · Chapter 3 of 6')).toBeVisible();
+      await stickyAside.getByRole('button', { name: 'ABC variance' }).click();
+      await expect(
+        stickyAside.getByRole('heading', { name: 'Awarded cost vs legal ABC ceiling' })
+      ).toBeVisible();
+
+      const ch5Jump = page.getByRole('button', { name: '5. Local HHI' });
+      await ch5Jump.click();
+      await expect(stickyAside.getByText('Active visual · Chapter 5 of 6')).toBeVisible();
+      await stickyAside.getByRole('button', { name: 'Joint Venture vs Solo' }).click();
+      await expect(
+        stickyAside.getByRole('heading', {
+          name: 'Joint Venture vs Solo Contractor contract size',
+        })
+      ).toBeVisible();
+    } else {
+      // Mobile must stack cleanly with zero sticky chart overlay
+      await expect(
+        page.locator('aside[aria-label="Synchronized story visualization"]')
+      ).toHaveCount(0);
+      await page.getByRole('button', { name: 'ABC variance' }).click();
+      await expect(
+        page.getByRole('heading', { name: 'Awarded cost vs legal ABC ceiling' })
+      ).toBeVisible();
+    }
+
+    // Inline TermExplainer disclosure inside Story
+    await page.getByRole('button', { name: 'Explain Coverage bias' }).click();
+    await expect(
+      page.getByText(/Low 2018-2020 and 2025 counts reflect incomplete reporting/)
+    ).toBeVisible();
+
+    await expectZeroAxeViolations(page, 'Story tab (light mode)');
+
+    // Light/Dark theme toggle with persistence across reload + Dark mode WCAG audit on Story
     const themeToggle = page.getByRole('button', { name: /Switch to (dark|light) mode/i });
     await expect(themeToggle).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     await themeToggle.click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expectZeroAxeViolations(page, 'Story tab (dark mode)');
+
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await page.getByRole('button', { name: 'Switch to light mode' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
-    // 1. Overview view + plain-English orientation guide and inline term explainers
+    // Deep-link from Story Chapter 3 into Projects pre-filtered to Over ABC (770 contracts)
+    await page.getByRole('button', { name: 'Filter Projects to Over ABC' }).click();
+    await expect(page.locator('h1')).toHaveCount(1);
+    await expect(page.getByRole('heading', { name: 'Project and anomaly explorer' })).toBeVisible();
+    await expect(page.getByText(/of 770 projects/)).toBeVisible();
+
+    // Return to Story and verify single-contract deep-link (24EE0036)
+    await page.getByRole('button', { name: 'Story', exact: true }).click();
+    await page.getByRole('button', { name: 'Inspect 24EE0036 in Projects' }).click();
+    await expect(page.getByText(/of 1 projects/)).toBeVisible();
+    await expect(page.getByText('PSGC expects Region II')).toBeVisible();
+
+    // 2. Overview view + plain-English orientation guide and inline term explainers
+    await page.getByRole('button', { name: 'Overview', exact: true }).click();
     await expect(page.locator('h1')).toHaveCount(1);
     await expect(page.getByRole('heading', { name: 'Executive flood-control ledger' })).toBeVisible();
     await expect(page.getByText('PHP 547.60B')).toBeVisible();
@@ -49,11 +143,12 @@ test.describe('InfraPulse PH portfolio data app', () => {
 
     await page.getByRole('button', { name: 'Explain HHI' }).click();
     await expect(page.getByText(/Herfindahl-Hirschman Index measures market share/)).toBeVisible();
+    await expectZeroAxeViolations(page, 'Overview tab');
 
-    // 2. Projects & Anomaly Explorer (deterministic faceted comboboxes)
-    await page.getByRole('button', { name: 'Projects' }).click();
+    // 3. Projects & Anomaly Explorer (deterministic faceted comboboxes)
+    await page.getByRole('button', { name: 'Projects', exact: true }).click();
     await expect(page.locator('h1')).toHaveCount(1);
-    await expect(page.getByRole('heading', { name: 'Project and anomaly explorer' })).toBeVisible();
+    await expect(page.getByText(/of 9,855 projects/)).toBeVisible();
 
     const contractCombo = page.locator('#contract-id-combobox');
     await contractCombo.click();
@@ -67,20 +162,22 @@ test.describe('InfraPulse PH portfolio data app', () => {
 
     await page.getByRole('button', { name: 'PSGC mismatch' }).click();
     await expect(page.getByText(/of 60 projects/)).toBeVisible();
+    await expectZeroAxeViolations(page, 'Projects tab');
     await page.getByRole('button', { name: 'Reset filters' }).click();
     await expect(page.getByText(/of 9,855 projects/)).toBeVisible();
 
-    // 3. Data Quality & Lineage Monitor
-    await page.getByRole('button', { name: 'Data Quality' }).click();
+    // 4. Data Quality & Lineage Monitor
+    await page.getByRole('button', { name: 'Data Quality', exact: true }).click();
     await expect(page.locator('h1')).toHaveCount(1);
     await expect(
       page.getByRole('heading', { name: 'Data quality, provenance, and lineage monitor' })
     ).toBeVisible();
     await expect(page.getByText('cost_exceeds_abc')).toBeVisible();
     await expect(page.getByText('bettergov_flood_control.csv')).toBeVisible();
+    await expectZeroAxeViolations(page, 'Data Quality tab');
 
-    // 4. AI Evaluation & Human-in-the-Loop Triage Lab (ISO 4217 live currency formatting)
-    await page.getByRole('button', { name: 'AI Triage Lab' }).click();
+    // 5. AI Evaluation & Human-in-the-Loop Triage Lab (ISO 4217 live currency formatting)
+    await page.getByRole('button', { name: 'AI Triage Lab', exact: true }).click();
     await expect(page.locator('h1')).toHaveCount(1);
     await expect(
       page.getByRole('heading', { name: 'AI evaluation and human-in-the-loop triage lab' })
@@ -100,8 +197,32 @@ test.describe('InfraPulse PH portfolio data app', () => {
       .fill('Construction of Flood Mitigation Structure, Phase III');
     await page.getByRole('button', { name: 'Run triage' }).click();
     await expect(page.getByText('Human review required')).toBeVisible();
+    await expectZeroAxeViolations(page, 'AI Triage Lab tab');
 
     // Zero runtime console or uncaught errors
     expect(consoleErrors).toEqual([]);
+  });
+
+  test('keeps all Story chapters immediately readable under prefers-reduced-motion: reduce', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+
+    await expect(
+      page.getByRole('heading', { name: 'Philippine flood-control data story' })
+    ).toBeVisible();
+
+    for (const id of ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6']) {
+      const card = page.locator(`[data-chapter-id="${id}"]`);
+      await expect(card).toBeVisible();
+      const opacity = await card.evaluate((el) => getComputedStyle(el).opacity);
+      expect(Number(opacity)).toBe(1);
+    }
+
+    await page.getByRole('button', { name: '6. Rain and AI triage' }).click();
+    await expect(
+      page.getByRole('heading', { name: /Rainfall vs spend, and reading 6,352 generic titles/ })
+    ).toBeVisible();
   });
 });
