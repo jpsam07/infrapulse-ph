@@ -1,0 +1,48 @@
+version: 2
+
+models:
+  - name: fct_flood_projects
+    description: "Gold project-level fact mart."
+    columns:
+      - name: global_id
+        data_tests:
+          - unique
+          - not_null
+      - name: region_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('mart_regional_summary')
+                field: region_key
+
+  - name: mart_regional_summary
+    description: "Gold regional flood-control spend, anomaly counts, and national share."
+    columns:
+      - name: region_key
+        data_tests:
+          - unique
+          - not_null
+      - name: spend_rank
+        data_tests:
+          - not_null
+
+  - name: mart_contractor_concentration
+    description: "Gold contractor spend share, cumulative share, and national HHI."
+    columns:
+      - name: contractor_clean
+        data_tests:
+          - not_null
+      - name: national_hhi
+        data_tests:
+          - not_null
+
+  - name: mart_rainfall_vs_spend
+    description: "Gold annual regional precipitation joined to flood-control spend."
+    columns:
+      - name: region_key
+        data_tests:
+          - not_null
+      - name: infra_year
+        data_tests:
+          - not_null

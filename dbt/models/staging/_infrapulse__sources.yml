@@ -1,0 +1,19 @@
+version: 2
+
+sources:
+  - name: infrapulse_main
+    schema: main
+    description: "DuckDB Bronze, Silver, and DQ metadata tables built by infrapulse.warehouse."
+    tables:
+      - name: silver_flood_projects
+        description: "Validated, PSGC-standardized flood-control projects promoted past the blocking DQ gate."
+      - name: bronze_psgc_regions
+        description: "Official PSA PSGC regions reference table."
+      - name: bronze_psgc_provinces
+        description: "Official PSA PSGC provinces reference table."
+      - name: bronze_weather_daily
+        description: "Daily regional precipitation and temperature from Open-Meteo Historical Archive."
+      - name: meta_dq_runs
+        description: "Per-batch DQ SLA scorecard history."
+      - name: quarantine_projects
+        description: "Isolated records rejected by blocking DQ rules."
