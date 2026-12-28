@@ -111,3 +111,17 @@ _Avoid_: Average accuracy
 **Work-type taxonomy**:
 The canonical six-class classification of Philippine **Flood-control project** structures (`floodwall_revetment`, `drainage_pumping`, `slope_protection`, `dredging_desilting`, `dike_levee`, `multi_scope_unclear`) used to normalize free-text DPWH descriptions.
 _Avoid_: Tag list
+
+## Web interface and visual architecture
+
+**Faceted combobox**:
+An accessible search input paired with a live-filtered suggestion list (`role="combobox"` and `role="listbox"`) whose options narrow dynamically against active filters and display exact matching row counts so every selected value returns results.
+_Avoid_: Free-text box, raw dropdown
+
+**FOUC (Flash of Unstyled Content)**:
+A brief visual flicker where a web page paints default light colors before JavaScript applies a saved dark theme, prevented by reading stored theme state in an inline head script before first paint.
+_Avoid_: White flash
+
+**Open Graph card**:
+Structured `<meta property="og:*">` tags and a `1200x630` preview image that control how links to the live app or repository render when shared on LinkedIn, X, Slack, or chat apps.
+_Avoid_: Link banner

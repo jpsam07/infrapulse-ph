@@ -25,6 +25,15 @@ The live Milestone 1 snapshot contains genuine public-sector data quality issues
 - **PSGC region/province mismatch (`WARN`):** 60 projects report a region that conflicts with the official PSA PSGC region of their reported province (for example, Region IV-B paired with Isabela or Rizal).
 - **Generic work-type skew:** 6,352 of 9,855 projects (64.5%) carry the single catch-all label `Construction of Flood Mitigation Structure`.
 
+## Star schema and governance model
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/medallion-star-schema-dark.svg">
+  <img src="assets/diagrams/medallion-star-schema-light.svg" alt="Entity-relationship diagram of DuckDB dimensions dim_location_psgc, dim_contractor, and dim_date joined to fact_flood_projects and fact_weather_daily alongside meta_dq_runs, quarantine, and human_review_queue.">
+</picture>
+
+For an interactive table-and-key explorer, open [warehouse-erd.html](../web/public/diagrams/warehouse-erd.html). Column-level types and nullability rules live in [docs/DATA_DICTIONARY.md](DATA_DICTIONARY.md).
+
 ## Offline CI fixture policy
 
 Full raw downloads (`data/raw/*`), DuckDB binaries (`data/warehouse/*.duckdb`), and BI exports (`data/exports/*`) stay gitignored. Automated tests use compact real-row fixtures under `tests/` so linting, typechecking, unit tests, dbt tests, and AI evaluation run 100% offline with zero network calls or API keys.

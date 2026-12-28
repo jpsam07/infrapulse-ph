@@ -21,6 +21,11 @@ This directory holds the versioned, offline-reproducible evaluation dataset (`la
 
 ## Human-review escalation policy (ADR-0003)
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../docs/assets/diagrams/dq-and-hitl-flow-dark.svg">
+  <img src="../docs/assets/diagrams/dq-and-hitl-flow-light.svg" alt="Decision flowchart showing the 6-rule Data Quality Gate routing blocking errors to quarantine and valid rows to Silver, followed by the 6-class AI triage classifier and 4-trigger human-review escalation policy.">
+</picture>
+
 Regardless of predicted class, a project routes to `human_review_queue` if any of four triggers fire:
 
 1. Model confidence `< 0.80`
