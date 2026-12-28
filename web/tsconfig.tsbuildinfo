@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/types.ts","./src/components/echartbox.tsx","./src/utils/format.ts","./src/views/aitriageview.tsx","./src/views/dataqualityview.tsx","./src/views/overviewview.tsx","./src/views/projectsview.tsx"],"version":"5.9.3"}
