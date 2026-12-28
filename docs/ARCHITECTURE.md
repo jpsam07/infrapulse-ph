@@ -1,35 +1,38 @@
 # System architecture: InfraPulse PH
 
-InfraPulse PH implements a production medallion lakehouse, declarative data-quality gate, modular dbt transformation layer, evaluated applied-AI triage pipeline, and static interactive portfolio web app on a 100% free open-source stack.
+InfraPulse PH implements a medallion lakehouse, declarative data-quality gate, modular dbt transformation layer, evaluated applied-AI triage pipeline, and static interactive portfolio web app on a 100% free open-source stack.
+
+For deep architectural tradeoffs, compare-and-contrast tables, failure modes, and interview defense notes, see [docs/WHY-AND-HOW.md](WHY-AND-HOW.md).
 
 ## End-to-end architecture
 
-```mermaid
-flowchart LR
-    SRC["Public PH Datasets (BetterGov CSV, PSA PSGC, Open-Meteo)"] --> FETCH["infrapulse fetch (SHA-256 manifest.json)"]
-    FETCH --> CONTRACT["Pydantic v2 Schema Drift & Manifest Contracts"]
-    CONTRACT --> BRZ["DuckDB Bronze Landing + meta_pipeline_runs"]
-    BRZ --> DQ["6-Rule DQ Gate + SLA Threshold Evaluator"]
-    DQ -->|Blocking Errors| QRN["quarantine_records / quarantine_projects"]
-    DQ -->|Valid Rows + Hygiene Flags| SLV["DuckDB Silver (Idempotent Upsert) + meta_dq_runs"]
-    SLV --> DBT["dbt-duckdb Staging & Mart Models + Schema Tests"]
-    SLV --> GLD["DuckDB Gold Star Schema & KPI Views"]
-    GLD --> EXP["infrapulse export-bi (Partitioned Parquet, BI CSVs, lineage_manifest.json, Gold JSON)"]
-    GLD --> API["FastAPI /api/v1 (Phase 4: KPIs, DQ, AI Triage, Review Queue)"]
-    EXP --> WEB["Static React + ECharts Portfolio App on GitHub Pages (Phase 5)"]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/end-to-end-architecture-dark.svg">
+  <img src="assets/diagrams/end-to-end-architecture-light.svg" alt="Five-stage open-source data engineering and applied-AI architecture from Philippine public datasets through Pydantic v2 contracts, 6-rule DQ gate, DuckDB medallion and dbt-duckdb models, to Parquet exports, FastAPI, and static React ECharts civic ledger.">
+</picture>
 
-*Alt text:* End-to-end data flow from public Philippine datasets through SHA-256 ingestion and Pydantic schema contracts into DuckDB Bronze, through a 6-rule DQ gate and SLA evaluator that routes invalid rows to quarantine and valid rows into Silver, feeding dbt-duckdb models, Gold star-schema views, BI Parquet/CSV/JSON exports, the FastAPI service, and the static portfolio web app.
+Data moves left to right across five verifiable stages: public acquisition (`fetch.py` with SHA-256 digests), schema-drift and 6-rule DQ enforcement (isolating blocking defects to `quarantine_projects` before Silver promotion), idempotent DuckDB Silver/Gold modeling plus `dbt-duckdb` tests, applied-AI evaluation and multi-format exports, and zero-cost serving via GitHub Pages and FastAPI. For an interactive browser explorer with pan, zoom, and dark/light controls, open [end-to-end-dataflow.html](../web/public/diagrams/end-to-end-dataflow.html).
 
 ## Layer boundaries
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/layer-boundaries-dark.svg">
+  <img src="assets/diagrams/layer-boundaries-light.svg" alt="Six-layer architectural stack showing strict module ownership and I/O trust contracts from public dataset acquisition and Pydantic contracts through DuckDB medallion storage, dbt-duckdb marts, applied-AI evaluation, and FastAPI plus static web serving.">
+</picture>
 
 1. **Acquisition (`src/infrapulse/fetch.py`):** Downloads BetterGov.PH DPWH CSV, PSA PSGC regions/provinces JSON, and Open-Meteo daily archive JSON, recording SHA-256 digests, licenses, byte counts, and record counts in `data/raw/manifest.json`.
 2. **Contracts and governance (`src/infrapulse/contracts.py`, `src/infrapulse/lineage.py`):** Enforces required CSV columns before Bronze landing (`SchemaDriftError`), validates provenance manifests with Pydantic v2, evaluates ADR-0002 DQ SLA gates, runs DuckDB SQL contract assertions, and emits `lineage_manifest.json`.
 3. **Medallion warehouse (`src/infrapulse/warehouse.py`):** Executes transactional Bronze landing, 6-rule DQ gate, quarantine isolation, idempotent Silver upsert keyed by `global_id`, Gold star-schema builds, and `meta_pipeline_runs` / `meta_dq_runs` audit logging.
-4. **Analytics engineering (`dbt/`):** Modular `dbt-duckdb` staging (`dbt_staging`) and mart (`dbt_marts`) SQL models with generic (`unique`, `not_null`, `relationships`) and singular data tests.
-5. **Exports (`src/infrapulse/export.py`):** Writes partitioned Parquet (`bronze/`, `silver/`, `gold/`), BI CSVs, column lineage JSON, and compact Gold JSON snapshots for zero-cost static web hosting.
+4. **Analytics engineering (`dbt/`) and exports (`src/infrapulse/export.py`):** Runs modular `dbt-duckdb` staging (`dbt_staging`) and mart (`dbt_marts`) SQL models with 21 generic and singular tests, then writes partitioned Parquet (`bronze/`, `silver/`, `gold/`), BI CSVs, column lineage JSON, and compact Gold JSON snapshots.
+5. **Applied AI and evaluation (`src/infrapulse/triage.py`, `src/infrapulse/eval.py`):** Resolves the 64.5% generic DPWH work-type skew into 6 structural categories (`0.9802` macro F1 offline on 150 stratified real projects) and routes uncertain or high-risk contracts to `human_review_queue`.
+6. **Serving (`src/infrapulse/api.py`, `web/`):** Exposes versioned FastAPI `/api/v1` endpoints with RFC 7807 errors and DuckDB read/write separation alongside the dual-theme static React + TypeScript + ECharts portfolio app.
 
 ## Cloud-to-OSS equivalence matrix
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/cloud-to-oss-equivalence-dark.svg">
+  <img src="assets/diagrams/cloud-to-oss-equivalence-light.svg" alt="Visual 1-to-1 mapping of eight enterprise cloud data platform capabilities across AWS, GCP, and Azure to InfraPulse PH zero-cost open-source implementations.">
+</picture>
 
 Every enterprise cloud pattern maps 1-to-1 to a free open-source component used in InfraPulse PH:
 

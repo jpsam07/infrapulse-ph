@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 56" width="320" height="56" role="img" aria-labelledby="ip-logo-dark-title ip-logo-dark-desc">
+  <title id="ip-logo-dark-title">InfraPulse PH</title>
+  <desc id="ip-logo-dark-desc">InfraPulse PH civic-ledger logo lockup for dark backgrounds.</desc>
+  <rect x="4" y="10" width="36" height="36" rx="7" fill="#191C20" stroke="#2E343B" stroke-width="1.2"/>
+  <rect x="9.5" y="28" width="4.5" height="11" rx="1" fill="#8E96A0" opacity="0.55"/>
+  <rect x="17" y="22.5" width="4.5" height="16.5" rx="1" fill="#60A5FA" opacity="0.9"/>
+  <rect x="24.5" y="17" width="4.5" height="22" rx="1" fill="#2DD4BF" opacity="0.95"/>
+  <path d="M8 29.5H14L17.8 21.5L22 33L26.2 19.5L29.5 26H35.5" fill="none" stroke="#F2F0EC" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="35.5" cy="26" r="2" fill="#2DD4BF"/>
+  <text x="52" y="31" font-family="Georgia, 'Newsreader', serif" font-size="22" font-weight="600" letter-spacing="-0.4" fill="#F2F0EC">InfraPulse PH</text>
+  <text x="52" y="45" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="9.5" font-weight="500" letter-spacing="0.8" fill="#B3B9C1">CIVIC INFRASTRUCTURE DATA LEDGER</text>
+</svg>

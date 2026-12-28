@@ -22,7 +22,7 @@ This document translates product goals in [PRODUCT.md](../PRODUCT.md) and accept
 | `FR-05` | Lakehouse BI & web exports (`infrapulse export-bi`) | Writes partitioned Bronze/Silver/Gold Parquet, 5 BI CSVs, `lineage_manifest.json`, and compact Gold web JSON (`summary.json`, `projects.json`, `dq.json`) | `test_export_bi_artifacts_hhi_and_dbt_build` |
 | `FR-06` | Evaluated AI triage (`infrapulse eval`, `triage`) | Deterministic zero-key offline mode plus optional Gemini/Ollama/Anthropic adapter; regression gate checks macro/weighted F1 against `eval/baseline.json` | `test_offline_eval_and_regression_gate`, `test_four_trigger_hitl_escalation_rules` |
 | `FR-07` | Versioned FastAPI service (`/api/v1`) | Exposes health, readiness, KPIs, paginated project filters, DQ audit, triage, and review-queue resolution with RFC 7807 errors and checked-in `docs/openapi.json` | `test_fastapi_endpoints_rfc7807_and_review_workflow` |
-| `FR-08` | Interactive portfolio web app (`web/`) | Four civic-ledger views (`Overview`, `Projects`, `Data Quality`, `AI Triage Lab`) filtering all `9,855` projects statically with optional Live API toggle | Playwright desktop + mobile E2E (`web/e2e/app.spec.ts`) |
+| `FR-08` | Interactive portfolio web app (`web/`) | Four civic-ledger views (`Overview`, `Projects`, `Data Quality`, `AI Triage Lab`) with Light/Dark theme toggle, deterministic faceted comboboxes across all `9,855` projects, and ISO 4217 currency formatting in the triage simulator | Playwright desktop + mobile E2E (`web/e2e/app.spec.ts`) |
 
 ## Non-functional requirements
 

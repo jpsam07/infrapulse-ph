@@ -37,9 +37,9 @@ Analysts, civic researchers, and engineers need a reproducible, 100% free open-s
 | Budget variance (%) | `((contract_cost_php - abc_php) / abc_php) * 100` | `fact_flood_projects` | Verified (M1) |
 | Schedule variance (days) | `completion_date_actual - completion_date_original` in calendar days | `fact_flood_projects` | Verified (M1) |
 | PSGC mismatch rate (%) | Percentage of regional projects whose reported region conflicts with official PSA PSGC province mapping | `v_kpi_regional_summary` | Verified (M1) |
-| Contractor concentration | Cumulative national spend share and Herfindahl-Hirschman Index (HHI) across normalized contractors | `v_kpi_contractor_concentration` (HHI planned M2/M3) | Partial (M1) |
+| Contractor concentration | Cumulative national spend share and Herfindahl-Hirschman Index (HHI) across normalized contractors | `v_kpi_contractor_concentration` | Verified (Phase 3) |
 | Rainfall vs spend | Annual regional precipitation (mm) and heavy rain days (`>= 50 mm`) joined to regional infrastructure year spend | `v_kpi_rainfall_vs_spend` | Verified (M1) |
-| AI triage quality | Macro F1, weighted F1, per-class precision/recall, and human-review escalation rate on a 150-row stratified real dataset | `eval/` + `triage.py` | Planned (Phase 4) |
+| AI triage quality | Macro F1 (`0.9802`), weighted F1, per-class precision/recall, ECE, and human-review escalation rate (`28.67%`) on a 150-row stratified real dataset | `eval/` + `triage.py` | Verified (Phase 4) |
 
 ## Non-goals
 

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320" role="img" aria-labelledby="ip-banner-dark-title ip-banner-dark-desc">
+  <title id="ip-banner-dark-title">InfraPulse PH Repository Banner</title>
+  <desc id="ip-banner-dark-desc">Dark-theme civic-ledger banner summarizing InfraPulse PH verified public flood-control metrics: 9,855 contracts, PHP 547.60B, 0.9802 macro F1, and 100 percent free open-source stack.</desc>
+  <defs>
+    <pattern id="ip-dot-dark" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#2E343B"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="320" rx="12" fill="#111315"/>
+  <rect width="1280" height="320" rx="12" fill="url(#ip-dot-dark)"/>
+  <rect x="1" y="1" width="1278" height="318" rx="11" fill="none" stroke="#2E343B" stroke-width="1.5"/>
+
+  <!-- Left brand block -->
+  <rect x="56" y="48" width="52" height="52" rx="10" fill="#191C20" stroke="#2E343B" stroke-width="1.5"/>
+  <rect x="64" y="74" width="6.5" height="16" rx="1.5" fill="#8E96A0" opacity="0.55"/>
+  <rect x="75" y="66" width="6.5" height="24" rx="1.5" fill="#60A5FA" opacity="0.9"/>
+  <rect x="86" y="58" width="6.5" height="32" rx="1.5" fill="#2DD4BF" opacity="0.95"/>
+  <path d="M61.5 76.5H70.5L76 64.5L82 81L88 61.5L92.5 71H101.5" fill="none" stroke="#F2F0EC" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="101.5" cy="71" r="2.8" fill="#2DD4BF"/>
+
+  <text x="124" y="68" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="12" font-weight="600" letter-spacing="1.4" fill="#60A5FA">OPEN-SOURCE DATA ENGINEERING · APPLIED AI · CIVIC TRANSPARENCY</text>
+  <text x="124" y="102" font-family="Georgia, 'Newsreader', serif" font-size="40" font-weight="600" letter-spacing="-0.8" fill="#F2F0EC">InfraPulse PH</text>
+
+  <text x="56" y="144" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="18" font-weight="400" fill="#B3B9C1">Auditable DuckDB medallion lakehouse, 6-rule data quality gate, evaluated 6-class AI triage,</text>
+  <text x="56" y="170" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="18" font-weight="400" fill="#B3B9C1">and interactive civic ledger over real Philippine DPWH flood-control contracts.</text>
+
+  <!-- 4 Metric Ledger Cards -->
+  <rect x="56" y="204" width="276" height="76" rx="8" fill="#191C20" stroke="#2E343B" stroke-width="1.2"/>
+  <text x="74" y="229" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="12" font-weight="600" fill="#B3B9C1">AWARDED CONTRACT LEDGER</text>
+  <text x="74" y="261" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="24" font-weight="600" fill="#F2F0EC">PHP 547.60B</text>
+
+  <rect x="352" y="204" width="276" height="76" rx="8" fill="#191C20" stroke="#2E343B" stroke-width="1.2"/>
+  <text x="370" y="229" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="12" font-weight="600" fill="#B3B9C1">VALIDATED SILVER PROJECTS</text>
+  <text x="370" y="261" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="24" font-weight="600" fill="#60A5FA">9,855 Contracts</text>
+
+  <rect x="648" y="204" width="276" height="76" rx="8" fill="#191C20" stroke="#2E343B" stroke-width="1.2"/>
+  <text x="666" y="229" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="12" font-weight="600" fill="#B3B9C1">OFFLINE AI EVAL (150 REAL ROWS)</text>
+  <text x="666" y="261" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="24" font-weight="600" fill="#2DD4BF">0.9802 Macro F1</text>
+
+  <rect x="944" y="204" width="280" height="76" rx="8" fill="#191C20" stroke="#2E343B" stroke-width="1.2"/>
+  <text x="962" y="229" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="12" font-weight="600" fill="#B3B9C1">CLOUD COST &amp; API KEYS</text>
+  <text x="962" y="261" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="24" font-weight="600" fill="#86EFAC">$0 · 100% OSS</text>
+</svg>
