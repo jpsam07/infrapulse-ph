@@ -2,6 +2,15 @@
 
 All notable changes to InfraPulse PH are documented here. Entries are grouped by user impact following Keep a Changelog and Semantic Versioning.
 
+## [1.5.0] - 2026-12-29
+
+### Added
+- **9 interactive Apache ECharts visuals in the Marimo WASM notebook:** Replaced all 9 static SVG charts in `notebooks/01_flood_control_story.py` with a reusable pure-Python `render_echarts_card()` helper using `mo.iframe` and Apache ECharts `5.6.0` (hover tooltips with exact values, responsive `ResizeObserver` sizing, `tooltip.confine`, and Save-as-PNG toolbox across all 6 chapters, with zero extra Python dependencies).
+
+### Changed
+- **Default Marimo WASM export switched to `--mode run --show-code` (`ADR-0007` amendment):** Updated `src/infrapulse/notebook_export.py` (`DEFAULT_EXPORT_MODE = "run"`, `DEFAULT_SHOW_CODE = True`) and moved the embedded-JSON bootstrap cell to the bottom of `notebooks/01_flood_control_story.py`, so opening `/notebook/` renders every chapter, interactive chart, live widget, and readable Python code block immediately with zero editor clutter.
+- **Expanded regression tests:** Updated `tests/test_notebook_wasm_export.py` (`18 passed`) and `web/e2e/app.spec.ts` (`8 passed`) to verify `--mode run --show-code`, all 9 mounted ECharts `<canvas>` iframes, two live Pyodide widgets, and the legacy redirect.
+
 ## [1.4.1] - 2026-12-29
 
 ### Changed

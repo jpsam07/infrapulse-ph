@@ -15,6 +15,7 @@ from infrapulse.export import export_bi_artifacts
 from infrapulse.notebook_export import (
     DEFAULT_EXPORT_MODE,
     DEFAULT_NOTEBOOK_SOURCE,
+    DEFAULT_SHOW_CODE,
     build_marimo_export_command,
     build_wasm_staging_notebook,
     clean_wasm_export_dir,
@@ -163,23 +164,31 @@ def test_clean_wasm_export_dir_removes_claude_md_and_guards_leaks(tmp_path: Path
         clean_wasm_export_dir(missing_dir)
 
 
-def test_build_marimo_export_command_uses_edit_mode_by_default(tmp_path: Path) -> None:
+def test_build_marimo_export_command_uses_run_show_code_by_default(tmp_path: Path) -> None:
     staging = tmp_path / "story_wasm.py"
     out_dir = tmp_path / "notebook"
 
-    assert DEFAULT_EXPORT_MODE == "edit"
+    assert DEFAULT_EXPORT_MODE == "run"
+    assert DEFAULT_SHOW_CODE is True
 
-    edit_cmd = build_marimo_export_command(staging, out_dir)
-    assert "--mode" in edit_cmd
+    default_cmd = build_marimo_export_command(staging, out_dir)
+    assert "--mode" in default_cmd
+    assert default_cmd[default_cmd.index("--mode") + 1] == "run"
+    assert "--show-code" in default_cmd
+    assert "--no-show-code" not in default_cmd
+    assert "--no-sandbox" in default_cmd
+    assert str(out_dir) in default_cmd
+    assert str(staging) in default_cmd
+
+    hidden_run_cmd = build_marimo_export_command(staging, out_dir, mode="run", show_code=False)
+    assert hidden_run_cmd[hidden_run_cmd.index("--mode") + 1] == "run"
+    assert "--no-show-code" in hidden_run_cmd
+    assert "--show-code" not in hidden_run_cmd
+
+    edit_cmd = build_marimo_export_command(staging, out_dir, mode="edit")
     assert edit_cmd[edit_cmd.index("--mode") + 1] == "edit"
+    assert "--show-code" not in edit_cmd
     assert "--no-show-code" not in edit_cmd
-    assert "--no-sandbox" in edit_cmd
-    assert str(out_dir) in edit_cmd
-    assert str(staging) in edit_cmd
-
-    run_cmd = build_marimo_export_command(staging, out_dir, mode="run")
-    assert run_cmd[run_cmd.index("--mode") + 1] == "run"
-    assert "--no-show-code" in run_cmd
 
     with pytest.raises(ValueError, match="Unsupported Marimo WASM export mode"):
         build_marimo_export_command(staging, out_dir, mode="invalid")
