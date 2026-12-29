@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { EChartBox } from '../components/EChartBox';
 import { TermExplainer } from '../components/TermExplainer';
+import { NOTEBOOK_URL } from '../config/links';
 import type { ChartPalette } from '../hooks/useTheme';
 import type {
   ActiveTab,
@@ -340,7 +341,7 @@ export function StoryView({
           </div>
 
           <a
-            href="./notebook/"
+            href={NOTEBOOK_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="min-h-[44px] px-4 inline-flex items-center rounded border border-hairline bg-subtle text-xs font-semibold text-ink-primary hover:bg-canvas transition-colors"
@@ -1011,7 +1012,7 @@ export function StoryView({
                 Open AI Triage Lab
               </button>
               <a
-                href="./notebook/"
+                href={NOTEBOOK_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="min-h-[44px] px-4 inline-flex items-center rounded border border-hairline bg-card text-ink-primary text-xs font-semibold hover:bg-subtle transition-colors"

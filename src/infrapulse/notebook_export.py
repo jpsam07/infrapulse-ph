@@ -15,6 +15,7 @@ DEFAULT_GOLD_WEB_DIR = Path("data/exports/web")
 DEFAULT_EVAL_BASELINE = Path("eval/baseline.json")
 DEFAULT_STAGING_DIR = Path("data/exports/notebook_staging")
 DEFAULT_WASM_OUTPUT_DIR = Path("web/public/notebook")
+DEFAULT_EXPORT_MODE = "edit"
 
 REQUIRED_SUMMARY_KEYS = (
     "totals",
@@ -134,6 +135,55 @@ def clean_wasm_export_dir(output_dir: Path) -> list[str]:
     return removed
 
 
+def build_marimo_export_command(
+    staging_notebook: Path,
+    output_dir: Path,
+    *,
+    mode: str = DEFAULT_EXPORT_MODE,
+) -> list[str]:
+    """Build the `marimo export html-wasm` CLI command for the requested mode."""
+    if mode not in {"edit", "run"}:
+        raise ValueError(f"Unsupported Marimo WASM export mode: {mode!r}. Use 'edit' or 'run'.")
+
+    cmd = [
+        sys.executable,
+        "-m",
+        "marimo",
+        "-y",
+        "export",
+        "html-wasm",
+        "--mode",
+        mode,
+    ]
+    if mode == "run":
+        cmd.append("--no-show-code")
+    cmd.extend(
+        [
+            "--no-sandbox",
+            "-o",
+            str(output_dir),
+            "-f",
+            str(staging_notebook),
+        ]
+    )
+    return cmd
+
+
+def enable_wasm_edit_autorun(index_html: Path) -> bool:
+    """Enable auto_instantiate in a Marimo html-wasm edit-mode export so cells render on load."""
+    if not index_html.is_file():
+        raise FileNotFoundError(f"Expected Marimo WASM entrypoint missing: '{index_html}'")
+
+    original = index_html.read_text(encoding="utf-8")
+    updated = original.replace('"auto_instantiate": false', '"auto_instantiate": true').replace(
+        "auto_instantiate&quot;: false", "auto_instantiate&quot;: true"
+    )
+    if updated != original:
+        index_html.write_text(updated, encoding="utf-8")
+        return True
+    return False
+
+
 def export_wasm_notebook(
     *,
     source_notebook: Path = DEFAULT_NOTEBOOK_SOURCE,
@@ -141,6 +191,7 @@ def export_wasm_notebook(
     eval_path: Path = DEFAULT_EVAL_BASELINE,
     staging_dir: Path = DEFAULT_STAGING_DIR,
     output_dir: Path = DEFAULT_WASM_OUTPUT_DIR,
+    mode: str = DEFAULT_EXPORT_MODE,
 ) -> dict[str, Any]:
     """Validate Gold JSON receipts, stage a self-contained notebook, and export html-wasm."""
     eda_path = gold_web_dir / "eda.json"
@@ -161,22 +212,7 @@ def export_wasm_notebook(
     )
 
     output_dir.mkdir(parents=True, exist_ok=True)
-    cmd = [
-        sys.executable,
-        "-m",
-        "marimo",
-        "-y",
-        "export",
-        "html-wasm",
-        "--mode",
-        "run",
-        "--no-show-code",
-        "--no-sandbox",
-        "-o",
-        str(output_dir),
-        "-f",
-        str(staging_notebook),
-    ]
+    cmd = build_marimo_export_command(staging_notebook, output_dir, mode=mode)
     subprocess.run(
         cmd,
         check=True,
@@ -187,9 +223,14 @@ def export_wasm_notebook(
     )
 
     removed_files = clean_wasm_export_dir(output_dir)
+    auto_instantiate_enabled = False
+    if mode == "edit":
+        auto_instantiate_enabled = enable_wasm_edit_autorun(output_dir / "index.html")
     asset_count = sum(1 for item in output_dir.rglob("*") if item.is_file())
 
     return {
+        "mode": mode,
+        "auto_instantiate_enabled": auto_instantiate_enabled,
         "output_dir": str(output_dir),
         "index_html": str(output_dir / "index.html"),
         "nojekyll": str(output_dir / ".nojekyll"),

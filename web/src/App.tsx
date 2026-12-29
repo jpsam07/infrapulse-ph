@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { ARCHITECTURE_DIAGRAM_URL, NOTEBOOK_URL } from './config/links';
 import { useTheme } from './hooks/useTheme';
 import type {
   ActiveTab,
@@ -247,7 +248,7 @@ export function App() {
           </span>
           <div className="flex flex-wrap items-center gap-4">
             <a
-              href="./notebook/"
+              href={NOTEBOOK_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="text-ink-secondary hover:text-ink-primary underline underline-offset-2"
@@ -255,7 +256,7 @@ export function App() {
               EDA data story
             </a>
             <a
-              href="./diagrams/end-to-end-dataflow.html"
+              href={ARCHITECTURE_DIAGRAM_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="text-ink-secondary hover:text-ink-primary underline underline-offset-2"

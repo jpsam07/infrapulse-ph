@@ -8,7 +8,7 @@
 
 ## Product
 
-InfraPulse PH is a 100% free, open-source civic data platform built on three public datasets (`9,855` BetterGov.PH DPWH flood-control contracts worth `PHP 547.60B`, PSA PSGC official geography, and Open-Meteo daily rainfall across 8 hubs). The static React + TypeScript + ECharts web app deploys free on GitHub Pages alongside a reactive Marimo Python/DuckDB EDA notebook (`notebooks/01_flood_control_story.py`). Both surfaces share the same verified DuckDB warehouse receipts.
+InfraPulse PH is a 100% free, open-source civic data platform built on three public datasets (`9,855` BetterGov.PH DPWH flood-control contracts worth `PHP 547.60B`, PSA PSGC official geography, and Open-Meteo daily rainfall across 8 hubs). The static React + TypeScript + ECharts web app deploys free on GitHub Pages alongside a browser-executed pure-Python Marimo `html-wasm` EDA notebook ([notebooks/01_flood_control_story.py](../notebooks/01_flood_control_story.py), live at [https://jpsam07.github.io/infrapulse-ph/notebook/](https://jpsam07.github.io/infrapulse-ph/notebook/)). Both surfaces read the same verified Gold JSON receipts (`eda.json`, `summary.json`, `eval.json`).
 
 ## Constraints
 

@@ -13,9 +13,12 @@ import pytest
 
 from infrapulse.export import export_bi_artifacts
 from infrapulse.notebook_export import (
+    DEFAULT_EXPORT_MODE,
     DEFAULT_NOTEBOOK_SOURCE,
+    build_marimo_export_command,
     build_wasm_staging_notebook,
     clean_wasm_export_dir,
+    enable_wasm_edit_autorun,
     validate_gold_json_inputs,
 )
 from infrapulse.triage import TriageInput, triage_project
@@ -158,3 +161,41 @@ def test_clean_wasm_export_dir_removes_claude_md_and_guards_leaks(tmp_path: Path
     missing_dir.mkdir()
     with pytest.raises(FileNotFoundError, match="index.html"):
         clean_wasm_export_dir(missing_dir)
+
+
+def test_build_marimo_export_command_uses_edit_mode_by_default(tmp_path: Path) -> None:
+    staging = tmp_path / "story_wasm.py"
+    out_dir = tmp_path / "notebook"
+
+    assert DEFAULT_EXPORT_MODE == "edit"
+
+    edit_cmd = build_marimo_export_command(staging, out_dir)
+    assert "--mode" in edit_cmd
+    assert edit_cmd[edit_cmd.index("--mode") + 1] == "edit"
+    assert "--no-show-code" not in edit_cmd
+    assert "--no-sandbox" in edit_cmd
+    assert str(out_dir) in edit_cmd
+    assert str(staging) in edit_cmd
+
+    run_cmd = build_marimo_export_command(staging, out_dir, mode="run")
+    assert run_cmd[run_cmd.index("--mode") + 1] == "run"
+    assert "--no-show-code" in run_cmd
+
+    with pytest.raises(ValueError, match="Unsupported Marimo WASM export mode"):
+        build_marimo_export_command(staging, out_dir, mode="invalid")
+
+
+def test_enable_wasm_edit_autorun_flips_auto_instantiate_in_index_html(tmp_path: Path) -> None:
+    index_html = tmp_path / "index.html"
+    index_html.write_text(
+        '<script>{"runtime":{"auto_instantiate": false}}</script>'
+        '<marimo-config data-config="{&quot;auto_instantiate&quot;: false}"></marimo-config>',
+        encoding="utf-8",
+    )
+
+    assert enable_wasm_edit_autorun(index_html) is True
+    updated = index_html.read_text(encoding="utf-8")
+    assert '"auto_instantiate": true' in updated
+    assert "auto_instantiate&quot;: true" in updated
+    assert "false" not in updated
+    assert enable_wasm_edit_autorun(index_html) is False

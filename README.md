@@ -9,8 +9,9 @@
 
 InfraPulse PH checks **9,855 real Philippine DPWH flood-control contracts** worth **PHP 547.60 billion** against official PSA geographic codes and Open-Meteo historical rainfall. It catches broken dates, impossible province-region pairs, and over-budget contracts without hiding audit evidence, resolves a `64.5%` generic work-type label wall with evaluated AI + human review, and publishes an interactive public ledger at `$0` hosting cost.
 
+- **Live civic-ledger web app:** Open [https://jpsam07.github.io/infrapulse-ph/](https://jpsam07.github.io/infrapulse-ph/) (free GitHub Pages hosting, zero login).
 - **New to Philippine flood-control data or data engineering?** Start with [docs/START-HERE.md](docs/START-HERE.md) (plain-English primer tracing one real contract from raw CSV to dashboard).
-- **See the real data break and recover step by step:** Open the interactive browser-executed Marimo EDA notebook (`uv run marimo run notebooks/01_flood_control_story.py`, or published live at `/notebook/` via `uv run infrapulse export-notebook`).
+- **See the real data break and recover step by step:** Open the [live browser-executed Marimo WASM notebook](https://jpsam07.github.io/infrapulse-ph/notebook/) (editable Python running directly in your browser via Pyodide, or locally via `uv run marimo edit notebooks/01_flood_control_story.py`).
 - **System design and interview preparation:** Read [docs/WHY-AND-HOW.md](docs/WHY-AND-HOW.md) (4-rung architectural tradeoffs) and [docs/INTERVIEW-PLAYBOOK.md](docs/INTERVIEW-PLAYBOOK.md) (spoken scripts and 16 tough Q&A drills).
 - **Interactive architecture:** Open [end-to-end-dataflow.html](web/public/diagrams/end-to-end-dataflow.html) or [warehouse-erd.html](web/public/diagrams/warehouse-erd.html) locally in any browser (also published with the static web bundle).
 
@@ -100,7 +101,7 @@ cd web && npm install && npm run dev
 ## Documentation index
 
 - Plain-English beginner primer (zero prior domain knowledge): [docs/START-HERE.md](docs/START-HERE.md)
-- Interactive Marimo EDA and data story: [notebooks/01_flood_control_story.py](notebooks/01_flood_control_story.py) (exported to browser WASM at `/notebook/` via `uv run infrapulse export-notebook`)
+- Interactive Marimo EDA and data story: [notebooks/01_flood_control_story.py](notebooks/01_flood_control_story.py) (published live in browser WASM edit mode at [https://jpsam07.github.io/infrapulse-ph/notebook/](https://jpsam07.github.io/infrapulse-ph/notebook/) via `uv run infrapulse export-notebook`)
 - System design and 4-rung architectural tradeoffs: [docs/WHY-AND-HOW.md](docs/WHY-AND-HOW.md)
 - Spoken interview scripts, translations, and Q&A drills: [docs/INTERVIEW-PLAYBOOK.md](docs/INTERVIEW-PLAYBOOK.md)
 - Portfolio case study and positioning playbook: [docs/PORTFOLIO-CASE-STUDY.md](docs/PORTFOLIO-CASE-STUDY.md)
@@ -122,6 +123,6 @@ cd web && npm install && npm run dev
 
 InfraPulse PH was engineered under human architectural leadership with AI coding assistance following a strict gated specification workflow:
 
-- **Human decisions:** Defined the zero-cost OSS guardrail, approved all six ADRs (`dbt-duckdb`, Pydantic v2 contracts + SLA thresholds, 6-class flood taxonomy + 4-trigger human-review escalation, FastAPI `/api/v1` + RFC 7807, static Gold JSON with dual-theme UX, and phased EDA storytelling with accessible sticky scrollytelling), directed visual architecture and UX corrections, enforced branch promotion (`feat/* -> dev -> main`), and reviewed every phase boundary before committing.
+- **Human decisions:** Defined the zero-cost OSS guardrail, approved all seven ADRs (`dbt-duckdb`, Pydantic v2 contracts + SLA thresholds, 6-class flood taxonomy + 4-trigger human-review escalation, FastAPI `/api/v1` + RFC 7807, static Gold JSON with dual-theme UX, phased EDA storytelling with accessible sticky scrollytelling, and browser-executed Marimo `html-wasm` edit mode), directed visual architecture and UX corrections, enforced branch promotion (`feat/* -> dev -> main`), and reviewed every phase boundary before committing.
 - **AI drafting:** Accelerated boilerplate across DuckDB SQL, dbt models, Pydantic schemas, FastAPI handlers, React/ECharts components, SVG diagrams, and documentation under `AGENTS.md` and `DESIGN.md` constraints.
 - **Verification:** Every claim, SQL query, data contract, dbt test, 150-row AI evaluation metric, FastAPI endpoint, Playwright desktop/mobile E2E flow, Archify browser check, and documentation gate was verified locally with deterministic automated checks.

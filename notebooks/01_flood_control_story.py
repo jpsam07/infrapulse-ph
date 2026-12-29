@@ -294,7 +294,9 @@ def _(eda, mo):
 
     **A plain-English audit of PHP {hero_cost['total_spend_php_b']:.2f}B across {hero_inv['silver_rows']:,} real Philippine flood-control contracts ({hero_inv['min_year']} to {hero_inv['max_year']}).**
 
-    This interactive notebook runs in Python and reads the same verified Gold JSON receipts (`eda.json`, `summary.json`, `eval.json`) that power the static web app. Every headline, distribution, anomaly, and limitation below traces to public records from BetterGov.PH (DPWH, MIT License), PSA PSGC, and Open-Meteo (CC BY 4.0).
+    > **Live browser Python (Marimo WASM edit mode):** Python is running directly inside your browser through Pyodide WebAssembly with zero backend server. Use the dropdowns, sliders, and checkboxes below to re-run calculations live, or open any cell to read and edit the Python code yourself.
+
+    This interactive notebook reads the same verified Gold JSON receipts (`eda.json`, `summary.json`, `eval.json`) that power the static web app. Every headline, distribution, anomaly, and limitation below traces to public records from BetterGov.PH (DPWH, MIT License), PSA PSGC, and Open-Meteo (CC BY 4.0).
 
     **Six questions this story answers:**
     1. **What is in the ledger?** Which years have complete data, and which years are partial?
