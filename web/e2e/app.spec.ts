@@ -218,7 +218,7 @@ test.describe('InfraPulse PH portfolio data app', () => {
     await expect(page.locator('marimo-wasm')).toHaveCount(1);
   });
 
-  test('serves the interactive Marimo WASM notebook in edit mode at /notebook/ and runs Python live in the browser', async ({
+  test('serves the interactive Marimo WASM notebook in run --show-code mode with 9 interactive ECharts charts', async ({
     page,
   }) => {
     // Pyodide downloads its runtime from a public CDN on first boot, so allow generous time.
@@ -240,14 +240,22 @@ test.describe('InfraPulse PH portfolio data app', () => {
     const response = await page.goto('/notebook/');
     expect(response?.status()).toBe(200);
 
-    // Hero heading, edit-mode cell controls, and rendered callout appear after Pyodide auto-runs
+    // Hero heading and run --show-code callout render automatically after Pyodide executes
     await expect(
       page.getByRole('heading', { name: 'InfraPulse PH: Six-Chapter Exploratory Data Story' })
     ).toBeVisible({ timeout: 180_000 });
     await expect(
-      page.getByText('Live browser Python (Marimo WASM edit mode):', { exact: true })
+      page.getByText('Live browser Python (Marimo WASM app mode with visible code):', {
+        exact: true,
+      })
     ).toBeVisible({ timeout: 60_000 });
-    expect(await page.locator('[data-testid="run-button"]').count()).toBeGreaterThan(0);
+
+    // All 9 interactive Apache ECharts iframes mount and render live <canvas> charts
+    const chartFrames = page.locator('iframe');
+    await expect(chartFrames).toHaveCount(9, { timeout: 60_000 });
+    await expect(page.frameLocator('iframe').first().locator('canvas').first()).toBeVisible({
+      timeout: 30_000,
+    });
 
     // Live widget 1: Region picker dropdown re-runs Python and updates the Top 5 heading
     const regionSelect = page.getByLabel("Inspect a Philippine region's top contracts:");
