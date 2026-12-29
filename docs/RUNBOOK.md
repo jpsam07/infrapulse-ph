@@ -14,7 +14,7 @@ uv run infrapulse export-bi
 uv run infrapulse eval --check-baseline eval/baseline.json
 ```
 
-Sync the exported Gold JSON snapshots and build the browser-executed Marimo WASM notebook (edit mode with autorun) when developing (`npm run dev`) or previewing (`npm run preview`) locally:
+Sync the exported Gold JSON snapshots and build the browser-executed Marimo WASM notebook (`--mode run --show-code` with 9 interactive Apache ECharts charts) when developing (`npm run dev`) or previewing (`npm run preview`) locally:
 
 ```bash
 mkdir -p web/public/data
