@@ -47,3 +47,10 @@
 ## [2026-12-29] ingest | Interactive Marimo html-wasm notebook & ADR-0007 (Phase 9)
 - Disposition: Update
 - Raw: raw/product/2026-12-29-phase9-marimo-wasm-notebook.md
+
+## [2026-12-29] ingest | Marimo WASM edit mode, single-source links, Vite dev routing, and legacy redirect (v1.4.1)
+- Disposition: Update
+- Raw: raw/product/2026-12-29-marimo-edit-mode-links-and-redirect.md
+- Updated: Civic-ledger web application
+- Updated: Accepted architecture decisions and layers
+- Updated: Flood-control EDA data story

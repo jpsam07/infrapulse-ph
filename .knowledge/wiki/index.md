@@ -55,4 +55,4 @@ Verified civic-ledger web app views, dual-theme accessibility, and visual archit
 
 | Article | Summary | Updated |
 |---|---|---|
-| [Civic-ledger web application](product/civic-ledger-web-app.md) | Static React/ECharts 5-view app with Story tab, interactive `/notebook/` Marimo WASM, WCAG 2.2 AA axe checks, and diagrams | 2026-12-29 |
+| [Civic-ledger web application](product/civic-ledger-web-app.md) | Static React/ECharts 5-view app with Story tab, live `/notebook/` Marimo WASM edit mode + legacy redirect, WCAG 2.2 AA axe checks, and diagrams | 2026-12-29 |

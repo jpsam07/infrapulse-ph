@@ -14,7 +14,7 @@ uv run infrapulse export-bi
 uv run infrapulse eval --check-baseline eval/baseline.json
 ```
 
-Sync the exported Gold JSON snapshots and build the browser-executed Marimo WASM notebook when previewing locally:
+Sync the exported Gold JSON snapshots and build the browser-executed Marimo WASM notebook (edit mode with autorun) when developing (`npm run dev`) or previewing (`npm run preview`) locally:
 
 ```bash
 mkdir -p web/public/data
@@ -24,6 +24,8 @@ cp data/exports/lineage_manifest.json web/public/data/lineage.json
 uv run infrapulse export-notebook
 cd web && npm run build && npm run preview
 ```
+
+Both `npm run dev` (via Vite dev middleware in `web/vite.config.ts`) and `npm run preview` serve `/notebook/` cleanly once `uv run infrapulse export-notebook` has built `web/public/notebook/index.html`.
 
 ## Starting the FastAPI service
 

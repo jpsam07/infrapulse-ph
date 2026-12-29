@@ -2,6 +2,17 @@
 
 All notable changes to InfraPulse PH are documented here. Entries are grouped by user impact following Keep a Changelog and Semantic Versioning.
 
+## [1.4.1] - 2026-12-29
+
+### Changed
+- **Live Marimo WASM edit mode with autorun (`ADR-0007` amendment):** Switched `uv run infrapulse export-notebook` to `--mode edit --no-sandbox` and added `enable_wasm_edit_autorun()` so the generated `index.html` sets `auto_instantiate: true`. Visitors now open the unmistakable live Marimo notebook editor with every chapter, SVG chart, and widget auto-rendered on load.
+- **Single-source web link config and clickable live docs:** Centralized all four in-app notebook links in `web/src/config/links.ts` (`NOTEBOOK_URL` defaulting to `./notebook/`, overridable via `VITE_NOTEBOOK_URL`) and added direct clickable links to `https://jpsam07.github.io/infrapulse-ph/` and `https://jpsam07.github.io/infrapulse-ph/notebook/` across `README.md` and `docs/`.
+
+### Fixed
+- **Legacy bookmark and cached-tab 404 redirect:** Added a compact redirect page at `web/public/notebooks/flood-control-story.html` forwarding cached pre-v1.4.0 tabs and bookmarks cleanly to `../notebook/`.
+- **Local `npm run dev` routing for `/notebook/`:** Added Vite dev-server middleware in `web/vite.config.ts` so opening `/notebook` or `/notebook/` during local development serves `web/public/notebook/index.html` instead of falling back to the React app.
+- **Expanded regression tests:** Added unit tests for `--mode edit` and `auto_instantiate` in `tests/test_notebook_wasm_export.py` (`18 passed`) and Playwright E2E coverage for the legacy redirect, edit-mode controls, and two live Pyodide widgets (`8 passed`).
+
 ## [1.4.0] - 2026-12-29
 
 ### Added
