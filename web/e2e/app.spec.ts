@@ -210,7 +210,15 @@ test.describe('InfraPulse PH portfolio data app', () => {
     expect(consoleErrors).toEqual([]);
   });
 
-  test('serves the interactive Marimo WASM notebook at /notebook/ and runs Python live in the browser', async ({
+  test('redirects retired /notebooks/flood-control-story.html cleanly to /notebook/', async ({
+    page,
+  }) => {
+    await page.goto('/notebooks/flood-control-story.html', { waitUntil: 'domcontentloaded' });
+    await page.waitForURL(/\/notebook\/$/, { timeout: 15_000 });
+    await expect(page.locator('marimo-wasm')).toHaveCount(1);
+  });
+
+  test('serves the interactive Marimo WASM notebook in edit mode at /notebook/ and runs Python live in the browser', async ({
     page,
   }) => {
     // Pyodide downloads its runtime from a public CDN on first boot, so allow generous time.
@@ -232,19 +240,31 @@ test.describe('InfraPulse PH portfolio data app', () => {
     const response = await page.goto('/notebook/');
     expect(response?.status()).toBe(200);
 
-    // Hero heading renders only after Pyodide executes the notebook cells
+    // Hero heading, edit-mode cell controls, and rendered callout appear after Pyodide auto-runs
     await expect(
       page.getByRole('heading', { name: 'InfraPulse PH: Six-Chapter Exploratory Data Story' })
     ).toBeVisible({ timeout: 180_000 });
+    await expect(
+      page.getByText('Live browser Python (Marimo WASM edit mode):', { exact: true })
+    ).toBeVisible({ timeout: 60_000 });
+    expect(await page.locator('[data-testid="run-button"]').count()).toBeGreaterThan(0);
 
-    // Live 4-trigger triage simulator: default inputs fire cost and high-value triggers only
+    // Live widget 1: Region picker dropdown re-runs Python and updates the Top 5 heading
+    const regionSelect = page.getByLabel("Inspect a Philippine region's top contracts:");
+    await regionSelect.scrollIntoViewIfNeeded();
+    await regionSelect.selectOption({ index: 1 });
+    const selectedRegion = await regionSelect.inputValue();
+    await expect(
+      page.getByText(`Top 5 largest contracts in ${selectedRegion}:`).first()
+    ).toBeVisible({ timeout: 60_000 });
+
+    // Live widget 2: 4-trigger triage simulator PSGC checkbox re-runs Python in the browser
     const psgcCombo = page.getByText('psgc_region_mismatch, cost_exceeds_abc');
     await expect(
       page.getByText('cost_exceeds_abc, high_value_contract (>= PHP 100M)').first()
     ).toBeVisible({ timeout: 60_000 });
     await expect(psgcCombo).toHaveCount(0);
 
-    // Toggling the PSGC checkbox re-runs Python in the browser and adds a fourth trigger
     const psgcToggle = page.getByRole('checkbox', {
       name: 'Simulate PSA PSGC province-region mismatch',
     });
