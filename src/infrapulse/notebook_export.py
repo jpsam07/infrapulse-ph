@@ -15,7 +15,8 @@ DEFAULT_GOLD_WEB_DIR = Path("data/exports/web")
 DEFAULT_EVAL_BASELINE = Path("eval/baseline.json")
 DEFAULT_STAGING_DIR = Path("data/exports/notebook_staging")
 DEFAULT_WASM_OUTPUT_DIR = Path("web/public/notebook")
-DEFAULT_EXPORT_MODE = "edit"
+DEFAULT_EXPORT_MODE = "run"
+DEFAULT_SHOW_CODE = True
 
 REQUIRED_SUMMARY_KEYS = (
     "totals",
@@ -140,6 +141,7 @@ def build_marimo_export_command(
     output_dir: Path,
     *,
     mode: str = DEFAULT_EXPORT_MODE,
+    show_code: bool = DEFAULT_SHOW_CODE,
 ) -> list[str]:
     """Build the `marimo export html-wasm` CLI command for the requested mode."""
     if mode not in {"edit", "run"}:
@@ -156,7 +158,7 @@ def build_marimo_export_command(
         mode,
     ]
     if mode == "run":
-        cmd.append("--no-show-code")
+        cmd.append("--show-code" if show_code else "--no-show-code")
     cmd.extend(
         [
             "--no-sandbox",
@@ -192,6 +194,7 @@ def export_wasm_notebook(
     staging_dir: Path = DEFAULT_STAGING_DIR,
     output_dir: Path = DEFAULT_WASM_OUTPUT_DIR,
     mode: str = DEFAULT_EXPORT_MODE,
+    show_code: bool = DEFAULT_SHOW_CODE,
 ) -> dict[str, Any]:
     """Validate Gold JSON receipts, stage a self-contained notebook, and export html-wasm."""
     eda_path = gold_web_dir / "eda.json"
@@ -212,7 +215,7 @@ def export_wasm_notebook(
     )
 
     output_dir.mkdir(parents=True, exist_ok=True)
-    cmd = build_marimo_export_command(staging_notebook, output_dir, mode=mode)
+    cmd = build_marimo_export_command(staging_notebook, output_dir, mode=mode, show_code=show_code)
     subprocess.run(
         cmd,
         check=True,
@@ -230,6 +233,7 @@ def export_wasm_notebook(
 
     return {
         "mode": mode,
+        "show_code": show_code if mode == "run" else None,
         "auto_instantiate_enabled": auto_instantiate_enabled,
         "output_dir": str(output_dir),
         "index_html": str(output_dir / "index.html"),

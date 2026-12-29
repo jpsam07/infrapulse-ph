@@ -16,17 +16,6 @@ app = marimo.App(
 
 @app.cell(hide_code=True)
 def _():
-    # Optional embedded JSON strings populated by `infrapulse export-notebook` for browser WASM builds.
-    # When running locally (`marimo run` or `marimo edit`), these stay None and the notebook reads
-    # the verified Gold JSON receipts from `data/exports/web/` (or `web/public/data/`).
-    embedded_eda_json: str | None = None
-    embedded_summary_json: str | None = None
-    embedded_eval_json: str | None = None
-    return embedded_eda_json, embedded_eval_json, embedded_summary_json
-
-
-@app.cell(hide_code=True)
-def _():
     import html
     import json
     import re
@@ -35,6 +24,159 @@ def _():
     import marimo as mo
 
     return Path, html, json, mo, re
+
+
+@app.cell(hide_code=True)
+def _(html, json, mo):
+    ECHARTS_CDN_URL = "https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js"
+
+    def render_echarts_card(
+        *,
+        chart_id: str,
+        title: str,
+        subtitle: str,
+        aria_label: str,
+        option: dict,
+        height: int = 310,
+    ):
+        """Render a responsive, interactive Apache ECharts card inside a Marimo iframe."""
+        full_option = {
+            "animationDuration": 450,
+            "textStyle": {"fontFamily": "system-ui, -apple-system, sans-serif", "color": "#14171A"},
+            "toolbox": {
+                "right": 8,
+                "top": 0,
+                "feature": {
+                    "saveAsImage": {
+                        "title": "Save PNG",
+                        "name": chart_id,
+                        "pixelRatio": 2,
+                        "backgroundColor": "#FFFFFF",
+                    }
+                },
+            },
+            **option,
+        }
+        tooltip_cfg = dict(full_option.get("tooltip", {}))
+        tooltip_cfg.setdefault("confine", True)
+        tooltip_cfg.setdefault("renderMode", "richText")
+        full_option["tooltip"] = tooltip_cfg
+
+        option_json = json.dumps(full_option, separators=(",", ":")).replace("</", "<\\/")
+        doc = f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    * {{ box-sizing: border-box; }}
+    html, body {{
+      margin: 0;
+      padding: 0;
+      background: #FFFFFF;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #14171A;
+      overflow: hidden;
+    }}
+    .card {{
+      background: #FFFFFF;
+      border: 1px solid #E4E2DC;
+      border-radius: 8px;
+      padding: 16px 18px 12px 18px;
+    }}
+    .title {{
+      font-weight: 700;
+      font-size: 14px;
+      line-height: 1.35;
+      color: #14171A;
+      margin: 0 0 4px 0;
+    }}
+    .subtitle {{
+      font-size: 12px;
+      line-height: 1.45;
+      color: #4F565E;
+      margin: 0 0 10px 0;
+    }}
+    .chart-box {{
+      width: 100%;
+      height: {height}px;
+    }}
+    .fallback {{
+      font-size: 12px;
+      color: #4F565E;
+      padding: 16px;
+      border: 1px dashed #CBD5E1;
+      border-radius: 6px;
+    }}
+  </style>
+</head>
+<body>
+  <div class="card" data-chart-id="{html.escape(chart_id)}">
+    <div class="title">{html.escape(title)}</div>
+    <div class="subtitle">{html.escape(subtitle)}</div>
+    <div id="chart" class="chart-box" role="img" aria-label="{html.escape(aria_label)}"></div>
+  </div>
+  <script src="{ECHARTS_CDN_URL}"></script>
+  <script>
+    (function () {{
+      var el = document.getElementById("chart");
+      if (!window.echarts) {{
+        el.innerHTML = '<div class="fallback">Interactive chart requires network access to load Apache ECharts 5.6.0.</div>';
+        return;
+      }}
+      var chart = window.echarts.init(el);
+      var option = {option_json};
+      if (option && option._scatterTooltip === true) {{
+        delete option._scatterTooltip;
+        option.tooltip = Object.assign({{}}, option.tooltip, {{
+          formatter: function (p) {{
+            var d = p.data || {{}};
+            var v = d.value || [];
+            return (
+              String(d.name || "") +
+              "\\nAvg rain: " + Number(v[0] || 0).toLocaleString() + " mm/yr" +
+              "\\nSpend: PHP " + Number(v[1] || 0).toFixed(2) + "B" +
+              "\\nHeavy rain (>=50mm): " + Number(v[2] || 0).toFixed(1) + " days/yr"
+            );
+          }}
+        }});
+      }}
+      if (option && option._barTooltipSuffix) {{
+        var meta = option._barTooltipMeta || {{}};
+        delete option._barTooltipSuffix;
+        delete option._barTooltipMeta;
+        option.tooltip = Object.assign({{}}, option.tooltip, {{
+          formatter: function (params) {{
+            var item = Array.isArray(params) ? params[0] : params;
+            var key = item && item.name ? String(item.name) : "";
+            var detail = meta[key];
+            if (detail) {{
+              return key + "\\n" + detail;
+            }}
+            return key + ": " + String(item && item.value !== undefined ? item.value : "");
+          }}
+        }});
+      }}
+      chart.setOption(option);
+      var ro = new ResizeObserver(function () {{
+        chart.resize();
+      }});
+      ro.observe(el);
+      window.addEventListener("beforeunload", function () {{
+        ro.disconnect();
+        chart.dispose();
+      }});
+    }})();
+  </script>
+</body>
+</html>"""
+        return mo.iframe(
+            doc,
+            width="100%",
+            height=f"{height + 98}px",
+        ).style({"border": "0", "borderRadius": "8px", "margin": "10px 0"})
+
+    return (render_echarts_card,)
 
 
 @app.cell(hide_code=True)
@@ -294,7 +436,7 @@ def _(eda, mo):
 
     **A plain-English audit of PHP {hero_cost['total_spend_php_b']:.2f}B across {hero_inv['silver_rows']:,} real Philippine flood-control contracts ({hero_inv['min_year']} to {hero_inv['max_year']}).**
 
-    > **Live browser Python (Marimo WASM edit mode):** Python is running directly inside your browser through Pyodide WebAssembly with zero backend server. Use the dropdowns, sliders, and checkboxes below to re-run calculations live, or open any cell to read and edit the Python code yourself.
+    > **Live browser Python (Marimo WASM app mode with visible code):** Python is running live inside your browser through Pyodide WebAssembly with zero backend server. Hover over any of the 9 Apache ECharts visuals for exact numbers or save any chart as PNG, use the dropdowns, sliders, and checkboxes below to re-run calculations live, and use the code toggle to inspect or hide the Python source.
 
     This interactive notebook reads the same verified Gold JSON receipts (`eda.json`, `summary.json`, `eval.json`) that power the static web app. Every headline, distribution, anomaly, and limitation below traces to public records from BetterGov.PH (DPWH, MIT License), PSA PSGC, and Open-Meteo (CC BY 4.0).
 
@@ -340,43 +482,48 @@ def _(eda, mo):
 
 
 @app.cell(hide_code=True)
-def _(eda, html, mo):
+def _(eda, mo, render_echarts_card):
     years = eda["coverage"]["by_year"]
-    max_yr_cnt = max((y["project_count"] for y in years), default=1)
-
-    yr_bars = []
-    bar_w = 56
-    gap = 22
-    chart_h = 190
-    base_y = 215
-    for idx, y_row in enumerate(years):
-        x = 64 + idx * (bar_w + gap)
-        h = max(4, int((y_row["project_count"] / max_yr_cnt) * chart_h))
-        y_top = base_y - h
-        fill = "#D97706" if y_row["is_partial_coverage"] else "#1B5E9E"
-        tag = " (partial)" if y_row["is_partial_coverage"] else ""
-        yr_bars.append(
-            f'<rect x="{x}" y="{y_top}" width="{bar_w}" height="{h}" rx="4" fill="{fill}" opacity="0.9"/>'
-            f'<text x="{x + bar_w / 2:.1f}" y="{y_top - 6}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#14171A" font-family="ui-monospace, monospace">{y_row["project_count"]:,}</text>'
-            f'<text x="{x + bar_w / 2:.1f}" y="{base_y + 16}" text-anchor="middle" font-size="11.5" font-weight="600" fill="#14171A" font-family="system-ui, sans-serif">{y_row["infra_year"]}</text>'
-            f'<text x="{x + bar_w / 2:.1f}" y="{base_y + 30}" text-anchor="middle" font-size="9.5" fill="#4F565E" font-family="ui-monospace, monospace">P{y_row["spend_php_b"]:.1f}B{html.escape(tag)}</text>'
+    yr_labels = [str(y["infra_year"]) for y in years]
+    yr_meta = {
+        str(y["infra_year"]): (
+            f"Contracts: {y['project_count']:,} | Spend: PHP {y['spend_php_b']:.2f}B"
+            + (" (partial coverage)" if y["is_partial_coverage"] else " (main multi-year ledger)")
         )
-
-    coverage_svg = mo.Html(
-        f"""
-    <div style="background:#FFFFFF;border:1px solid #E4E2DC;border-radius:8px;padding:18px 20px;margin:10px 0;">
-      <div style="font-weight:700;font-size:14px;color:#14171A;margin-bottom:4px;">
-        Chapter 1 chart: 92.9% of recorded contracts sit inside 2022 to 2024
-      </div>
-      <div style="font-size:12px;color:#4F565E;margin-bottom:10px;">
-        Amber bars mark partial-coverage years (&lt; 1% of rows each: 2018-2020 and 2025). Blue bars show main multi-year ledger coverage (2021-2024).
-      </div>
-      <svg viewBox="0 0 700 262" width="100%" role="img" aria-label="Bar chart of flood-control contract counts by year from 2018 to 2025 showing partial reporting in 2018 to 2020 and 2025">
-        <line x1="50" y1="{base_y}" x2="680" y2="{base_y}" stroke="#CBD5E1" stroke-width="1"/>
-        {''.join(yr_bars)}
-      </svg>
-    </div>
-    """
+        for y in years
+    }
+    coverage_chart = render_echarts_card(
+        chart_id="ch1-coverage-by-year",
+        title="Chapter 1 chart: 92.9% of recorded contracts sit inside 2022 to 2024",
+        subtitle="Amber bars mark partial-coverage years (< 1% of rows each: 2018-2020 and 2025). Blue bars show main multi-year ledger coverage (2021-2024). Hover any bar for exact spend.",
+        aria_label="Interactive bar chart of flood-control contract counts by year from 2018 to 2025 showing partial reporting in 2018 to 2020 and 2025",
+        height=275,
+        option={
+            "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}},
+            "_barTooltipSuffix": True,
+            "_barTooltipMeta": yr_meta,
+            "grid": {"left": 56, "right": 24, "top": 32, "bottom": 36},
+            "xAxis": {"type": "category", "data": yr_labels, "axisLine": {"lineStyle": {"color": "#CBD5E1"}}},
+            "yAxis": {"type": "value", "name": "Contracts", "splitLine": {"lineStyle": {"color": "#F1F5F9"}}},
+            "series": [
+                {
+                    "name": "Contracts",
+                    "type": "bar",
+                    "barMaxWidth": 46,
+                    "data": [
+                        {
+                            "value": y["project_count"],
+                            "itemStyle": {
+                                "color": "#D97706" if y["is_partial_coverage"] else "#1B5E9E",
+                                "borderRadius": [4, 4, 0, 0],
+                            },
+                        }
+                        for y in years
+                    ],
+                    "label": {"show": True, "position": "top", "fontSize": 11, "color": "#14171A"},
+                }
+            ],
+        },
     )
 
     ch1_md = mo.md(
@@ -409,12 +556,12 @@ def _(eda, html, mo):
         kind="warn",
     )
 
-    mo.vstack([ch1_md, coverage_svg, ch1_limit])
+    mo.vstack([ch1_md, coverage_chart, ch1_limit])
     return
 
 
 @app.cell(hide_code=True)
-def _(eda, html, mo):
+def _(eda, mo, render_echarts_card):
     date_rows = [
         {
             "Raw date column": d["column"],
@@ -436,35 +583,46 @@ def _(eda, html, mo):
     ]
 
     psgc_top = eda["psgc_mismatch_patterns"][:8]
-    max_psgc = max((p["count"] for p in psgc_top), default=1)
-    psgc_bars = []
-    for p_idx, p_row in enumerate(psgc_top):
-        pw = max(6, int((p_row["count"] / max_psgc) * 280))
-        py = 14 + p_idx * 28
-        is_barmm = "Bangsamoro" in p_row["expected_psgc_region"]
-        p_color = "#92400E" if is_barmm else "#991B1B"
-        expected_short = "BARMM" if is_barmm else p_row["expected_psgc_region"]
-        label_txt = f"{p_row['reported_region']} -> PSGC {expected_short}"
-        psgc_bars.append(
-            f'<text x="0" y="{py + 13}" font-size="11.5" fill="#14171A" font-family="system-ui, sans-serif">{html.escape(label_txt)}</text>'
-            f'<rect x="245" y="{py}" width="{pw}" height="17" rx="3" fill="{p_color}" opacity="0.88"/>'
-            f'<text x="{253 + pw}" y="{py + 13}" font-size="11.5" font-weight="600" fill="#14171A" font-family="ui-monospace, monospace">{p_row["count"]} contracts</text>'
-        )
-
-    psgc_svg = mo.Html(
-        f"""
-    <div style="background:#FFFFFF;border:1px solid #E4E2DC;border-radius:8px;padding:18px 20px;margin:10px 0;">
-      <div style="font-weight:700;font-size:14px;color:#14171A;margin-bottom:4px;">
-        Chapter 2 chart: 60 PSGC geographic mismatches split into two clear error types
-      </div>
-      <div style="font-size:12px;color:#4F565E;margin-bottom:10px;">
-        Amber bars (26 rows): BARMM provinces logged under Region IX or Region X (legacy boundary overlap). Red bars (33 rows): Region IV-B records pointing to provinces in other regions (same-name town mix-ups).
-      </div>
-      <svg viewBox="0 0 650 {20 + len(psgc_top) * 28}" width="100%" role="img" aria-label="Horizontal bar chart showing the top 8 PSGC region mismatch pairs across 60 contracts">
-        {''.join(psgc_bars)}
-      </svg>
-    </div>
-    """
+    psgc_items = list(reversed(psgc_top))
+    psgc_labels = [
+        f"{p['reported_region']} -> {'BARMM' if 'Bangsamoro' in p['expected_psgc_region'] else p['expected_psgc_region']}"
+        for p in psgc_items
+    ]
+    psgc_meta = {
+        lbl: f"{p['count']} contracts ({'Legacy BARMM boundary overlap' if 'Bangsamoro' in p['expected_psgc_region'] else 'Same-name town mix-up'})"
+        for lbl, p in zip(psgc_labels, psgc_items, strict=True)
+    }
+    psgc_chart = render_echarts_card(
+        chart_id="ch2-psgc-mismatches",
+        title="Chapter 2 chart: 60 PSGC geographic mismatches split into two clear error types",
+        subtitle="Amber bars (26 rows): BARMM provinces logged under Region IX or Region X. Red bars (33 rows): Region IV-B records pointing to provinces in other regions.",
+        aria_label="Interactive horizontal bar chart showing the top 8 PSGC region mismatch pairs across 60 contracts",
+        height=max(240, 32 * len(psgc_items) + 44),
+        option={
+            "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}},
+            "_barTooltipSuffix": True,
+            "_barTooltipMeta": psgc_meta,
+            "grid": {"left": 210, "right": 60, "top": 24, "bottom": 28},
+            "xAxis": {"type": "value", "splitLine": {"lineStyle": {"color": "#F1F5F9"}}},
+            "yAxis": {"type": "category", "data": psgc_labels, "axisLabel": {"fontSize": 11}},
+            "series": [
+                {
+                    "type": "bar",
+                    "barMaxWidth": 18,
+                    "data": [
+                        {
+                            "value": p["count"],
+                            "itemStyle": {
+                                "color": "#92400E" if "Bangsamoro" in p["expected_psgc_region"] else "#991B1B",
+                                "borderRadius": [0, 4, 4, 0],
+                            },
+                        }
+                        for p in psgc_items
+                    ],
+                    "label": {"show": True, "position": "right", "fontSize": 11, "color": "#14171A"},
+                }
+            ],
+        },
     )
 
     ch2_md = mo.md(
@@ -503,7 +661,7 @@ def _(eda, html, mo):
             ch2_md,
             mo.ui.table(date_rows, selection=None),
             mo.ui.table(missing_rows, selection=None),
-            psgc_svg,
+            psgc_chart,
             ch2_callout,
         ]
     )
@@ -585,70 +743,90 @@ def _(eda, mo, trace_selector):
 
 
 @app.cell(hide_code=True)
-def _(eda, html, mo):
+def _(eda, mo, render_echarts_card):
     ch3_cd = eda["cost_distribution"]
     ch3_bv = eda["budget_variance"]
 
-    max_cost_cnt = max((item["count"] for item in ch3_cd["buckets"]), default=1)
-    cost_bars = []
-    for c_idx, c_bucket in enumerate(ch3_cd["buckets"]):
-        c_bw = max(6, int((c_bucket["count"] / max_cost_cnt) * 320))
-        c_by = 14 + c_idx * 30
-        is_peak = c_bucket["label"] in {"25M-50M", "75M-100M"}
-        c_fill = "#1B5E9E" if is_peak else "#64748B"
-        cost_bars.append(
-            f'<text x="0" y="{c_by + 14}" font-size="11.5" font-weight="600" fill="#14171A" font-family="ui-monospace, monospace">{html.escape(c_bucket["label"])}</text>'
-            f'<rect x="92" y="{c_by}" width="{c_bw}" height="19" rx="3" fill="{c_fill}" opacity="0.9"/>'
-            f'<text x="{100 + c_bw}" y="{c_by + 14}" font-size="11.5" fill="#14171A" font-family="ui-monospace, monospace">{c_bucket["count"]:,} ({c_bucket["pct"]:.1f}%) | PHP {c_bucket["spend_php_b"]:.2f}B</text>'
-        )
-
-    cost_svg = mo.Html(
-        f"""
-    <div style="background:#FFFFFF;border:1px solid #E4E2DC;border-radius:8px;padding:18px 20px;margin:10px 0;">
-      <div style="font-weight:700;font-size:14px;color:#14171A;margin-bottom:4px;">
-        Chapter 3a chart: Bimodal contract sizes peak at PHP 25M-50M and PHP 75M-100M
-      </div>
-      <div style="font-size:12px;color:#4F565E;margin-bottom:10px;">
-        Nearly 39% of all national spending (PHP 211.11B across 2,295 contracts) sits inside the PHP 75M-100M bracket just below the PHP 100M threshold.
-      </div>
-      <svg viewBox="0 0 700 {20 + len(ch3_cd['buckets']) * 30}" width="100%" role="img" aria-label="Horizontal bar chart of contract cost distribution showing two peaks at 25M-50M and 75M-100M PHP">
-        {''.join(cost_bars)}
-      </svg>
-    </div>
-    """
+    cost_items = list(reversed(ch3_cd["buckets"]))
+    cost_labels = [b["label"] for b in cost_items]
+    cost_meta = {
+        b["label"]: f"{b['count']:,} contracts ({b['pct']:.1f}%) | Spend: PHP {b['spend_php_b']:.2f}B"
+        for b in cost_items
+    }
+    cost_chart = render_echarts_card(
+        chart_id="ch3a-cost-distribution",
+        title="Chapter 3a chart: Bimodal contract sizes peak at PHP 25M-50M and PHP 75M-100M",
+        subtitle="Nearly 39% of all national spending (PHP 211.11B across 2,295 contracts) sits inside the PHP 75M-100M bracket just below the PHP 100M threshold.",
+        aria_label="Interactive horizontal bar chart of contract cost distribution showing two peaks at 25M-50M and 75M-100M PHP",
+        height=max(240, 34 * len(cost_items) + 44),
+        option={
+            "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}},
+            "_barTooltipSuffix": True,
+            "_barTooltipMeta": cost_meta,
+            "grid": {"left": 96, "right": 64, "top": 24, "bottom": 28},
+            "xAxis": {"type": "value", "splitLine": {"lineStyle": {"color": "#F1F5F9"}}},
+            "yAxis": {"type": "category", "data": cost_labels, "axisLabel": {"fontSize": 11}},
+            "series": [
+                {
+                    "type": "bar",
+                    "barMaxWidth": 20,
+                    "data": [
+                        {
+                            "value": b["count"],
+                            "itemStyle": {
+                                "color": "#1B5E9E" if b["label"] in {"25M-50M", "75M-100M"} else "#64748B",
+                                "borderRadius": [0, 4, 4, 0],
+                            },
+                        }
+                        for b in cost_items
+                    ],
+                    "label": {"show": True, "position": "right", "fontSize": 11, "color": "#14171A"},
+                }
+            ],
+        },
     )
 
-    max_bv_cnt = max((item["count"] for item in ch3_bv["buckets"]), default=1)
-    bv_bars = []
-    for b_idx, bv_bucket in enumerate(ch3_bv["buckets"]):
-        bv_bw = max(6, int((bv_bucket["count"] / max_bv_cnt) * 300))
-        bv_by = 14 + b_idx * 30
-        if bv_bucket["label"].startswith("Over ABC"):
-            b_fill = "#991B1B"
-        elif bv_bucket["label"].startswith("-0.5%"):
-            b_fill = "#1B5E9E"
-        else:
-            b_fill = "#0F766E"
-        bv_bars.append(
-            f'<text x="0" y="{bv_by + 14}" font-size="11.5" font-weight="600" fill="#14171A" font-family="system-ui, sans-serif">{html.escape(bv_bucket["label"])}</text>'
-            f'<rect x="172" y="{bv_by}" width="{bv_bw}" height="19" rx="3" fill="{b_fill}" opacity="0.9"/>'
-            f'<text x="{180 + bv_bw}" y="{bv_by + 14}" font-size="11.5" fill="#14171A" font-family="ui-monospace, monospace">{bv_bucket["count"]:,} ({bv_bucket["pct"]:.1f}%) | PHP {bv_bucket["spend_php_b"]:.2f}B</text>'
-        )
-
-    bv_svg = mo.Html(
-        f"""
-    <div style="background:#FFFFFF;border:1px solid #E4E2DC;border-radius:8px;padding:18px 20px;margin:10px 0;">
-      <div style="font-weight:700;font-size:14px;color:#14171A;margin-bottom:4px;">
-        Chapter 3b chart: 62.7% of contracts land within -0.5% to 0% of the legal ABC ceiling
-      </div>
-      <div style="font-size:12px;color:#4F565E;margin-bottom:10px;">
-        Red bars isolate all {ch3_bv['over_abc_total_count']} strict over-ABC contracts ({ch3_bv['over_abc_rounding_only_count']} near-zero centavo overages + 145 up to +1% + 116 strictly above +1%).
-      </div>
-      <svg viewBox="0 0 720 {20 + len(ch3_bv['buckets']) * 30}" width="100%" role="img" aria-label="Horizontal bar chart of budget variance relative to legal ABC ceiling">
-        {''.join(bv_bars)}
-      </svg>
-    </div>
-    """
+    bv_items = list(reversed(ch3_bv["buckets"]))
+    bv_labels = [b["label"] for b in bv_items]
+    bv_meta = {
+        b["label"]: f"{b['count']:,} contracts ({b['pct']:.1f}%) | Spend: PHP {b['spend_php_b']:.2f}B"
+        for b in bv_items
+    }
+    bv_chart = render_echarts_card(
+        chart_id="ch3b-abc-variance",
+        title="Chapter 3b chart: 62.7% of contracts land within -0.5% to 0% of the legal ABC ceiling",
+        subtitle=f"Red bars isolate all {ch3_bv['over_abc_total_count']} strict over-ABC contracts ({ch3_bv['over_abc_rounding_only_count']} near-zero centavo overages + 145 up to +1% + 116 strictly above +1%).",
+        aria_label="Interactive horizontal bar chart of budget variance relative to legal ABC ceiling",
+        height=max(240, 34 * len(bv_items) + 44),
+        option={
+            "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}},
+            "_barTooltipSuffix": True,
+            "_barTooltipMeta": bv_meta,
+            "grid": {"left": 168, "right": 64, "top": 24, "bottom": 28},
+            "xAxis": {"type": "value", "splitLine": {"lineStyle": {"color": "#F1F5F9"}}},
+            "yAxis": {"type": "category", "data": bv_labels, "axisLabel": {"fontSize": 11}},
+            "series": [
+                {
+                    "type": "bar",
+                    "barMaxWidth": 20,
+                    "data": [
+                        {
+                            "value": b["count"],
+                            "itemStyle": {
+                                "color": (
+                                    "#991B1B"
+                                    if b["label"].startswith("Over ABC")
+                                    else ("#1B5E9E" if b["label"].startswith("-0.5%") else "#0F766E")
+                                ),
+                                "borderRadius": [0, 4, 4, 0],
+                            },
+                        }
+                        for b in bv_items
+                    ],
+                    "label": {"show": True, "position": "right", "fontSize": 11, "color": "#14171A"},
+                }
+            ],
+        },
     )
 
     ch3_md = mo.md(
@@ -677,46 +855,58 @@ def _(eda, html, mo):
         kind="warn",
     )
 
-    mo.vstack([ch3_md, cost_svg, bv_svg, ch3_limit])
+    mo.vstack([ch3_md, cost_chart, bv_chart, ch3_limit])
     return
 
 
 @app.cell(hide_code=True)
-def _(eda, html, mo):
+def _(eda, mo, render_echarts_card):
     ch4_sv = eda["schedule_variance"]
-    max_sv_cnt = max((item["count"] for item in ch4_sv["buckets"]), default=1)
-    sv_bars = []
-    for s_idx, sv_bucket in enumerate(ch4_sv["buckets"]):
-        sw = max(4, int((sv_bucket["count"] / max_sv_cnt) * 320))
-        sy = 14 + s_idx * 29
-        if sv_bucket["label"].startswith("Late (> 180"):
-            s_fill = "#991B1B"
-        elif sv_bucket["label"].startswith("Late"):
-            s_fill = "#D97706"
-        elif sv_bucket["label"].startswith("Early"):
-            s_fill = "#0F766E"
-        else:
-            s_fill = "#64748B"
-        sv_bars.append(
-            f'<text x="0" y="{sy + 14}" font-size="11.5" font-weight="600" fill="#14171A" font-family="system-ui, sans-serif">{html.escape(sv_bucket["label"])}</text>'
-            f'<rect x="148" y="{sy}" width="{sw}" height="18" rx="3" fill="{s_fill}" opacity="0.9"/>'
-            f'<text x="{156 + sw}" y="{sy + 14}" font-size="11.5" fill="#14171A" font-family="ui-monospace, monospace">{sv_bucket["count"]:,} ({sv_bucket["pct"]:.1f}%) | PHP {sv_bucket["spend_php_b"]:.2f}B</text>'
-        )
-
-    sv_svg = mo.Html(
-        f"""
-    <div style="background:#FFFFFF;border:1px solid #E4E2DC;border-radius:8px;padding:18px 20px;margin:10px 0;">
-      <div style="font-weight:700;font-size:14px;color:#14171A;margin-bottom:4px;">
-        Chapter 4 chart: 55.7% of dated contracts finished late, including 291 delayed over 6 months
-      </div>
-      <div style="font-size:12px;color:#4F565E;margin-bottom:10px;">
-        Median schedule variance is +{ch4_sv['median_days']:.0f} day (late), while the mean reads {ch4_sv['mean_days']:.1f} days (early) because 2,531 contracts finished more than 30 days ahead of schedule.
-      </div>
-      <svg viewBox="0 0 720 {20 + len(ch4_sv['buckets']) * 29}" width="100%" role="img" aria-label="Horizontal bar chart of schedule variance buckets across 9,855 contracts">
-        {''.join(sv_bars)}
-      </svg>
-    </div>
-    """
+    sv_items = list(reversed(ch4_sv["buckets"]))
+    sv_labels = [b["label"] for b in sv_items]
+    sv_meta = {
+        b["label"]: f"{b['count']:,} contracts ({b['pct']:.1f}%) | Spend: PHP {b['spend_php_b']:.2f}B"
+        for b in sv_items
+    }
+    sv_chart = render_echarts_card(
+        chart_id="ch4-schedule-variance",
+        title="Chapter 4 chart: 55.7% of dated contracts finished late, including 291 delayed over 6 months",
+        subtitle=f"Median schedule variance is +{ch4_sv['median_days']:.0f} day (late), while the mean reads {ch4_sv['mean_days']:.1f} days (early) because 2,531 contracts finished more than 30 days ahead of schedule.",
+        aria_label="Interactive horizontal bar chart of schedule variance buckets across 9,855 contracts",
+        height=max(240, 34 * len(sv_items) + 44),
+        option={
+            "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}},
+            "_barTooltipSuffix": True,
+            "_barTooltipMeta": sv_meta,
+            "grid": {"left": 152, "right": 64, "top": 24, "bottom": 28},
+            "xAxis": {"type": "value", "splitLine": {"lineStyle": {"color": "#F1F5F9"}}},
+            "yAxis": {"type": "category", "data": sv_labels, "axisLabel": {"fontSize": 11}},
+            "series": [
+                {
+                    "type": "bar",
+                    "barMaxWidth": 20,
+                    "data": [
+                        {
+                            "value": b["count"],
+                            "itemStyle": {
+                                "color": (
+                                    "#991B1B"
+                                    if b["label"].startswith("Late (> 180")
+                                    else (
+                                        "#D97706"
+                                        if b["label"].startswith("Late")
+                                        else ("#0F766E" if b["label"].startswith("Early") else "#64748B")
+                                    )
+                                ),
+                                "borderRadius": [0, 4, 4, 0],
+                            },
+                        }
+                        for b in sv_items
+                    ],
+                    "label": {"show": True, "position": "right", "fontSize": 11, "color": "#14171A"},
+                }
+            ],
+        },
     )
 
     delayed_tbl = [
@@ -753,7 +943,7 @@ def _(eda, html, mo):
     mo.vstack(
         [
             ch4_md,
-            sv_svg,
+            sv_chart,
             mo.md("**Five longest recorded schedule delays:**"),
             mo.ui.table(delayed_tbl, selection=None),
             ch4_limit,
@@ -774,71 +964,103 @@ def _(mo, regional_rows):
 
 
 @app.cell(hide_code=True)
-def _(eda, html, mo, region_picker, regional_rows, top_contracts_by_region):
+def _(eda, mo, region_picker, regional_rows, render_echarts_card, top_contracts_by_region):
     top10_reg = regional_rows[:10]
-    max_reg_b = top10_reg[0][2] if top10_reg else 1.0
-    reg_bars = []
-    for reg_idx, (reg_name, proj_cnt, cost_b, share_pct, _psgc_cnt) in enumerate(top10_reg):
-        reg_bar_w = int((cost_b / max_reg_b) * 340)
-        reg_y = 14 + reg_idx * 28
-        color = "#1B5E9E" if reg_name == region_picker.value else "#0F766E"
-        reg_bars.append(
-            f'<text x="0" y="{reg_y + 13}" font-size="11.5" font-weight="600" fill="#14171A" font-family="system-ui, sans-serif">{html.escape(reg_name)}</text>'
-            f'<rect x="110" y="{reg_y}" width="{reg_bar_w}" height="17" rx="3" fill="{color}" opacity="0.9"/>'
-            f'<text x="{118 + reg_bar_w}" y="{reg_y + 13}" font-size="11" fill="#14171A" font-family="ui-monospace, monospace">PHP {cost_b:.2f}B ({share_pct:.1f}% | {proj_cnt:,})</text>'
-        )
-
-    regional_svg = mo.Html(
-        f"""
-    <div style="background:#FFFFFF;border:1px solid #E4E2DC;border-radius:8px;padding:18px 20px;margin:10px 0;">
-      <div style="font-weight:700;font-size:14px;color:#14171A;margin-bottom:4px;">
-        Chapter 5a chart: Region III (Central Luzon) leads national spend at PHP {top10_reg[0][2]:.2f}B ({top10_reg[0][3]:.1f}%)
-      </div>
-      <div style="font-size:12px;color:#4F565E;margin-bottom:10px;">
-        Selected region ({html.escape(region_picker.value)}) appears in blue. Top 3 regions (Region III, NCR, Region V) account for 36.6% of all flood-control funds.
-      </div>
-      <svg viewBox="0 0 720 {20 + len(top10_reg) * 28}" width="100%" role="img" aria-label="Horizontal bar chart of top 10 Philippine regions by flood-control contract spend">
-        {''.join(reg_bars)}
-      </svg>
-    </div>
-    """
+    reg_items = list(reversed(top10_reg))
+    reg_labels = [r[0] for r in reg_items]
+    reg_meta = {
+        r[0]: f"Spend: PHP {r[2]:.2f}B ({r[3]:.1f}% of national) | Contracts: {r[1]:,}"
+        for r in reg_items
+    }
+    regional_chart = render_echarts_card(
+        chart_id="ch5a-regional-spend",
+        title=f"Chapter 5a chart: Region III (Central Luzon) leads national spend at PHP {top10_reg[0][2]:.2f}B ({top10_reg[0][3]:.1f}%)",
+        subtitle=f"Selected region ({region_picker.value}) appears in blue. Top 3 regions (Region III, NCR, Region V) account for 36.6% of all flood-control funds.",
+        aria_label="Interactive horizontal bar chart of top 10 Philippine regions by flood-control contract spend",
+        height=max(280, 30 * len(reg_items) + 44),
+        option={
+            "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}},
+            "_barTooltipSuffix": True,
+            "_barTooltipMeta": reg_meta,
+            "grid": {"left": 116, "right": 64, "top": 24, "bottom": 28},
+            "xAxis": {"type": "value", "name": "PHP B", "splitLine": {"lineStyle": {"color": "#F1F5F9"}}},
+            "yAxis": {"type": "category", "data": reg_labels, "axisLabel": {"fontSize": 11}},
+            "series": [
+                {
+                    "type": "bar",
+                    "barMaxWidth": 18,
+                    "data": [
+                        {
+                            "value": r[2],
+                            "itemStyle": {
+                                "color": "#1B5E9E" if r[0] == region_picker.value else "#0F766E",
+                                "borderRadius": [0, 4, 4, 0],
+                            },
+                        }
+                        for r in reg_items
+                    ],
+                    "label": {"show": True, "position": "right", "formatter": "PHP {c}B", "fontSize": 11, "color": "#14171A"},
+                }
+            ],
+        },
     )
 
     local_rows = eda["local_hhi_top_provinces"][:10]
-    max_hhi = 3400.0
-    x_1500 = 190 + (1500.0 / max_hhi) * 330
-    x_2500 = 190 + (2500.0 / max_hhi) * 330
-    hhi_bars = []
-    for h_idx, h_row in enumerate(local_rows):
-        hw = max(6, int((h_row["local_hhi"] / max_hhi) * 330))
-        hy = 24 + h_idx * 28
-        h_fill = "#991B1B" if h_row["local_hhi"] >= 2500 else "#D97706"
-        h_label = f"{h_row['province']} ({h_row['region_key']})"
-        hhi_bars.append(
-            f'<text x="0" y="{hy + 13}" font-size="11" font-weight="600" fill="#14171A" font-family="system-ui, sans-serif">{html.escape(h_label[:26])}</text>'
-            f'<rect x="190" y="{hy}" width="{hw}" height="17" rx="3" fill="{h_fill}" opacity="0.88"/>'
-            f'<text x="{198 + hw}" y="{hy + 13}" font-size="11" fill="#14171A" font-family="ui-monospace, monospace">{h_row["local_hhi"]:,.1f} (top1 {h_row["top_contractor_share_pct"]:.1f}% | {h_row["project_count"]})</text>'
+    hhi_items = list(reversed(local_rows))
+    hhi_labels = [f"{h['province']} ({h['region_key']})" for h in hhi_items]
+    hhi_meta = {
+        f"{h['province']} ({h['region_key']})": (
+            f"Local HHI: {h['local_hhi']:,.1f} | Top contractor share: {h['top_contractor_share_pct']:.1f}% | Projects: {h['project_count']:,}"
         )
-
-    hhi_svg_h = 34 + len(local_rows) * 28
-    hhi_svg = mo.Html(
-        f"""
-    <div style="background:#FFFFFF;border:1px solid #E4E2DC;border-radius:8px;padding:18px 20px;margin:10px 0;">
-      <div style="font-weight:700;font-size:14px;color:#14171A;margin-bottom:4px;">
-        Chapter 5b chart: National HHI ({eda['national_hhi']:.2f}) hides 4 highly concentrated local markets (&gt;= 2,500)
-      </div>
-      <div style="font-size:12px;color:#4F565E;margin-bottom:10px;">
-        Top 10 provinces/cities with at least {eda['local_hhi_min_projects']} contracts. Dashed lines mark DOJ/FTC moderate (1,500) and high (2,500) concentration thresholds.
-      </div>
-      <svg viewBox="0 0 740 {hhi_svg_h}" width="100%" role="img" aria-label="Horizontal bar chart comparing local provincial contractor HHI scores against 1500 and 2500 thresholds">
-        <line x1="{x_1500:.1f}" y1="14" x2="{x_1500:.1f}" y2="{hhi_svg_h - 6}" stroke="#92400E" stroke-dasharray="4 3" stroke-width="1"/>
-        <line x1="{x_2500:.1f}" y1="14" x2="{x_2500:.1f}" y2="{hhi_svg_h - 6}" stroke="#991B1B" stroke-dasharray="4 3" stroke-width="1"/>
-        <text x="{x_1500:.1f}" y="11" text-anchor="middle" font-size="9.5" fill="#92400E" font-family="ui-monospace, monospace">1,500</text>
-        <text x="{x_2500:.1f}" y="11" text-anchor="middle" font-size="9.5" fill="#991B1B" font-family="ui-monospace, monospace">2,500</text>
-        {''.join(hhi_bars)}
-      </svg>
-    </div>
-    """
+        for h in hhi_items
+    }
+    hhi_chart = render_echarts_card(
+        chart_id="ch5b-local-hhi",
+        title=f"Chapter 5b chart: National HHI ({eda['national_hhi']:.2f}) hides 4 highly concentrated local markets (>= 2,500)",
+        subtitle=f"Top 10 provinces/cities with at least {eda['local_hhi_min_projects']} contracts. Vertical dashed lines mark DOJ/FTC moderate (1,500) and high (2,500) concentration thresholds.",
+        aria_label="Interactive horizontal bar chart comparing local provincial contractor HHI scores against 1500 and 2500 thresholds",
+        height=max(290, 30 * len(hhi_items) + 48),
+        option={
+            "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}},
+            "_barTooltipSuffix": True,
+            "_barTooltipMeta": hhi_meta,
+            "grid": {"left": 188, "right": 56, "top": 32, "bottom": 28},
+            "xAxis": {"type": "value", "max": 3400, "splitLine": {"lineStyle": {"color": "#F1F5F9"}}},
+            "yAxis": {"type": "category", "data": hhi_labels, "axisLabel": {"fontSize": 11}},
+            "series": [
+                {
+                    "type": "bar",
+                    "barMaxWidth": 18,
+                    "data": [
+                        {
+                            "value": round(h["local_hhi"], 1),
+                            "itemStyle": {
+                                "color": "#991B1B" if h["local_hhi"] >= 2500 else "#D97706",
+                                "borderRadius": [0, 4, 4, 0],
+                            },
+                        }
+                        for h in hhi_items
+                    ],
+                    "label": {"show": True, "position": "right", "fontSize": 11, "color": "#14171A"},
+                    "markLine": {
+                        "silent": True,
+                        "symbol": "none",
+                        "data": [
+                            {
+                                "xAxis": 1500,
+                                "lineStyle": {"color": "#92400E", "type": "dashed"},
+                                "label": {"formatter": "1,500", "color": "#92400E", "fontSize": 10},
+                            },
+                            {
+                                "xAxis": 2500,
+                                "lineStyle": {"color": "#991B1B", "type": "dashed"},
+                                "label": {"formatter": "2,500", "color": "#991B1B", "fontSize": 10},
+                            },
+                        ],
+                    },
+                }
+            ],
+        },
     )
 
     reg_sample_dicts = [
@@ -898,9 +1120,9 @@ def _(eda, html, mo, region_picker, regional_rows, top_contracts_by_region):
     mo.vstack(
         [
             ch5_md,
-            hhi_svg,
+            hhi_chart,
             mo.ui.table(jv_table, selection=None),
-            regional_svg,
+            regional_chart,
             region_picker,
             mo.md(f"**Top 5 largest contracts in {region_picker.value}:**"),
             mo.ui.table(reg_sample_dicts, selection=None),
@@ -939,82 +1161,112 @@ def _(mo):
 def _(
     eda,
     eval_baseline,
-    html,
     mo,
     rainfall_rows,
+    render_echarts_card,
     sim_abc,
     sim_cost,
     sim_desc,
     sim_psgc,
     triage_offline_local,
 ):
-    min_rain, max_rain = 2000.0, 3900.0
-    max_spend = 105.0
-    scatter_dots = []
-    for reg_key, _yrs, avg_mm, avg_heavy, spend_b in rainfall_rows:
-        dot_cx = 75 + ((avg_mm - min_rain) / (max_rain - min_rain)) * 560
-        dot_cy = 245 - (spend_b / max_spend) * 200
-        radius = max(7, min(18, avg_heavy * 2.2))
-        dot_color = "#991B1B" if reg_key in {"Region XI", "Region III"} else "#0F766E"
-        label_dy = -radius - 6 if reg_key != "Region IV-A" else radius + 13
-        scatter_dots.append(
-            f'<circle cx="{dot_cx:.1f}" cy="{dot_cy:.1f}" r="{radius:.1f}" fill="{dot_color}" opacity="0.82" stroke="#FFFFFF" stroke-width="1.5"/>'
-            f'<text x="{dot_cx:.1f}" y="{dot_cy + label_dy:.1f}" text-anchor="middle" font-size="11" font-weight="600" fill="#14171A" font-family="system-ui, sans-serif">{html.escape(reg_key)} (PHP {spend_b:.1f}B)</text>'
-        )
-
-    rainfall_svg = mo.Html(
-        f"""
-    <div style="background:#FFFFFF;border:1px solid #E4E2DC;border-radius:8px;padding:18px 20px;margin:10px 0;">
-      <div style="font-weight:700;font-size:14px;color:#14171A;margin-bottom:4px;">
-        Chapter 6a chart: Wettest weather hub (Region XI, 3,666 mm/yr) received ~5x less funding than Region III
-      </div>
-      <div style="font-size:12px;color:#4F565E;margin-bottom:10px;">
-        2021-2024 average annual rainfall (x-axis) vs total flood-control spend (y-axis) across 8 Open-Meteo hubs. Bubble size encodes PAGASA heavy-rain days (&gt;= 50 mm).
-      </div>
-      <svg viewBox="0 0 700 290" width="100%" role="img" aria-label="Scatter plot comparing annual regional rainfall against flood-control spending across 8 Philippine weather hubs">
-        <line x1="75" y1="245" x2="645" y2="245" stroke="#94A3B8" stroke-width="1"/>
-        <line x1="75" y1="35" x2="75" y2="245" stroke="#94A3B8" stroke-width="1"/>
-        <text x="360" y="279" text-anchor="middle" font-size="11.5" fill="#4F565E" font-family="system-ui, sans-serif">Average Annual Rainfall (mm, 2021-2024)</text>
-        <text x="22" y="140" text-anchor="middle" font-size="11.5" fill="#4F565E" font-family="system-ui, sans-serif" transform="rotate(-90 22 140)">Spend (PHP B)</text>
-        <text x="75" y="261" font-size="10.5" fill="#4F565E" font-family="ui-monospace, monospace">2,000 mm</text>
-        <text x="355" y="261" text-anchor="middle" font-size="10.5" fill="#4F565E" font-family="ui-monospace, monospace">2,950 mm</text>
-        <text x="635" y="261" text-anchor="end" font-size="10.5" fill="#4F565E" font-family="ui-monospace, monospace">3,900 mm</text>
-        <text x="68" y="248" text-anchor="end" font-size="10.5" fill="#4F565E" font-family="ui-monospace, monospace">0B</text>
-        <text x="68" y="148" text-anchor="end" font-size="10.5" fill="#4F565E" font-family="ui-monospace, monospace">50B</text>
-        <text x="68" y="52" text-anchor="end" font-size="10.5" fill="#4F565E" font-family="ui-monospace, monospace">100B</text>
-        {''.join(scatter_dots)}
-      </svg>
-    </div>
-    """
+    scatter_points = [
+        {
+            "name": reg_key,
+            "value": [avg_mm, spend_b, avg_heavy],
+            "symbolSize": max(14, min(36, round(avg_heavy * 4.2, 1))),
+            "itemStyle": {
+                "color": "#991B1B" if reg_key in {"Region XI", "Region III"} else "#0F766E",
+                "opacity": 0.85,
+                "borderColor": "#FFFFFF",
+                "borderWidth": 1.5,
+            },
+        }
+        for reg_key, _yrs, avg_mm, avg_heavy, spend_b in rainfall_rows
+    ]
+    rainfall_chart = render_echarts_card(
+        chart_id="ch6a-rainfall-vs-spend",
+        title="Chapter 6a chart: Wettest weather hub (Region XI, 3,666 mm/yr) received ~5x less funding than Region III",
+        subtitle="2021-2024 average annual rainfall (x-axis) vs total flood-control spend (y-axis) across 8 Open-Meteo hubs. Bubble size encodes PAGASA heavy-rain days (>= 50 mm).",
+        aria_label="Interactive scatter plot comparing annual regional rainfall against flood-control spending across 8 Philippine weather hubs",
+        height=310,
+        option={
+            "tooltip": {"trigger": "item"},
+            "_scatterTooltip": True,
+            "grid": {"left": 64, "right": 36, "top": 32, "bottom": 46},
+            "xAxis": {
+                "type": "value",
+                "name": "Avg Annual Rainfall (mm, 2021-2024)",
+                "nameLocation": "middle",
+                "nameGap": 28,
+                "min": 1900,
+                "max": 3950,
+                "splitLine": {"lineStyle": {"color": "#F1F5F9"}},
+            },
+            "yAxis": {
+                "type": "value",
+                "name": "Spend (PHP B)",
+                "nameLocation": "middle",
+                "nameGap": 44,
+                "min": 0,
+                "max": 110,
+                "splitLine": {"lineStyle": {"color": "#F1F5F9"}},
+            },
+            "series": [
+                {
+                    "type": "scatter",
+                    "data": scatter_points,
+                    "label": {
+                        "show": True,
+                        "position": "top",
+                        "formatter": "{b}",
+                        "fontSize": 11,
+                        "color": "#14171A",
+                    },
+                    "emphasis": {"scale": 1.15},
+                }
+            ],
+        },
     )
 
     flt = eda["full_ledger_triage"]
-    max_cls_cnt = max((c["project_count"] for c in flt["classes"]), default=1)
-    cls_bars = []
-    for t_idx, c_row in enumerate(flt["classes"]):
-        tw = max(6, int((c_row["project_count"] / max_cls_cnt) * 310))
-        ty = 14 + t_idx * 29
-        t_fill = "#D97706" if c_row["predicted_class"] == "multi_scope_unclear" else "#1B5E9E"
-        cls_bars.append(
-            f'<text x="0" y="{ty + 14}" font-size="11.5" font-weight="600" fill="#14171A" font-family="ui-monospace, monospace">{html.escape(c_row["predicted_class"])}</text>'
-            f'<rect x="172" y="{ty}" width="{tw}" height="18" rx="3" fill="{t_fill}" opacity="0.9"/>'
-            f'<text x="{180 + tw}" y="{ty + 14}" font-size="11.5" fill="#14171A" font-family="ui-monospace, monospace">{c_row["project_count"]:,} ({c_row["project_share_pct"]:.1f}%) | PHP {c_row["spend_php_b"]:.2f}B</text>'
-        )
-
-    triage_svg = mo.Html(
-        f"""
-    <div style="background:#FFFFFF;border:1px solid #E4E2DC;border-radius:8px;padding:18px 20px;margin:10px 0;">
-      <div style="font-weight:700;font-size:14px;color:#14171A;margin-bottom:4px;">
-        Chapter 6b chart: Full-ledger AI triage across all {flt['total_projects']:,} contracts ({flt['escalated_pct']:.1f}% escalate safely)
-      </div>
-      <div style="font-size:12px;color:#4F565E;margin-bottom:10px;">
-        Amber bar shows 5,781 contracts whose raw titles omit a concrete physical structure and route safely to human review instead of guessing.
-      </div>
-      <svg viewBox="0 0 720 {20 + len(flt['classes']) * 29}" width="100%" role="img" aria-label="Horizontal bar chart of full-ledger 6-class AI triage predictions across all 9,855 contracts">
-        {''.join(cls_bars)}
-      </svg>
-    </div>
-    """
+    cls_items = list(reversed(flt["classes"]))
+    cls_labels = [c["predicted_class"] for c in cls_items]
+    cls_meta = {
+        c["predicted_class"]: f"{c['project_count']:,} contracts ({c['project_share_pct']:.1f}%) | Spend: PHP {c['spend_php_b']:.2f}B"
+        for c in cls_items
+    }
+    triage_chart = render_echarts_card(
+        chart_id="ch6b-full-ledger-triage",
+        title=f"Chapter 6b chart: Full-ledger AI triage across all {flt['total_projects']:,} contracts ({flt['escalated_pct']:.1f}% escalate safely)",
+        subtitle="Amber bar shows 5,781 contracts whose raw titles omit a concrete physical structure and route safely to human review instead of guessing.",
+        aria_label="Interactive horizontal bar chart of full-ledger 6-class AI triage predictions across all 9,855 contracts",
+        height=max(240, 34 * len(cls_items) + 44),
+        option={
+            "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}},
+            "_barTooltipSuffix": True,
+            "_barTooltipMeta": cls_meta,
+            "grid": {"left": 168, "right": 64, "top": 24, "bottom": 28},
+            "xAxis": {"type": "value", "splitLine": {"lineStyle": {"color": "#F1F5F9"}}},
+            "yAxis": {"type": "category", "data": cls_labels, "axisLabel": {"fontSize": 11}},
+            "series": [
+                {
+                    "type": "bar",
+                    "barMaxWidth": 20,
+                    "data": [
+                        {
+                            "value": c["project_count"],
+                            "itemStyle": {
+                                "color": "#D97706" if c["predicted_class"] == "multi_scope_unclear" else "#1B5E9E",
+                                "borderRadius": [0, 4, 4, 0],
+                            },
+                        }
+                        for c in cls_items
+                    ],
+                    "label": {"show": True, "position": "right", "fontSize": 11, "color": "#14171A"},
+                }
+            ],
+        },
     )
 
     live_res = triage_offline_local(
@@ -1076,8 +1328,8 @@ def _(
     mo.vstack(
         [
             ch6_md,
-            rainfall_svg,
-            triage_svg,
+            rainfall_chart,
+            triage_chart,
             sim_desc,
             mo.hstack([sim_abc, sim_cost], widths="equal"),
             sim_psgc,
@@ -1087,6 +1339,18 @@ def _(
         ]
     )
     return
+
+
+@app.cell(hide_code=True)
+def _():
+    # Optional embedded JSON strings populated by `infrapulse export-notebook` for browser WASM builds.
+    # Placed at the bottom so `--mode run --show-code` opens directly on the story and charts.
+    # When running locally (`marimo run` or `marimo edit`), these stay None and the notebook reads
+    # the verified Gold JSON receipts from `data/exports/web/` (or `web/public/data/`).
+    embedded_eda_json: str | None = None
+    embedded_summary_json: str | None = None
+    embedded_eval_json: str | None = None
+    return embedded_eda_json, embedded_eval_json, embedded_summary_json
 
 
 if __name__ == "__main__":

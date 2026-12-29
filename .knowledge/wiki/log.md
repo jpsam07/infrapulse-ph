@@ -54,3 +54,10 @@
 - Updated: Civic-ledger web application
 - Updated: Accepted architecture decisions and layers
 - Updated: Flood-control EDA data story
+
+## [2026-12-29] ingest | Marimo WASM run --show-code mode and 9 interactive Apache ECharts visuals (v1.5.0)
+- Disposition: Update
+- Raw: raw/product/2026-12-29-marimo-run-show-code-and-interactive-charts.md
+- Updated: Civic-ledger web application
+- Updated: Accepted architecture decisions and layers
+- Updated: Flood-control EDA data story
