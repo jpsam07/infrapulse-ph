@@ -14,5 +14,14 @@ We will refactor `notebooks/01_flood_control_story.py` to run on pure Python std
 ## Consequences
 
 - `pyproject.toml` defines a dedicated `[dependency-groups].notebook` group containing `marimo>=0.13.0` (included by `dev`) so `.github/workflows/deploy-pages.yml` runs `uv sync --frozen --no-dev --group notebook` without pulling linters or test frameworks.
-- `.github/workflows/ci.yml` runs `uv run marimo check notebooks/01_flood_control_story.py` and offline WASM staging tests on every pull request; `.github/workflows/deploy-pages.yml` rebuilds `web/public/notebook/` before `npm run build` so `web/dist/notebook/` ships fresh on every deploy and weekly Monday refresh.
-- Tracked legacy `web/public/notebooks/flood-control-story.html` is removed, all in-app links point to `./notebook/`, and `web/e2e/app.spec.ts` verifies HTTP 200, zero 404 assets, zero page errors, and live Pyodide widget interaction on `/notebook/`.
+- `.github/workflows/ci.yml` runs `uv run marimo check notebooks/01_flood_control_story.py` and offline WASM staging tests on every pull request; `.github/workflows/deploy-pages.yml` rebuilds `web/public/notebook/` before `npm run build` and verifies both `web/dist/notebook/index.html` and `web/dist/notebooks/flood-control-story.html` exist before uploading the Pages artifact.
+- All four in-app notebook links (`StoryView.tsx`, `StartHereBanner.tsx`, `App.tsx`) read one shared `NOTEBOOK_URL` constant in `web/src/config/links.ts` (defaulting to `./notebook/`, overridable via `VITE_NOTEBOOK_URL`), `web/vite.config.ts` serves `web/public/notebook/index.html` during `npm run dev` instead of falling back to the React SPA, and `web/e2e/app.spec.ts` verifies HTTP 200, zero 404 assets, zero page errors, legacy redirect behavior, and live Pyodide widget interaction on `/notebook/`.
+
+## Amendment (2026-12-29, v1.4.1): Live edit mode with autorun, dev routing, and legacy redirect
+
+After releasing v1.4.0, two real-world gaps surfaced: (1) cached pre-v1.4.0 browser tabs still linked to `/notebooks/flood-control-story.html` and hit `404`, and (2) `--mode run --no-show-code` hid Marimo's cell editor and code controls, making the live WASM page look identical to a static HTML export. Meanwhile, `npm run dev` fell back to the React app `index.html` on `/notebook/`.
+
+We amended the export and web routing as follows:
+- `src/infrapulse/notebook_export.py` now defaults to `marimo export html-wasm --mode edit --no-sandbox` and runs `enable_wasm_edit_autorun()` on the generated `index.html` to flip Marimo's default `auto_instantiate: false` to `true`, so readers immediately see every rendered chapter, chart, and interactive widget alongside live editable Python cells.
+- `web/vite.config.ts` adds dev-server middleware redirecting `/notebook` to `/notebook/` and serving `web/public/notebook/index.html` directly during `npm run dev`.
+- `web/public/notebooks/flood-control-story.html` ships a compact 20-line HTML redirect stub pointing to `../notebook/` so cached tabs and old bookmarks forward cleanly without restoring the retired 252 KB static HTML dump.

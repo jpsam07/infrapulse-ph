@@ -2,7 +2,7 @@
 
 InfraPulse PH solves three concrete data-engineering and public-analytics problems across **9,855 real Philippine DPWH flood-control contracts** (**PHP 547.60 billion**, 2018 to 2025): broken raw spreadsheets, unmeasured climate-to-spend alignment, and a 64.5% generic work-type label wall.
 
-- **New to Philippine flood-control data or data engineering?** Read [docs/START-HERE.md](START-HERE.md) first, or walk through the interactive Marimo data story in [notebooks/01_flood_control_story.py](../notebooks/01_flood_control_story.py) (served live at `/notebook/`).
+- **New to Philippine flood-control data or data engineering?** Read [docs/START-HERE.md](START-HERE.md) first, or open the [live Marimo WASM notebook](https://jpsam07.github.io/infrapulse-ph/notebook/) (source in [notebooks/01_flood_control_story.py](../notebooks/01_flood_control_story.py)).
 - **Preparing for a live interview?** Use the spoken scripts, recruiter-vs-staff translation cards, and 16 tough follow-up drills in [docs/INTERVIEW-PLAYBOOK.md](INTERVIEW-PLAYBOOK.md).
 - **Need a one-sentence term definition?** Check [GLOSSARY.md](../GLOSSARY.md).
 
@@ -28,7 +28,7 @@ Public infrastructure portals publish raw spreadsheets that silently distort ana
 |---|---|---|
 | **Beginners and civic readers** | Understanding what the data means without needing SQL or engineering jargon | Plain-English onboarding ([docs/START-HERE.md](START-HERE.md)), interactive Marimo EDA story (`notebooks/01_flood_control_story.py`), and instant browser filtering over `9,855` contracts |
 | **Developers** | Clean module boundaries, one-command setup, strict typing, offline tests | `uv` lockfile, `ruff` + `mypy` + `pytest` offline suite, `dbt-duckdb` tests, Docker Compose, clear module DAG in [CAPABILITY-MAP.md](../CAPABILITY-MAP.md) |
-| **Tech leads and staff engineers** | Failure handling, explicit tradeoffs, honest scale limits, governance | Pre-Bronze schema-drift gate (`SchemaDriftError`), transactional idempotent upserts, quarantine vs. hygiene split, 6 ADRs (`0001` to `0006`), Cloud-to-OSS matrix, and the production scorecard below |
+| **Tech leads and staff engineers** | Failure handling, explicit tradeoffs, honest scale limits, governance | Pre-Bronze schema-drift gate (`SchemaDriftError`), transactional idempotent upserts, quarantine vs. hygiene split, 7 ADRs (`0001` to `0007`), Cloud-to-OSS matrix, and the production scorecard below |
 | **Hiring managers and recruiters** | End-to-end ownership, business problem framing, verifiable receipts | Real `PHP 547.60B` dataset (zero synthetic rows), `0.9802` macro F1 offline eval, WCAG 2.2 AA Light/Dark web app with Playwright E2E, and automated CI/CD |
 
 ## 3. Architectural decisions (4-rung comprehension ladder)

@@ -29,7 +29,7 @@ I engineered the solution in five stages on a 100% free open-source stack:
 2. **Minute 2 to 4 (Executive Overview & Local HHI):** Switch to `Overview` for `PHP 547.60B` total spend, Region III leading (`17.9%`), national HHI (`28.99`) contrasted with Chapter 5's `4` locally concentrated provinces (`>= 2,500`), and the honest Region XI vs. Region III rainfall scatter plot.
 3. **Minute 4 to 6 (Projects & Data Quality):** Filter `Projects` with the deterministic faceted comboboxes (showing zero dead-end searches and inspecting `23FA0034` or `18EB0118`), then switch to `Data Quality` to show SLA thresholds, SHA-256 manifests, and column-level lineage.
 4. **Minute 6 to 8 (AI Triage Lab):** Show the 6x6 confusion matrix (`0.9802` macro F1, all 3 eval mistakes safely routed to review; `63.57%` full-ledger escalation across 9,855 contracts) and run a live simulation with a `PHP 102M` over-ABC contract so two human-review triggers fire immediately.
-5. **Minute 8 to 10 (Code, Notebook, & Tradeoffs):** Mention the synchronized browser-executed 6-chapter Marimo WASM notebook (`/notebook/`, built from `notebooks/01_flood_control_story.py`), open `docs/ARCHITECTURE.md` (Cloud-to-OSS matrix), and run `uv run pytest -v` locally to verify offline reproducibility with zero API keys.
+5. **Minute 8 to 10 (Code, Notebook, & Tradeoffs):** Open the synchronized browser-executed 6-chapter Marimo WASM notebook ([https://jpsam07.github.io/infrapulse-ph/notebook/](https://jpsam07.github.io/infrapulse-ph/notebook/), built in edit mode from `notebooks/01_flood_control_story.py`), open `docs/ARCHITECTURE.md` (Cloud-to-OSS matrix), and run `uv run pytest -v` locally to verify offline reproducibility with zero API keys.
 
 ### 45-minute system-design whiteboard blueprint
 
@@ -103,5 +103,5 @@ I engineered the solution in five stages on a 100% free open-source stack:
 ## 4. Fifteen-minute pre-interview refresh checklist
 
 1. Skim the 2-minute summary and the 10-row Recruiter-vs-Staff table above (5 minutes).
-2. Open the **Story** tab (or the interactive Marimo WASM notebook at `/notebook/` from [notebooks/01_flood_control_story.py](../notebooks/01_flood_control_story.py)) and recall five real contract IDs (`24EE0036` Roxas Palawan vs. Isabela + 3 date formats, `23I00087` PHP 110.97M + `+3.26%` over ABC, `22JA0038` `+7.72%` max over-ABC, `23FA0034` 3-row multi-component package, `18EB0118` `+1,628` days late) plus the `366x` Region III fan-out proof (`PHP 35.25B` -> `PHP 12.90T`) (5 minutes).
+2. Open the **Story** tab (or the [live Marimo WASM notebook](https://jpsam07.github.io/infrapulse-ph/notebook/) from [notebooks/01_flood_control_story.py](../notebooks/01_flood_control_story.py)) and recall five real contract IDs (`24EE0036` Roxas Palawan vs. Isabela + 3 date formats, `23I00087` PHP 110.97M + `+3.26%` over ABC, `22JA0038` `+7.72%` max over-ABC, `23FA0034` 3-row multi-component package, `18EB0118` `+1,628` days late) plus the `366x` Region III fan-out proof (`PHP 35.25B` -> `PHP 12.90T`) (5 minutes).
 3. Run `uv run pytest -v && bash tool/check_docs.sh` locally so you know the repo is green if asked to share your terminal (5 minutes).
