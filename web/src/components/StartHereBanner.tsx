@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { NOTEBOOK_URL } from '../config/links';
 
 export function StartHereBanner() {
   const [expanded, setExpanded] = useState(false);
@@ -31,7 +32,7 @@ export function StartHereBanner() {
           </button>
 
           <a
-            href="./notebook/"
+            href={NOTEBOOK_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="min-h-[44px] px-3.5 inline-flex items-center rounded bg-active text-on-active text-xs font-semibold hover:opacity-90 transition-opacity"
