@@ -28,6 +28,7 @@ from infrapulse.notebook_export import (
     DEFAULT_WASM_OUTPUT_DIR,
     export_wasm_notebook,
 )
+from infrapulse.templates import run_medallion_template
 from infrapulse.triage import TriageInput, triage_project
 from infrapulse.warehouse import build_warehouse
 
@@ -87,6 +88,27 @@ def main() -> None:
     p_build.add_argument("--db-path", type=Path, default=DEFAULT_DB_PATH)
     p_build.add_argument("--batch-id", default=None)
     p_build.add_argument("--enforce-sla", action="store_true", help="Fail build on blocking DQ SLA violations")
+    p_build.add_argument(
+        "--openlineage-path",
+        type=Path,
+        default=None,
+        help="Optional JSONL path for runtime OpenLineage v2 events",
+    )
+
+    p_tpl = sub.add_parser(
+        "run-template",
+        help="Execute a config-driven reusable medallion ETL template YAML specification",
+    )
+    p_tpl.add_argument(
+        "--spec",
+        type=Path,
+        default=Path("contracts/pipelines/flood_control_medallion.yaml"),
+    )
+    p_tpl.add_argument("--raw-dir", type=Path, default=DEFAULT_RAW_DIR)
+    p_tpl.add_argument("--db-path", type=Path, default=DEFAULT_DB_PATH)
+    p_tpl.add_argument("--lakehouse-dir", type=Path, default=None)
+    p_tpl.add_argument("--openlineage-path", type=Path, default=None)
+    p_tpl.add_argument("--batch-id", default=None)
 
     p_rep = sub.add_parser("report", help="Print Data Quality and Regional KPI summary")
     p_rep.add_argument("--db-path", type=Path, default=DEFAULT_DB_PATH)
@@ -143,8 +165,19 @@ def main() -> None:
             args.db_path,
             batch_id=args.batch_id,
             enforce_sla=args.enforce_sla,
+            openlineage_path=args.openlineage_path,
         )
         print(json.dumps(summary, indent=2))
+    elif args.cmd == "run-template":
+        result = run_medallion_template(
+            args.spec,
+            args.raw_dir,
+            args.db_path,
+            lakehouse_dir=args.lakehouse_dir,
+            batch_id=args.batch_id,
+            openlineage_path=args.openlineage_path,
+        )
+        print(json.dumps(result, indent=2))
     elif args.cmd == "report":
         cmd_report(args.db_path)
     elif args.cmd == "export-bi":

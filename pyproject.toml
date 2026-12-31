@@ -11,6 +11,9 @@ dependencies = [
     "duckdb>=1.1.0",
     "fastapi>=0.169.1",
     "httpx>=0.27.0",
+    "opentelemetry-api>=1.46.2",
+    "opentelemetry-sdk>=1.46.2",
+    "prometheus-client>=0.27.0",
     "pydantic>=2.14.4",
     "pyyaml>=6.0.5",
     "uvicorn>=0.58.0",
@@ -23,11 +26,24 @@ infrapulse = "infrapulse.cli:main"
 notebook = [
     "marimo>=0.13.0",
 ]
+spark = [
+    "pyspark>=3.5.0",
+]
+orchestration = [
+    "dagster>=1.9.0",
+    "dagster-webserver>=1.9.0",
+]
 dev = [
     { include-group = "notebook" },
     "mypy>=2.5.0",
     "pytest>=8.3.0",
     "ruff>=0.8.0",
+]
+
+[tool.pytest.ini_options]
+addopts = "-m 'not spark'"
+markers = [
+    "spark: bounded local PySpark batch MERGE INTO and Structured Streaming parity tests (Tier 2 / opt-in CI)",
 ]
 
 [build-system]
