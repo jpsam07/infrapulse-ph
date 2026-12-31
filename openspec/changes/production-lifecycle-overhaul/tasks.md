@@ -22,9 +22,9 @@
 
 ## Phase D: Storytelling, geospatial mapping, and interactive UI/notebook (`feat/storytelling-geospatial-ui`)
 
-- [ ] D.1 Apply conclusion-first "Tell, show, why" titles, direct outlier labels, zero baselines, freshness timestamps, and correlation-vs-causation badges across `web/src/views/*`.
-- [ ] D.2 Add normalized Philippine regional map using `Leaflet` (`BSD-2-Clause`) + `web/public/data/ph_regions.geojson`, interval classification toggle, and paired sorted horizontal bar chart for map-area-bias control.
-- [ ] D.3 Upgrade `AiTriageView.tsx` into `ML & AI Lab` (Classical Tabular ML, 3-Tier Work-Type Classification, Full-Corpus Hybrid Search), synchronize `notebooks/01_flood_control_story.py`, rebuild `/notebook/` via `uv run infrapulse export-notebook`, and verify `cd web && npm run build && npx playwright test` (desktop/mobile + `@axe-core/playwright` WCAG 2.2 AA).
+- [x] D.1 Apply conclusion-first "Tell, show, why" titles, direct outlier labels, zero baselines, freshness timestamps, and correlation-vs-causation badges across `web/src/views/*`.
+- [x] D.2 Add normalized Philippine regional map using `Leaflet` (`BSD-2-Clause`) + `web/public/data/ph_regions.geojson`, interval classification toggle, and paired sorted horizontal bar chart for map-area-bias control.
+- [x] D.3 Upgrade `AiTriageView.tsx` into `ML & AI Lab` (Classical Tabular ML, 3-Tier Work-Type Classification, Full-Corpus Hybrid Search), synchronize `notebooks/01_flood_control_story.py`, rebuild `/notebook/` via `uv run infrapulse export-notebook`, and verify `cd web && npm run build && npx playwright test` (desktop/mobile + `@axe-core/playwright` WCAG 2.2 AA).
 
 ## Phase E: Public documentation overhaul, diagrams, and fresh screenshots (`docs/public-repo-overhaul`)
 
