@@ -50,5 +50,16 @@ function serveMarimoNotebookDev(): Plugin {
 
 export default defineConfig({
   base: './',
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: (id) => {
+          if (/\/node_modules\/(zrender|tslib)\//.test(id)) return 'zrender'
+          if (id.includes('/node_modules/echarts/')) return 'echarts'
+          if (/\/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react'
+        },
+      },
+    },
+  },
   plugins: [react(), tailwindcss(), serveMarimoNotebookDev()],
 })

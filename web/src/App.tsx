@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { ARCHITECTURE_DIAGRAM_URL, NOTEBOOK_URL } from './config/links';
 import { useTheme } from './hooks/useTheme';
 import type {
   ActiveTab,
+  BlindEvalReport,
   DqData,
   EdaReport,
   EvalReport,
@@ -17,10 +18,11 @@ import type {
 } from './types';
 import { unpackProjects } from './utils/format';
 import { StoryView } from './views/StoryView';
-import { OverviewView } from './views/OverviewView';
-import { ProjectsView } from './views/ProjectsView';
-import { DataQualityView } from './views/DataQualityView';
-import { AiTriageView } from './views/AiTriageView';
+
+const OverviewView = lazy(() => import('./views/OverviewView').then((m) => ({ default: m.OverviewView })));
+const ProjectsView = lazy(() => import('./views/ProjectsView').then((m) => ({ default: m.ProjectsView })));
+const DataQualityView = lazy(() => import('./views/DataQualityView').then((m) => ({ default: m.DataQualityView })));
+const AiTriageView = lazy(() => import('./views/AiTriageView').then((m) => ({ default: m.AiTriageView })));
 
 const NAV_TABS: { id: ActiveTab; label: string }[] = [
   { id: 'story', label: 'Story' },
@@ -40,6 +42,7 @@ export function App() {
   const [eda, setEda] = useState<EdaReport | null>(null);
   const [projects, setProjects] = useState<ProjectRecord[]>([]);
   const [dq, setDq] = useState<DqData | null>(null);
+  const [blindEval, setBlindEval] = useState<BlindEvalReport | null>(null);
   const [evalReport, setEvalReport] = useState<EvalReport | null>(null);
   const [lineage, setLineage] = useState<LineageManifest | null>(null);
   const [searchEval, setSearchEval] = useState<SearchEvalBundle | null>(null);
@@ -63,7 +66,7 @@ export function App() {
     let cancelled = false;
     async function load() {
       try {
-        const [sumRes, edaRes, projRes, dqRes, evalRes, linRes, searchEvalRes, mlRes, statsRes] = await Promise.all([
+        const [sumRes, edaRes, projRes, dqRes, evalRes, linRes, searchEvalRes, mlRes, statsRes, blindRes] = await Promise.all([
           fetch('./data/summary.json'),
           fetch('./data/eda.json'),
           fetch('./data/projects.json'),
@@ -73,6 +76,7 @@ export function App() {
           fetch('./data/search_eval.json'),
           fetch('./data/ml_risk.json'),
           fetch('./data/stats.json'),
+          fetch('./data/blind_eval.json'),
         ]);
         if (!sumRes.ok || !edaRes.ok || !projRes.ok || !dqRes.ok || !evalRes.ok) {
           throw new Error('Static Gold snapshot files could not be loaded.');
@@ -90,6 +94,7 @@ export function App() {
           : null;
         const mlJson = mlRes.ok ? ((await mlRes.json()) as MlRiskReport) : null;
         const statsJson = statsRes.ok ? ((await statsRes.json()) as InferentialStatsReport) : null;
+        const blindJson = blindRes.ok ? ((await blindRes.json()) as BlindEvalReport) : null;
 
         if (!cancelled) {
           setSummary(sumJson);
@@ -101,6 +106,7 @@ export function App() {
           setSearchEval(searchEvalJson);
           setMlRisk(mlJson);
           setStatsReport(statsJson);
+          setBlindEval(blindJson);
           setLoading(false);
         }
       } catch (err) {
@@ -228,7 +234,13 @@ export function App() {
         )}
 
         {!loading && !error && summary && eda && dq && evalReport && (
-          <>
+          <Suspense
+            fallback={
+              <div role="status" className="ledger-card p-8 text-sm text-ink-secondary">
+                Loading view...
+              </div>
+            }
+          >
             {activeTab === 'story' && (
               <StoryView
                 eda={eda}
@@ -259,6 +271,7 @@ export function App() {
             {activeTab === 'ai' && (
               <AiTriageView
                 evalReport={evalReport}
+                blindEval={blindEval}
                 mlRisk={mlRisk}
                 projects={projects}
                 searchEval={searchEval}
@@ -266,7 +279,7 @@ export function App() {
                 chartPalette={chartPalette}
               />
             )}
-          </>
+          </Suspense>
         )}
       </main>
 
@@ -282,7 +295,7 @@ export function App() {
               rel="noopener noreferrer"
               className="text-ink-secondary hover:text-ink-primary underline underline-offset-2"
             >
-              EDA data story
+              Open interactive Marimo notebook
             </a>
             <a
               href={ARCHITECTURE_DIAGRAM_URL}

@@ -113,6 +113,13 @@ export interface DqData {
   }[];
 }
 
+export interface BlindEvalReport {
+  label_provenance: string;
+  sample_size: number;
+  tier_0_heuristic_rules: { accuracy: number; accuracy_ci_95: [number, number] };
+  tier_1_supervised_nlp_ml: { accuracy: number; accuracy_ci_95: [number, number] };
+}
+
 export interface EvalReport {
   evaluated_at_utc: string;
   eval_dataset: string;
@@ -563,6 +570,13 @@ export interface MlRiskReport {
     recall_at_tau: number;
     expected_net_value_php: number;
   };
+  test_positive_count: number;
+  confidence_intervals: {
+    metric: string;
+    point_estimate: number;
+    ci_low: number;
+    ci_high: number;
+  }[];
   top_risk_explanations: {
     contract_id: string;
     region_key: string;

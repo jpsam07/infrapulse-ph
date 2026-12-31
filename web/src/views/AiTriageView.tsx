@@ -5,6 +5,7 @@ import { EChartBox } from '../components/EChartBox';
 import { TermExplainer } from '../components/TermExplainer';
 import type { ChartPalette } from '../hooks/useTheme';
 import type {
+  BlindEvalReport,
   EvalReport,
   HybridSearchHit,
   MlRiskReport,
@@ -13,10 +14,11 @@ import type {
   TriageOutput,
 } from '../types';
 import { formatClassLabel, formatPhpCompact, runOfflineTriageClient } from '../utils/format';
-import { runClientHybridSearch } from '../utils/hybridSearch';
+import { runClientSearch } from '../utils/search';
 
 interface AiTriageViewProps {
   evalReport: EvalReport;
+  blindEval?: BlindEvalReport | null;
   mlRisk?: MlRiskReport | null;
   projects: ProjectRecord[];
   searchEval: SearchEvalBundle | null;
@@ -26,6 +28,7 @@ interface AiTriageViewProps {
 
 export function AiTriageView({
   evalReport,
+  blindEval,
   mlRisk,
   projects,
   searchEval,
@@ -34,7 +37,7 @@ export function AiTriageView({
 }: AiTriageViewProps) {
   const [searchQuery, setSearchQuery] = useState('riverbank slope stabilization Taguig');
   const [searchHits, setSearchHits] = useState<HybridSearchHit[]>(() =>
-    runClientHybridSearch('riverbank slope stabilization Taguig', projects, 6)
+    runClientSearch('riverbank slope stabilization Taguig', projects, 6)
   );
   const [searchLoading, setSearchLoading] = useState(false);
   const [description, setDescription] = useState(
@@ -81,7 +84,7 @@ export function AiTriageView({
         formatter: (params: unknown) => {
           const p = params as { value: [number, number, number] };
           const [predIdx, goldIdx, count] = p.value;
-          return `Gold: ${evalReport.confusion_matrix.labels[goldIdx]}<br/>Pred: ${evalReport.confusion_matrix.labels[predIdx]}<br/>Count: ${count}`;
+          return `Label: ${evalReport.confusion_matrix.labels[goldIdx]}<br/>Pred: ${evalReport.confusion_matrix.labels[predIdx]}<br/>Count: ${count}`;
         },
       },
       grid: { left: 118, right: 24, top: 16, bottom: 72 },
@@ -165,7 +168,7 @@ export function AiTriageView({
     if (liveApiBaseUrl.trim()) {
       try {
         const resp = await fetch(
-          `${liveApiBaseUrl.replace(/\/$/, '')}/api/v1/search/hybrid?q=${encodeURIComponent(q)}&limit=6`
+          `${liveApiBaseUrl.replace(/\/$/, '')}/api/v1/search?q=${encodeURIComponent(q)}&limit=6`
         );
         if (resp.ok) {
           const data = (await resp.json()) as { items: HybridSearchHit[] };
@@ -174,12 +177,16 @@ export function AiTriageView({
           return;
         }
       } catch {
-        // Fall back to zero-backend client-side hybrid search.
+        // Fall back to client-side BM25 search.
       }
     }
-    setSearchHits(runClientHybridSearch(q, projects, 6));
+    setSearchHits(runClientSearch(q, projects, 6));
     setSearchLoading(false);
   };
+
+  const recallInterval = mlRisk?.confidence_intervals.find((ci) => ci.metric === 'recall_at_tau');
+  const prAucInterval = mlRisk?.confidence_intervals.find((ci) => ci.metric === 'ml_pr_auc');
+  const rulesAgreed = evalReport.total_samples - evalReport.error_count;
 
   return (
     <section aria-labelledby="ai-heading" className="space-y-6">
@@ -191,9 +198,9 @@ export function AiTriageView({
           ML &amp; AI Lab: Classical tabular risk, 3-tier classification, and full-corpus search
         </h1>
         <p className="text-sm text-ink-secondary">
-          Clear engineering separation across three modeling surfaces: (1) leakage-free Classical
+          Clear engineering separation across three modeling surfaces: (1) point-in-time Classical
           Tabular ML for severe schedule delay risk, (2) a 3-tier work-type classification ladder
-          (Heuristic vs Supervised NLP vs LLM escalation), and (3) full-corpus Hybrid Search.
+          (Heuristic vs Supervised NLP vs LLM escalation), and (3) full-corpus search, where plain BM25 currently wins.
         </p>
       </div>
 
@@ -206,9 +213,9 @@ export function AiTriageView({
                 heuristic baseline by +{(mlRisk.pr_auc_lift * 100).toFixed(1)} PR-AUC points
               </h2>
               <p className="text-xs text-ink-secondary mt-0.5">
-                Trained strictly on at-award features (chronological split: &lt;= 2023 train [
-                {mlRisk.train_size.toLocaleString()}] to 2024 out-of-time test [
-                {mlRisk.test_size.toLocaleString()}], automated temporal leakage guard).
+                Uses only facts known when each contract started. Trained on settled contracts up to 2023 [
+                {mlRisk.train_size.toLocaleString()} rows], threshold chosen on 2023, then tested once on 2024
+                [{mlRisk.test_size.toLocaleString()} rows, only {mlRisk.test_positive_count} severe delays].
               </p>
             </div>
             <span className="px-2.5 py-1 rounded-full text-[11px] font-mono-tabular bg-ok-bg text-ok-ink font-semibold">
@@ -226,8 +233,8 @@ export function AiTriageView({
                 {mlRisk.classical_ml.pr_auc.toFixed(4)} / {mlRisk.classical_ml.roc_auc.toFixed(4)}
               </div>
               <div className="text-[11px] text-ink-secondary">
-                Brier {mlRisk.classical_ml.brier_score.toFixed(4)} · ECE{' '}
-                {mlRisk.classical_ml.expected_calibration_error.toFixed(4)}
+                {prAucInterval &&
+                  `PR-AUC 95% interval ${prAucInterval.ci_low.toFixed(2)} to ${prAucInterval.ci_high.toFixed(2)}`}
               </div>
             </div>
 
@@ -245,7 +252,7 @@ export function AiTriageView({
 
             <div className="p-3.5 rounded bg-canvas border border-hairline">
               <div className="text-[11px] uppercase tracking-wider text-ink-muted">
-                Cost-matrix threshold (tau*)
+                Review threshold (set on 2023)
               </div>
               <div className="font-mono-tabular text-lg font-semibold text-spend mt-0.5">
                 {mlRisk.cost_matrix_threshold.tau_star.toFixed(2)}
@@ -254,6 +261,8 @@ export function AiTriageView({
                 Flags {mlRisk.cost_matrix_threshold.flagged_count} contracts (
                 {mlRisk.cost_matrix_threshold.flagged_rate_pct.toFixed(1)}%) · Recall{' '}
                 {(mlRisk.cost_matrix_threshold.recall_at_tau * 100).toFixed(1)}%
+                {recallInterval &&
+                  ` (95% interval ${(recallInterval.ci_low * 100).toFixed(0)} to ${(recallInterval.ci_high * 100).toFixed(0)}%)`}
               </div>
             </div>
 
@@ -360,15 +369,31 @@ export function AiTriageView({
       {evalReport.three_tier_ladder && (
         <article className="ledger-card p-5 space-y-3" aria-labelledby="three-tier-heading">
           <h2 id="three-tier-heading" className="text-sm font-semibold text-ink-primary">
-            2. Honest 3-tier work-type classification ladder (150 real labeled DPWH contracts)
+            2. Work-type classification: agreement with 150 rule-derived labels
           </h2>
+          <p className="text-xs text-ink-secondary">
+            These labels follow the same keyword logic as the Tier 0 rules, so the scores show
+            agreement with those rules, not accuracy.
+          </p>
+          {blindEval && (
+            <p className="text-xs text-ink-secondary">
+              <strong className="font-semibold text-ink-primary">Blind check:</strong> on{' '}
+              {blindEval.sample_size} other random contracts labeled by an AI model without seeing any
+              output, the Tier 0 rules score{' '}
+              {(blindEval.tier_0_heuristic_rules.accuracy * 100).toFixed(1)}% accuracy (95% interval{' '}
+              {(blindEval.tier_0_heuristic_rules.accuracy_ci_95[0] * 100).toFixed(1)}% to{' '}
+              {(blindEval.tier_0_heuristic_rules.accuracy_ci_95[1] * 100).toFixed(1)}%) and Tier 1
+              scores {(blindEval.tier_1_supervised_nlp_ml.accuracy * 100).toFixed(1)}%. No person has
+              checked those labels yet.
+            </p>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div className="p-3.5 rounded bg-canvas border border-hairline space-y-1">
               <div className="text-xs font-semibold text-ink-primary">
                 Tier 0: Rule-Based Heuristic (Non-ML)
               </div>
               <div className="font-mono-tabular text-lg font-semibold text-spend">
-                Macro F1 {(evalReport.three_tier_ladder.tier_0_heuristic_rules.macro_f1 * 100).toFixed(2)}%
+                Agreement F1 {(evalReport.three_tier_ladder.tier_0_heuristic_rules.macro_f1 * 100).toFixed(2)}%
               </div>
               <p className="text-[11px] text-ink-secondary">
                 Deterministic regex patterns over DPWH naming rules; fast baseline, not a learned
@@ -407,15 +432,15 @@ export function AiTriageView({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="ledger-card p-5">
           <TermExplainer
-            label="Macro F1 (regression gate)"
+            label="Rule agreement (regression gate)"
             term="Macro F1"
-            explanation="Equal-weighted average accuracy across all 6 structure types so rare categories like dikes count just as much as common revetments. CI fails if this drops by more than 1 point."
+            explanation="Macro F1 averages the score across all 6 structure types equally. The labels came from similar keyword rules, so a high score shows the rules are stable, not that they are correct. CI fails if it drops by more than 1 point."
           />
           <div className="font-mono-tabular text-2xl font-semibold mt-1 text-ok-ink">
             {(evalReport.macro_f1 * 100).toFixed(2)}%
           </div>
           <div className="text-xs text-ink-muted mt-1">
-            Accuracy {(evalReport.accuracy * 100).toFixed(1)}% across 6 classes
+            {rulesAgreed} of {evalReport.total_samples} rule-derived labels matched
           </div>
         </div>
 
@@ -423,7 +448,7 @@ export function AiTriageView({
           <TermExplainer
             label="Expected calibration error"
             term="Calibration error (ECE)"
-            explanation="Average gap between the model's stated confidence and its actual accuracy. Our model is slightly cautious (under-confident), which safely routes borderline cases to people."
+            explanation="Average gap between stated confidence and agreement with the rule-derived labels. It does not measure calibration against human judgment."
           />
           <div className="font-mono-tabular text-2xl font-semibold mt-1 text-ink-primary">
             {evalReport.expected_calibration_error.toFixed(4)}
@@ -447,30 +472,30 @@ export function AiTriageView({
 
         <div className="ledger-card p-5">
           <TermExplainer
-            label="Misclassified slices"
+            label="Rule and label mismatches"
             term="Safe fallback on errors"
-            explanation="All 3 misses on the 150-project test set fell back to 'multi_scope_unclear' at 68% confidence, so 100% of mistakes automatically asked a human reviewer."
+            explanation="Rows where the rules disagree with the stored label. Low-confidence rows go to a human reviewer. These are disagreements with rule-derived labels, not confirmed errors."
           />
           <div className="font-mono-tabular text-2xl font-semibold mt-1 text-danger-ink">
             {evalReport.error_count}
           </div>
           <div className="text-xs text-ink-muted mt-1">
-            All 3 fell below 80% and escalated safely
+            Sent to human review when confidence is below 80%
           </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <article className="ledger-card p-5">
-          <h2 className="text-sm font-semibold text-ink-primary">6x6 evaluation confusion matrix</h2>
+          <h2 className="text-sm font-semibold text-ink-primary">6x6 rule agreement matrix</h2>
           <p className="text-xs text-ink-secondary mt-0.5 mb-3">
-            Diagonal cells show exact matches against 150 hand-verified real contracts (25 per
-            structure type). All 3 off-diagonal misses routed safely to human review.
+            Diagonal cells show where the rules match 150 rule-derived labels on real contracts (25
+            per structure type).
           </p>
           <EChartBox
             option={confusionOption}
             height={340}
-            ariaLabel="6 by 6 heatmap confusion matrix comparing gold labels against predicted flood-control work types"
+            ariaLabel="6 by 6 heatmap confusion matrix comparing rule-derived labels against predicted flood-control work types"
           />
         </article>
 
@@ -582,7 +607,7 @@ export function AiTriageView({
 
       <article className="ledger-card overflow-hidden">
         <div className="p-5 border-b border-hairline">
-          <h2 className="text-sm font-semibold text-ink-primary">Per-class evaluation metrics</h2>
+          <h2 className="text-sm font-semibold text-ink-primary">Per-class rule agreement</h2>
           <p className="text-xs text-ink-secondary mt-0.5">
             Balanced 25-row support per class from{' '}
             <code className="font-mono-tabular">eval/labeled_projects.jsonl</code>.
@@ -641,20 +666,21 @@ export function AiTriageView({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 id="hybrid-search-heading" className="text-sm font-semibold text-ink-primary">
-              3. Full-corpus Hybrid Semantic Search (BM25 + dense embeddings + RRF)
+              3. Full-corpus contract search (BM25)
             </h2>
             <p className="text-xs text-ink-secondary mt-0.5">
               Benchmarked over{' '}
               <strong className="font-mono-tabular">
                 {(searchEval?.ir_eval.corpus_size ?? projects.length).toLocaleString()}
               </strong>{' '}
-              real DPWH contracts via Reciprocal Rank Fusion (
-              <code className="font-mono-tabular">k = 60</code>).
+              real DPWH contracts with {searchEval?.ir_eval.query_count ?? 15} test queries. BM25 matches
+              exact words, which suits river and barangay names. Adding dense vectors lowered recall,
+              so hybrid search stays an API experiment.
             </p>
           </div>
           {searchEval && (
             <div className="flex flex-wrap gap-2 text-xs font-mono-tabular">
-              <span className="px-2.5 py-1 rounded bg-subtle text-ink-primary font-semibold">
+              <span className="px-2.5 py-1 rounded bg-ok-bg text-ok-ink font-semibold">
                 BM25 R@5{' '}
                 {((searchEval.ir_eval.comparison?.bm25_only.recall_at_5 ?? searchEval.ir_eval.recall_at_5) * 100).toFixed(1)}%
               </span>
@@ -662,7 +688,7 @@ export function AiTriageView({
                 Dense SVD R@5{' '}
                 {((searchEval.ir_eval.comparison?.dense_only.recall_at_5 ?? 0) * 100).toFixed(1)}%
               </span>
-              <span className="px-2.5 py-1 rounded bg-ok-bg text-ok-ink font-semibold">
+              <span className="px-2.5 py-1 rounded bg-subtle text-ink-primary font-semibold">
                 Hybrid RRF R@5 {(searchEval.ir_eval.recall_at_5 * 100).toFixed(1)}%
               </span>
             </div>
@@ -690,7 +716,7 @@ export function AiTriageView({
           </button>
         </form>
 
-        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Hybrid search results">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Contract search results">
           <table className="w-full text-left border-collapse text-[13px]">
             <thead className="bg-subtle text-ink-secondary border-b border-hairline">
               <tr>
@@ -698,7 +724,7 @@ export function AiTriageView({
                 <th scope="col" className="py-2 px-3 font-semibold">Region</th>
                 <th scope="col" className="py-2 px-3 font-semibold">Project description</th>
                 <th scope="col" className="py-2 px-3 font-semibold text-right">Cost</th>
-                <th scope="col" className="py-2 px-3 font-semibold text-right">RRF</th>
+                <th scope="col" className="py-2 px-3 font-semibold text-right">BM25</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-hairline">
@@ -713,7 +739,7 @@ export function AiTriageView({
                     {formatPhpCompact(hit.contract_cost_php)}
                   </td>
                   <td className="py-2 px-3 text-right font-mono-tabular text-spend">
-                    {hit.rrf_score.toFixed(4)}
+                    {hit.bm25_score.toFixed(2)}
                   </td>
                 </tr>
               ))}

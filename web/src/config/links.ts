@@ -8,8 +8,6 @@
  */
 export const DEFAULT_NOTEBOOK_URL = './notebook/';
 
-export const LIVE_NOTEBOOK_URL = 'https://jpsam07.github.io/infrapulse-ph/notebook/';
-
 const configuredNotebookUrl = (import.meta.env.VITE_NOTEBOOK_URL as string | undefined)?.trim();
 
 export const NOTEBOOK_URL = configuredNotebookUrl || DEFAULT_NOTEBOOK_URL;
