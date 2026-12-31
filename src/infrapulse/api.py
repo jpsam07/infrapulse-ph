@@ -19,12 +19,14 @@ from opentelemetry.sdk.trace import TracerProvider
 from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Counter, Gauge, Histogram, generate_latest
 from pydantic import BaseModel
 
+from infrapulse.ml_risk import DEFAULT_ML_BASELINE_PATH, train_and_evaluate_delay_risk
 from infrapulse.search import (
     EmbeddingProvider,
     get_embedding_provider,
     load_documents_from_duckdb,
 )
 from infrapulse.semantic import resolve_serving_relations, sync_human_review_feedback
+from infrapulse.stats import compute_inferential_stats_report
 from infrapulse.stores import (
     ReviewStore,
     SearchStore,
@@ -495,12 +497,42 @@ def create_app(
         }
 
     @app.post("/api/v1/triage", response_model=TriageResult, tags=["AI Triage"])
-    def post_triage(payload: TriageInput) -> TriageResult:
-        result = triage_project(payload)
+    def post_triage(
+        payload: TriageInput,
+        provider: str | None = Query(
+            default=None,
+            description="Optional classifier tier: heuristic_rules, supervised_nlp, or LLM adapter",
+        ),
+    ) -> TriageResult:
+        result = triage_project(payload, provider=provider)
         if payload.enqueue_if_needed and result.needs_human_review:
             review_id = active_review_store.enqueue(payload, result)
             result = result.model_copy(update={"review_id": review_id})
         return result
+
+    @app.get("/api/v1/ml/delay-risk", tags=["Classical ML"])
+    def get_ml_delay_risk(live: bool = Query(default=False)) -> dict[str, Any]:
+        if not live and DEFAULT_ML_BASELINE_PATH.is_file():
+            return dict(json.loads(DEFAULT_ML_BASELINE_PATH.read_text(encoding="utf-8")))
+        if not resolved_db.is_file():
+            raise HTTPException(
+                status_code=503,
+                detail=f"DuckDB warehouse not found at {resolved_db}. Run `infrapulse build` first.",
+            )
+        return train_and_evaluate_delay_risk(db_path=resolved_db).model_dump()
+
+    @app.get("/api/v1/ml/stats", tags=["Inferential Statistics"])
+    def get_inferential_stats() -> dict[str, Any]:
+        if not resolved_db.is_file():
+            raise HTTPException(
+                status_code=503,
+                detail=f"DuckDB warehouse not found at {resolved_db}. Run `infrapulse build` first.",
+            )
+        return compute_inferential_stats_report(
+            resolved_db,
+            n_bootstrap=400,
+            n_permutations=200,
+        ).model_dump()
 
     @app.get("/api/v1/review-queue", tags=["Human Review"])
     def get_review_queue(

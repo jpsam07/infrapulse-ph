@@ -1,0 +1,11 @@
+Captured: 2026-12-31T21:05:00+08:00
+Command: uv add scipy statsmodels scikit-learn
+Verified OSI-Approved FOSS Dependencies (Phase C):
+- scipy==1.18.1 (BSD-3-Clause)
+- statsmodels==0.15.0 (BSD-3-Clause)
+- scikit-learn==1.10.0 (BSD-3-Clause)
+- numpy==2.6.0 (BSD-3-Clause)
+- pandas==3.1.2 (BSD-3-Clause)
+- joblib==1.6.0 (BSD-3-Clause)
+- threadpoolctl==3.8.0 (BSD-3-Clause)
+Purpose: Deterministic inferential statistics (bootstrap CIs, permutation tests, Benjamini-Hochberg FDR, mix-rate decomposition), leakage-free Classical Tabular ML delay-risk scoring, Tier 1 offline Supervised NLP work-type classification, and full-corpus LSA/SVD dense search embeddings in Tier 1 offline CI.

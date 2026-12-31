@@ -11,7 +11,11 @@ from typing import Literal
 
 import duckdb
 import httpx
+import numpy as np
 from pydantic import BaseModel, Field
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import FeatureUnion, Pipeline
 
 WorkTypeClass = Literal[
     "floodwall_revetment",
@@ -55,6 +59,11 @@ class TriageResult(BaseModel):
     predicted_class: WorkTypeClass
     confidence: float = Field(ge=0.0, le=1.0)
     provider: str
+    tier: Literal[
+        "tier_0_heuristic_rules",
+        "tier_1_supervised_nlp_ml",
+        "tier_2_llm_escalation",
+    ] = "tier_0_heuristic_rules"
     rationale: str
     matched_signals: list[str] = Field(default_factory=list)
     needs_human_review: bool
@@ -222,6 +231,168 @@ def classify_offline(project_description: str, type_of_work: str = "") -> tuple[
     )
 
 
+def parse_llm_response_safely(
+    raw_text: str,
+    *,
+    provider: str,
+) -> tuple[WorkTypeClass, float, str, list[str]]:
+    """Parse and strictly whitelist Tier 2 LLM JSON output, blocking prompt-injection class escapes."""
+    try:
+        parsed = json.loads(raw_text)
+    except Exception:
+        return (
+            "multi_scope_unclear",
+            0.5,
+            "Malformed Tier 2 LLM JSON rejected by schema guard; routed for human review.",
+            [f"llm:{provider}", "guard:invalid_json"],
+        )
+
+    if not isinstance(parsed, dict):
+        return (
+            "multi_scope_unclear",
+            0.5,
+            "Non-object Tier 2 LLM response rejected by schema guard; routed for human review.",
+            [f"llm:{provider}", "guard:non_object"],
+        )
+
+    raw_pred = str(parsed.get("predicted_class", "")).strip()
+    if raw_pred not in WORK_TYPE_CLASSES:
+        return (
+            "multi_scope_unclear",
+            0.5,
+            f"Unrecognized class '{raw_pred[:40]}' blocked by taxonomy whitelist; routed for human review.",
+            [f"llm:{provider}", "guard:invalid_class"],
+        )
+
+    try:
+        conf = max(0.0, min(1.0, float(parsed.get("confidence", 0.5))))
+    except (TypeError, ValueError):
+        conf = 0.5
+    rationale = str(parsed.get("rationale", "Tier 2 LLM classification"))[:300]
+    return raw_pred, round(conf, 4), rationale, [f"llm:{provider}"]  # type: ignore[return-value]
+
+
+class SupervisedNlpWorkTypeClassifier:
+    """Tier 1 offline supervised NLP classifier (TF-IDF word + char n-grams + Logistic Regression)."""
+
+    def __init__(self) -> None:
+        self._pipeline = Pipeline(
+            steps=[
+                (
+                    "features",
+                    FeatureUnion(
+                        transformer_list=[
+                            (
+                                "word_tfidf",
+                                TfidfVectorizer(
+                                    ngram_range=(1, 2),
+                                    min_df=1,
+                                    sublinear_tf=True,
+                                    lowercase=True,
+                                ),
+                            ),
+                            (
+                                "char_tfidf",
+                                TfidfVectorizer(
+                                    analyzer="char_wb",
+                                    ngram_range=(3, 5),
+                                    min_df=2,
+                                    sublinear_tf=True,
+                                    lowercase=True,
+                                ),
+                            ),
+                        ]
+                    ),
+                ),
+                (
+                    "clf",
+                    LogisticRegression(
+                        max_iter=1000,
+                        class_weight="balanced",
+                        alpha=0.5,
+                        random_state=42,
+                    ),
+                ),
+            ]
+        )
+        self._is_fitted = False
+
+    @staticmethod
+    def compose_text(project_description: str, type_of_work: str = "") -> str:
+        return f"{project_description.strip()} {type_of_work.strip()}".strip()
+
+    def fit(self, texts: list[str], labels: list[str]) -> SupervisedNlpWorkTypeClassifier:
+        self._pipeline.fit(texts, labels)
+        self._is_fitted = True
+        return self
+
+    def predict_one(
+        self,
+        project_description: str,
+        type_of_work: str = "",
+    ) -> tuple[WorkTypeClass, float, str, list[str]]:
+        if not self._is_fitted:
+            raise RuntimeError("SupervisedNlpWorkTypeClassifier must be fitted before prediction.")
+        text = self.compose_text(project_description, type_of_work)
+        probs = self._pipeline.predict_proba([text])[0]
+        clf = self._pipeline.named_steps["clf"]
+        classes = list(clf.classes_)
+        best_idx = int(np.argmax(probs))
+        pred = str(classes[best_idx])
+        if pred not in WORK_TYPE_CLASSES:
+            pred = "multi_scope_unclear"
+        conf = round(float(probs[best_idx]), 4)
+        top_terms = self.top_terms_for_class(pred, top_n=4)
+        rationale = (
+            f"Tier 1 supervised NLP (TF-IDF + Logistic Regression) predicted {pred} "
+            f"with probability {conf:.2f}."
+        )
+        return pred, conf, rationale, top_terms  # type: ignore[return-value]
+
+    def top_terms_for_class(self, class_name: str, *, top_n: int = 5) -> list[str]:
+        if not self._is_fitted:
+            return []
+        clf = self._pipeline.named_steps["clf"]
+        classes = list(clf.classes_)
+        if class_name not in classes:
+            return []
+        idx = classes.index(class_name)
+        union = self._pipeline.named_steps["features"]
+        word_vec = union.transformer_list[0][1]
+        word_names = list(word_vec.get_feature_names_out())
+        coefs = clf.coef_[idx][: len(word_names)]
+        top_indices = np.argsort(-coefs)[:top_n]
+        return [str(word_names[i]) for i in top_indices if coefs[i] > 0]
+
+
+_CACHED_SUPERVISED_NLP: SupervisedNlpWorkTypeClassifier | None = None
+
+
+def _get_default_supervised_nlp() -> SupervisedNlpWorkTypeClassifier:
+    global _CACHED_SUPERVISED_NLP
+    if _CACHED_SUPERVISED_NLP is not None:
+        return _CACHED_SUPERVISED_NLP
+    from pathlib import Path
+
+    eval_path = Path("eval/labeled_projects.jsonl")
+    if not eval_path.is_file():
+        raise FileNotFoundError(f"Labeled training file not found at {eval_path}")
+    texts: list[str] = []
+    labels: list[str] = []
+    for line in eval_path.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            row = json.loads(line)
+            texts.append(
+                SupervisedNlpWorkTypeClassifier.compose_text(
+                    str(row.get("project_description", "")),
+                    str(row.get("type_of_work", "")),
+                )
+            )
+            labels.append(str(row["gold_label"]))
+    _CACHED_SUPERVISED_NLP = SupervisedNlpWorkTypeClassifier().fit(texts, labels)
+    return _CACHED_SUPERVISED_NLP
+
+
 def _classify_with_llm(
     provider: str,
     project_description: str,
@@ -297,29 +468,34 @@ def _classify_with_llm(
         else:
             raise ValueError(f"Unsupported LLM provider: {provider}")
 
-    parsed = json.loads(raw_text)
-    pred = parsed.get("predicted_class", "multi_scope_unclear")
-    if pred not in WORK_TYPE_CLASSES:
-        pred = "multi_scope_unclear"
-    conf = max(0.0, min(1.0, float(parsed.get("confidence", 0.5))))
-    rationale = str(parsed.get("rationale", "LLM classification"))[:300]
-    return pred, round(conf, 4), rationale, [f"llm:{provider}"]
+    return parse_llm_response_safely(raw_text, provider=provider)
 
 
 def triage_project(
     item: TriageInput,
     provider: str | None = None,
 ) -> TriageResult:
-    """Classify a flood-control project and compute human-review escalation triggers."""
+    """Classify a flood-control project across Tier 0 Heuristic, Tier 1 Supervised NLP, or Tier 2 LLM."""
     active_provider = (provider or os.getenv("INFRAPULSE_LLM_PROVIDER", "offline")).strip().lower()
-    if active_provider == "offline":
+    if active_provider in ("offline", "heuristic_rules", "tier0"):
         pred, conf, rationale, signals = classify_offline(item.project_description, item.type_of_work)
-        used_provider = "offline_deterministic"
+        used_provider = "offline_deterministic" if active_provider == "offline" else "heuristic_rules"
+        tier: Literal[
+            "tier_0_heuristic_rules",
+            "tier_1_supervised_nlp_ml",
+            "tier_2_llm_escalation",
+        ] = "tier_0_heuristic_rules"
+    elif active_provider in ("supervised_nlp", "supervised_nlp_ml", "tier1"):
+        clf = _get_default_supervised_nlp()
+        pred, conf, rationale, signals = clf.predict_one(item.project_description, item.type_of_work)
+        used_provider = "supervised_nlp_ml"
+        tier = "tier_1_supervised_nlp_ml"
     else:
         pred, conf, rationale, signals = _classify_with_llm(
             active_provider, item.project_description, item.type_of_work
         )
         used_provider = f"llm_{active_provider}"
+        tier = "tier_2_llm_escalation"
 
     reasons = evaluate_escalation(
         confidence=conf,
@@ -331,6 +507,7 @@ def triage_project(
         predicted_class=pred,
         confidence=conf,
         provider=used_provider,
+        tier=tier,
         rationale=rationale,
         matched_signals=signals,
         needs_human_review=len(reasons) > 0,

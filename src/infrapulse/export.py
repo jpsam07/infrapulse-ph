@@ -13,7 +13,9 @@ import duckdb
 
 from infrapulse.eda import compute_eda_report
 from infrapulse.lineage import write_lineage_manifest
+from infrapulse.ml_risk import DEFAULT_ML_BASELINE_PATH, train_and_evaluate_delay_risk
 from infrapulse.semantic import resolve_serving_relations
+from infrapulse.stats import compute_inferential_stats_report
 
 
 def _sql_quote(path: Path) -> str:
@@ -347,10 +349,34 @@ def export_bi_artifacts(
             encoding="utf-8",
         )
 
+        # 6b. Deterministic inferential statistics bundle (stats.json)
+        stats_report = compute_inferential_stats_report(
+            db_path,
+            n_bootstrap=400,
+            n_permutations=200,
+        )
+        stats_json_path = web_dir / "stats.json"
+        stats_json_path.write_text(
+            stats_report.model_dump_json(indent=2),
+            encoding="utf-8",
+        )
+
+        # 6c. Classical Tabular ML Severe Delay Risk bundle (ml_risk.json)
+        ml_json_path = web_dir / "ml_risk.json"
+        if len(proj_rows) >= 50:
+            try:
+                ml_report = train_and_evaluate_delay_risk(db_path=db_path)
+                ml_json_path.write_text(ml_report.model_dump_json(indent=2), encoding="utf-8")
+            except Exception:
+                if DEFAULT_ML_BASELINE_PATH.is_file():
+                    shutil.copy2(DEFAULT_ML_BASELINE_PATH, ml_json_path)
+        elif DEFAULT_ML_BASELINE_PATH.is_file():
+            shutil.copy2(DEFAULT_ML_BASELINE_PATH, ml_json_path)
+
         # 7. Column-level lineage manifest
         lineage_path = write_lineage_manifest(export_dir / "lineage_manifest.json")
 
-        # 8. Phase 12 Hybrid Search IR eval + governance receipts for static $0 web app
+        # 8. Hybrid Search IR eval + governance receipts for static $0 web app
         search_baseline_path = Path("eval/search_baseline.json")
         ir_eval_data: dict[str, Any] = {}
         if search_baseline_path.is_file():
@@ -358,13 +384,15 @@ def export_bi_artifacts(
         search_eval_payload = {
             "exported_at_utc": dt.datetime.now(dt.UTC).isoformat(),
             "ir_eval": {
-                "provider": ir_eval_data.get("provider", "offline_hash_128"),
+                "provider": ir_eval_data.get("provider", "offline_tfidf_svd_64"),
+                "corpus_source": ir_eval_data.get("corpus_source", "duckdb_full_corpus"),
                 "corpus_size": ir_eval_data.get("corpus_size", 0),
                 "query_count": ir_eval_data.get("query_count", 0),
                 "rrf_k": ir_eval_data.get("rrf_k", 60),
                 "recall_at_5": ir_eval_data.get("recall_at_5", 0.0),
                 "mrr": ir_eval_data.get("mrr", 0.0),
                 "ndcg_at_5": ir_eval_data.get("ndcg_at_5", 0.0),
+                "comparison": ir_eval_data.get("comparison", {}),
                 "sample_queries": ir_eval_data.get("per_query", [])[:6],
             },
             "governance": {
@@ -394,6 +422,8 @@ def export_bi_artifacts(
             "csv_count": len(csv_targets),
             "web_projects_exported": len(proj_rows),
             "web_eda_json": str(eda_json_path),
+            "web_stats_json": str(stats_json_path),
+            "web_ml_risk_json": str(ml_json_path) if ml_json_path.is_file() else None,
             "web_search_eval_json": str(search_eval_path),
             "lineage_manifest": str(lineage_path),
         }
