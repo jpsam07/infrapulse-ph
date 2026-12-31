@@ -1,13 +1,31 @@
 {
-  "evaluated_at_utc": "2026-12-31T08:28:09.762609+00:00",
-  "provider": "offline_hash_128",
-  "corpus_size": 150,
+  "evaluated_at_utc": "2026-12-31T13:10:18.080165+00:00",
+  "provider": "offline_tfidf_svd_64",
+  "corpus_source": "duckdb_full_corpus:infrapulse.duckdb",
+  "corpus_size": 9698,
   "query_count": 15,
   "k": 5,
   "rrf_k": 60,
-  "recall_at_5": 1.0,
-  "mrr": 1.0,
-  "ndcg_at_5": 1.0,
+  "recall_at_5": 0.7667,
+  "mrr": 0.634,
+  "ndcg_at_5": 0.655,
+  "comparison": {
+    "bm25_only": {
+      "recall_at_5": 1.0,
+      "mrr": 0.8444,
+      "ndcg_at_5": 0.8788
+    },
+    "dense_only": {
+      "recall_at_5": 0.3333,
+      "mrr": 0.1933,
+      "ndcg_at_5": 0.227
+    },
+    "hybrid_rrf": {
+      "recall_at_5": 0.7667,
+      "mrr": 0.634,
+      "ndcg_at_5": 0.655
+    }
+  },
   "per_query": [
     {
       "query_id": "q01",
@@ -17,15 +35,13 @@
         "22PL0026"
       ],
       "top_k_returned": [
-        "22PL0026",
-        "22CG0014",
-        "21OB0258",
-        "22A00289",
-        "22FE0018"
+        "22PL0026"
       ],
       "recall_at_5": 1.0,
       "mrr": 1.0,
-      "ndcg_at_5": 1.0
+      "ndcg_at_5": 1.0,
+      "bm25_recall_at_5": 1.0,
+      "dense_recall_at_5": 0.0
     },
     {
       "query_id": "q02",
@@ -35,15 +51,13 @@
         "22OA0060"
       ],
       "top_k_returned": [
-        "22OA0060",
-        "23FA0036",
-        "21MB0006",
-        "24CG0203",
-        "22DQ0021"
+        "22OA0060"
       ],
       "recall_at_5": 1.0,
       "mrr": 1.0,
-      "ndcg_at_5": 1.0
+      "ndcg_at_5": 1.0,
+      "bm25_recall_at_5": 1.0,
+      "dense_recall_at_5": 0.0
     },
     {
       "query_id": "q03",
@@ -53,15 +67,13 @@
         "23OC0081"
       ],
       "top_k_returned": [
-        "23OC0081",
-        "22JA0011",
-        "24OF0074",
-        "23CI0111",
-        "24AA0107"
+        "23OC0081"
       ],
       "recall_at_5": 1.0,
       "mrr": 1.0,
-      "ndcg_at_5": 1.0
+      "ndcg_at_5": 1.0,
+      "bm25_recall_at_5": 1.0,
+      "dense_recall_at_5": 0.0
     },
     {
       "query_id": "q04",
@@ -71,15 +83,13 @@
         "21OB0258"
       ],
       "top_k_returned": [
-        "21OB0258",
-        "24CK0079",
-        "24CK0078",
-        "23I00015",
-        "22I00037"
+        "21OB0258"
       ],
       "recall_at_5": 1.0,
       "mrr": 1.0,
-      "ndcg_at_5": 1.0
+      "ndcg_at_5": 1.0,
+      "bm25_recall_at_5": 1.0,
+      "dense_recall_at_5": 0.0
     },
     {
       "query_id": "q05",
@@ -90,14 +100,16 @@
       ],
       "top_k_returned": [
         "22OH0081",
-        "24KE0012",
-        "23FA0036",
-        "23OB0337",
-        "22CA0014"
+        "23OH0040",
+        "23OH0014",
+        "24OE0170",
+        "24OE0072"
       ],
       "recall_at_5": 1.0,
       "mrr": 1.0,
-      "ndcg_at_5": 1.0
+      "ndcg_at_5": 1.0,
+      "bm25_recall_at_5": 1.0,
+      "dense_recall_at_5": 1.0
     },
     {
       "query_id": "q06",
@@ -108,14 +120,16 @@
       ],
       "top_k_returned": [
         "23OC0081",
-        "22KB0075",
-        "24CC0357",
-        "22GO0079",
-        "22LB0122"
+        "23DQ0045",
+        "23DQ0017",
+        "23OC0088",
+        "24C00526"
       ],
       "recall_at_5": 1.0,
       "mrr": 1.0,
-      "ndcg_at_5": 1.0
+      "ndcg_at_5": 1.0,
+      "bm25_recall_at_5": 1.0,
+      "dense_recall_at_5": 0.0
     },
     {
       "query_id": "q07",
@@ -125,15 +139,17 @@
         "23AI0084"
       ],
       "top_k_returned": [
-        "23AI0084",
-        "22AI0080",
-        "22GB0014",
-        "24IC0066",
-        "24AI0148"
+        "23A00235",
+        "24AG0022",
+        "22AI0074",
+        "24AJ0106",
+        "22AI0050"
       ],
-      "recall_at_5": 1.0,
-      "mrr": 1.0,
-      "ndcg_at_5": 1.0
+      "recall_at_5": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_5": 0.0,
+      "bm25_recall_at_5": 1.0,
+      "dense_recall_at_5": 0.0
     },
     {
       "query_id": "q08",
@@ -143,15 +159,17 @@
         "23PB0017"
       ],
       "top_k_returned": [
+        "23PB0002",
+        "23PB0014",
         "23PB0017",
-        "22ID0056",
-        "21MB0006",
-        "22FE0018",
-        "23M00177"
+        "23PB0009",
+        "23PB0001"
       ],
       "recall_at_5": 1.0,
-      "mrr": 1.0,
-      "ndcg_at_5": 1.0
+      "mrr": 0.3333,
+      "ndcg_at_5": 0.5,
+      "bm25_recall_at_5": 1.0,
+      "dense_recall_at_5": 1.0
     },
     {
       "query_id": "q09",
@@ -162,14 +180,16 @@
       ],
       "top_k_returned": [
         "22AE0059",
-        "24AE0021",
-        "22A00289",
-        "24AA0103",
-        "23CC0219"
+        "22AE0060",
+        "23AE0061",
+        "24A00277",
+        "24AE0078"
       ],
       "recall_at_5": 1.0,
       "mrr": 1.0,
-      "ndcg_at_5": 1.0
+      "ndcg_at_5": 1.0,
+      "bm25_recall_at_5": 1.0,
+      "dense_recall_at_5": 1.0
     },
     {
       "query_id": "q10",
@@ -179,15 +199,17 @@
         "22PL0026"
       ],
       "top_k_returned": [
-        "22PL0026",
-        "23AI0084",
-        "23FB0091",
-        "23FB0074",
-        "22FE0018"
+        "22PL0055",
+        "21PL0009",
+        "23PK0010",
+        "23PK0005",
+        "22PL0026"
       ],
       "recall_at_5": 1.0,
-      "mrr": 1.0,
-      "ndcg_at_5": 1.0
+      "mrr": 0.2,
+      "ndcg_at_5": 0.3869,
+      "bm25_recall_at_5": 1.0,
+      "dense_recall_at_5": 0.0
     },
     {
       "query_id": "q11",
@@ -197,15 +219,17 @@
         "22OA0060"
       ],
       "top_k_returned": [
-        "22OA0060",
-        "23OA0036",
-        "24OH0024",
-        "23CC0095",
-        "22CI0005"
+        "22OA0036",
+        "24OA0021",
+        "23OA0045",
+        "23OA0035",
+        "23OA0037"
       ],
-      "recall_at_5": 1.0,
-      "mrr": 1.0,
-      "ndcg_at_5": 1.0
+      "recall_at_5": 0.0,
+      "mrr": 0.1429,
+      "ndcg_at_5": 0.0,
+      "bm25_recall_at_5": 1.0,
+      "dense_recall_at_5": 0.0
     },
     {
       "query_id": "q12",
@@ -216,15 +240,17 @@
         "23OB0448"
       ],
       "top_k_returned": [
-        "22OB0130",
+        "24OB0184",
+        "24OB0215",
         "23OB0448",
-        "23DB0016",
-        "24CG0079",
-        "23CH0045"
+        "24OB0187",
+        "24OB0171"
       ],
-      "recall_at_5": 1.0,
-      "mrr": 1.0,
-      "ndcg_at_5": 1.0
+      "recall_at_5": 0.5,
+      "mrr": 0.3333,
+      "ndcg_at_5": 0.3066,
+      "bm25_recall_at_5": 1.0,
+      "dense_recall_at_5": 0.0
     },
     {
       "query_id": "q13",
@@ -235,14 +261,16 @@
       ],
       "top_k_returned": [
         "22PA0187",
-        "22FA0067",
-        "22OB0130",
-        "21OB0258",
-        "23OB0448"
+        "23PA0134",
+        "22PA0073",
+        "22PA0211",
+        "22PA0339"
       ],
       "recall_at_5": 1.0,
       "mrr": 1.0,
-      "ndcg_at_5": 1.0
+      "ndcg_at_5": 1.0,
+      "bm25_recall_at_5": 1.0,
+      "dense_recall_at_5": 1.0
     },
     {
       "query_id": "q14",
@@ -252,15 +280,17 @@
         "21OB0258"
       ],
       "top_k_returned": [
-        "21OB0258",
-        "22DN0157",
-        "24OB0178",
-        "22OB0130",
-        "24OB0084"
+        "22OB0075",
+        "22OB0072",
+        "21OB0312",
+        "23OB0102",
+        "23OB0065"
       ],
-      "recall_at_5": 1.0,
-      "mrr": 1.0,
-      "ndcg_at_5": 1.0
+      "recall_at_5": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_5": 0.0,
+      "bm25_recall_at_5": 1.0,
+      "dense_recall_at_5": 0.0
     },
     {
       "query_id": "q15",
@@ -270,15 +300,17 @@
         "21PK0044"
       ],
       "top_k_returned": [
+        "23PK0071",
         "21PK0044",
-        "22OH0081",
-        "23GO0032",
-        "23AH0042",
-        "22CA0014"
+        "21PK0060",
+        "23PL0090",
+        "21PK0045"
       ],
       "recall_at_5": 1.0,
-      "mrr": 1.0,
-      "ndcg_at_5": 1.0
+      "mrr": 0.5,
+      "ndcg_at_5": 0.6309,
+      "bm25_recall_at_5": 1.0,
+      "dense_recall_at_5": 1.0
     }
   ]
 }

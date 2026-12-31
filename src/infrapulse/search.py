@@ -14,7 +14,12 @@ from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
 import duckdb
+import numpy as np
+from sklearn.decomposition import TruncatedSVD
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.preprocessing import normalize
 
+from infrapulse.semantic import resolve_serving_relations
 from infrapulse.stores.base import SearchDocument, SearchResultItem
 
 EMBEDDING_DIM = 128
@@ -190,11 +195,54 @@ class SentenceTransformerEmbedder:
         return [[float(x) for x in row] for row in arrs]
 
 
+class TfidfSvdEmbedder:
+    """Offline LSA dense embedder (TF-IDF + TruncatedSVD) learned from the real project corpus."""
+
+    def __init__(self, dim: int = 64) -> None:
+        self.dim = dim
+        self.provider_name = f"offline_tfidf_svd_{dim}"
+        self._vectorizer = TfidfVectorizer(
+            ngram_range=(1, 2),
+            max_features=12_000,
+            sublinear_tf=True,
+            lowercase=True,
+        )
+        self._svd: TruncatedSVD | None = None
+
+    def fit_transform(self, texts: Sequence[str]) -> list[list[float]]:
+        if not texts:
+            return []
+        tfidf = self._vectorizer.fit_transform(list(texts))
+        n_comp = min(self.dim, max(1, min(tfidf.shape[0] - 1, tfidf.shape[1] - 1)))
+        self._svd = TruncatedSVD(n_components=n_comp, random_state=42)
+        reduced = self._svd.fit_transform(tfidf)
+        normed = normalize(reduced, norm="l2")
+        return [[round(float(x), 6) for x in row] for row in normed]
+
+    def embed(self, text: str) -> list[float]:
+        if self._svd is None:
+            raise RuntimeError("TfidfSvdEmbedder must be fitted with fit_transform() before embed().")
+        tfidf = self._vectorizer.transform([text])
+        reduced = self._svd.transform(tfidf)
+        normed = normalize(reduced, norm="l2")[0]
+        return [round(float(x), 6) for x in normed]
+
+    def embed_batch(self, texts: Sequence[str]) -> list[list[float]]:
+        if self._svd is None:
+            return self.fit_transform(texts)
+        tfidf = self._vectorizer.transform(list(texts))
+        reduced = self._svd.transform(tfidf)
+        normed = normalize(reduced, norm="l2")
+        return [[round(float(x), 6) for x in row] for row in normed]
+
+
 def get_embedding_provider(provider: str | None = None) -> EmbeddingProvider:
     """Resolve Tier 1 offline embedder or opt-in Tier 2 sentence-transformers embedder."""
     selected = (provider or os.getenv("INFRAPULSE_EMBEDDING_PROVIDER", "offline")).strip().lower()
     if selected in ("offline", "deterministic", "hash", ""):
         return DeterministicHashEmbedder(dim=EMBEDDING_DIM)
+    if selected in ("tfidf_svd", "lsa", "svd"):
+        return TfidfSvdEmbedder(dim=64)
     if selected in ("sentence-transformers", "sentence_transformers", "neural"):
         model_name = os.getenv(
             "INFRAPULSE_EMBEDDING_MODEL",
@@ -327,11 +375,13 @@ def fuse_hybrid_rankings(
 
 
 def load_documents_from_duckdb(db_path: Path) -> list[SearchDocument]:
-    """Load Silver flood-control projects from DuckDB as SearchDocument records."""
+    """Load flood-control projects from governed dbt Gold OBT (or Silver fallback) as SearchDocuments."""
     con = duckdb.connect(str(db_path), read_only=True)
     try:
+        relations = resolve_serving_relations(con)
+        proj_rel = relations["projects_serving"]
         rows = con.execute(
-            """
+            f"""
             SELECT
                 contract_id,
                 global_id,
@@ -343,7 +393,7 @@ def load_documents_from_duckdb(db_path: Path) -> list[SearchDocument]:
                 COALESCE(contractor_clean, ''),
                 infra_year,
                 COALESCE(CAST(contract_cost_php AS DOUBLE), 0.0)
-            FROM silver_flood_projects
+            FROM {proj_rel}
             WHERE contract_id IS NOT NULL AND TRIM(contract_id) <> ''
             ORDER BY contract_id ASC
             """
@@ -431,14 +481,26 @@ def run_search_evaluation(
     *,
     queries_path: Path = DEFAULT_SEARCH_QUERIES_PATH,
     corpus_path: Path = DEFAULT_EVAL_CORPUS_PATH,
+    db_path: Path | None = None,
     provider: str = "offline",
     k: int = 5,
     rrf_k: int = 60,
 ) -> dict[str, Any]:
-    """Evaluate Hybrid Semantic Search offline over real DPWH queries and compute Recall@5, MRR, NDCG@5."""
-    docs = load_documents_from_jsonl(corpus_path)
+    """Evaluate BM25-only, Dense-only, and Hybrid RRF offline over real DPWH queries."""
+    if db_path is not None and db_path.is_file():
+        docs = load_documents_from_duckdb(db_path)
+        corpus_source = f"duckdb_full_corpus:{db_path.name}"
+    else:
+        docs = load_documents_from_jsonl(corpus_path)
+        corpus_source = f"jsonl_eval_corpus:{corpus_path.name}"
+
     embedder = get_embedding_provider(provider)
-    doc_embeddings = embedder.embed_batch([d.searchable_text() for d in docs])
+    doc_texts = [d.searchable_text() for d in docs]
+    if isinstance(embedder, TfidfSvdEmbedder):
+        doc_embeddings = embedder.fit_transform(doc_texts)
+    else:
+        doc_embeddings = embedder.embed_batch(doc_texts)
+    doc_emb_matrix = np.asarray(doc_embeddings, dtype=float)
 
     queries: list[dict[str, Any]] = [
         json.loads(line)
@@ -447,51 +509,105 @@ def run_search_evaluation(
     ]
 
     per_query: list[dict[str, Any]] = []
-    recall_sum = 0.0
-    mrr_sum = 0.0
-    ndcg_sum = 0.0
+    totals: dict[str, dict[str, float]] = {
+        "bm25_only": {"recall_at_5": 0.0, "mrr": 0.0, "ndcg_at_5": 0.0},
+        "dense_only": {"recall_at_5": 0.0, "mrr": 0.0, "ndcg_at_5": 0.0},
+        "hybrid_rrf": {"recall_at_5": 0.0, "mrr": 0.0, "ndcg_at_5": 0.0},
+    }
 
     for q_row in queries:
         q_text = str(q_row["query"])
         relevant_ids = {str(cid) for cid in q_row["relevant_contract_ids"]}
         q_emb = embedder.embed(q_text)
-        hits = fuse_hybrid_rankings(
-            q_text,
-            docs,
-            doc_embeddings,
-            q_emb,
-            limit=max(k, 10),
-            rrf_k=rrf_k,
+        q_vec = np.asarray(q_emb, dtype=float)
+
+        # Fast vectorized dense cosine + Okapi BM25 + RRF
+        bm25_scores = score_bm25(q_text, docs)
+        bm25_order = sorted(
+            (i for i, s in enumerate(bm25_scores) if s > 0.0),
+            key=lambda i: (-bm25_scores[i], docs[i].contract_id),
         )
-        ranked_ids = [h.contract_id for h in hits]
-        m = compute_ir_metrics(ranked_ids, relevant_ids, k=k)
-        recall_sum += m["recall_at_k"]
-        mrr_sum += m["mrr"]
-        ndcg_sum += m["ndcg_at_k"]
+        if doc_emb_matrix.size > 0 and q_vec.size > 0:
+            norms = np.linalg.norm(doc_emb_matrix, axis=1) * max(float(np.linalg.norm(q_vec)), 1e-12)
+            dense_arr = np.divide(
+                doc_emb_matrix @ q_vec,
+                np.where(norms > 0.0, norms, 1.0),
+            )
+            dense_scores = dense_arr.tolist()
+        else:
+            dense_scores = [0.0] * len(docs)
+
+        dense_order = sorted(
+            (i for i, s in enumerate(dense_scores) if s > 0.0),
+            key=lambda i: (-dense_scores[i], docs[i].contract_id),
+        )
+
+        bm25_ids = [docs[i].contract_id for i in bm25_order[: max(k, 10)]]
+        dense_ids = [docs[i].contract_id for i in dense_order[: max(k, 10)]]
+
+        bm25_ranks = {doc_idx: rank for rank, doc_idx in enumerate(bm25_order, start=1)}
+        dense_ranks = {doc_idx: rank for rank, doc_idx in enumerate(dense_order, start=1)}
+        candidates = set(bm25_ranks.keys()) | set(dense_ranks.keys())
+        rrf_scored = sorted(
+            (
+                (
+                    (1.0 / (rrf_k + bm25_ranks[i]) if i in bm25_ranks else 0.0)
+                    + (1.0 / (rrf_k + dense_ranks[i]) if i in dense_ranks else 0.0),
+                    bm25_scores[i],
+                    dense_scores[i],
+                    docs[i].contract_id,
+                )
+                for i in candidates
+            ),
+            key=lambda t: (-t[0], -t[1], -t[2], t[3]),
+        )
+        hybrid_ids = [t[3] for t in rrf_scored[: max(k, 10)]]
+
+        m_bm25 = compute_ir_metrics(bm25_ids, relevant_ids, k=k)
+        m_dense = compute_ir_metrics(dense_ids, relevant_ids, k=k)
+        m_hybrid = compute_ir_metrics(hybrid_ids, relevant_ids, k=k)
+
+        for key, m in (("bm25_only", m_bm25), ("dense_only", m_dense), ("hybrid_rrf", m_hybrid)):
+            totals[key]["recall_at_5"] += m["recall_at_k"]
+            totals[key]["mrr"] += m["mrr"]
+            totals[key]["ndcg_at_5"] += m["ndcg_at_k"]
+
         per_query.append(
             {
                 "query_id": q_row["query_id"],
                 "query_type": q_row.get("query_type", "general"),
                 "query": q_text,
                 "relevant_contract_ids": sorted(relevant_ids),
-                "top_k_returned": ranked_ids[:k],
-                "recall_at_5": m["recall_at_k"],
-                "mrr": m["mrr"],
-                "ndcg_at_5": m["ndcg_at_k"],
+                "top_k_returned": hybrid_ids[:k],
+                "recall_at_5": m_hybrid["recall_at_k"],
+                "mrr": m_hybrid["mrr"],
+                "ndcg_at_5": m_hybrid["ndcg_at_k"],
+                "bm25_recall_at_5": m_bm25["recall_at_k"],
+                "dense_recall_at_5": m_dense["recall_at_k"],
             }
         )
 
     n = len(queries)
+    comparison = {
+        mode: {
+            "recall_at_5": round(vals["recall_at_5"] / n, 4) if n else 0.0,
+            "mrr": round(vals["mrr"] / n, 4) if n else 0.0,
+            "ndcg_at_5": round(vals["ndcg_at_5"] / n, 4) if n else 0.0,
+        }
+        for mode, vals in totals.items()
+    }
     return {
         "evaluated_at_utc": dt.datetime.now(dt.UTC).isoformat(),
         "provider": embedder.provider_name,
+        "corpus_source": corpus_source,
         "corpus_size": len(docs),
         "query_count": n,
         "k": k,
         "rrf_k": rrf_k,
-        "recall_at_5": round(recall_sum / n, 4) if n else 0.0,
-        "mrr": round(mrr_sum / n, 4) if n else 0.0,
-        "ndcg_at_5": round(ndcg_sum / n, 4) if n else 0.0,
+        "recall_at_5": comparison["hybrid_rrf"]["recall_at_5"],
+        "mrr": comparison["hybrid_rrf"]["mrr"],
+        "ndcg_at_5": comparison["hybrid_rrf"]["ndcg_at_5"],
+        "comparison": comparison,
         "per_query": per_query,
     }
 

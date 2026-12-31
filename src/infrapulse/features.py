@@ -155,9 +155,15 @@ def export_feature_snapshot(
             "global_id",
             "region_key",
             "infra_year",
+            "type_of_work",
+            "contractor_key",
+            "contractor_clean",
+            "is_joint_venture",
             "abc_php",
             "contract_cost_php",
             "budget_variance_pct",
+            "start_date",
+            "completion_date_original",
             "schedule_variance_days",
             "has_psgc_region_mismatch",
             "has_missing_municipality",
@@ -165,6 +171,12 @@ def export_feature_snapshot(
             if col in available:
                 select_exprs.append(col)
 
+        if "start_date" in available:
+            select_exprs.append("EXTRACT(MONTH FROM start_date)::INTEGER AS start_month")
+        if "start_date" in available and "completion_date_original" in available:
+            select_exprs.append(
+                "DATEDIFF('day', start_date, completion_date_original)::INTEGER AS planned_duration_days"
+            )
         if "contract_cost_php" in available and "abc_php" in available:
             select_exprs.append("(CAST(contract_cost_php AS DOUBLE) > CAST(abc_php AS DOUBLE)) AS cost_exceeds_abc")
         if "contract_cost_php" in available:
