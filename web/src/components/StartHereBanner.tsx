@@ -15,7 +15,7 @@ export function StartHereBanner() {
             New to Philippine flood-control data?
           </div>
           <p className="text-sm text-ink-primary">
-            This ledger checks 9,855 public DPWH contracts against official PSA geographic codes and
+            This ledger checks 9,855 completed DPWH projects against official PSA geographic codes and
             daily rainfall. Tap any <strong>?</strong> icon for plain-English definitions.
           </p>
         </div>
@@ -51,7 +51,7 @@ export function StartHereBanner() {
             <div className="font-semibold text-ink-primary">1. Budget ceiling (ABC)</div>
             <p>
               Under Philippine procurement law (RA 9184 and RA 12009), the Approved Budget for the
-              Contract (ABC) is the legal maximum bid price. Flagged over-ABC rows signal contracts
+              Contract (ABC) is the legal maximum bid price. Flagged over-ABC rows signal projects
               worth auditing.
             </p>
           </div>
@@ -77,7 +77,7 @@ export function StartHereBanner() {
           <div className="p-3 rounded bg-subtle space-y-1">
             <div className="font-semibold text-ink-primary">4. Rule-based triage + human review</div>
             <p>
-              Because 64.45% of contracts share one vague DPWH label, a 6-class rule set
+              Because 64.45% of projects share one vague DPWH label, a 6-class rule set
               identifies physical structures and escalates uncertain, over-ABC, or PHP 100M+ rows to
               humans.
             </p>

@@ -434,17 +434,17 @@ def _(eda, mo):
         f"""
     # InfraPulse PH: Six-Chapter Exploratory Data Story
 
-    **A plain-English audit of PHP {hero_cost['total_spend_php_b']:.2f}B across {hero_inv['silver_rows']:,} real Philippine flood-control contracts ({hero_inv['min_year']} to {hero_inv['max_year']}).**
+    **A plain-English audit of PHP {hero_cost['total_spend_php_b']:.2f}B across {hero_inv['silver_rows']:,} Philippine flood-control projects completed from {eda['coverage']['completion_window_start']} to {eda['coverage']['completion_window_end']}.**
 
     > **Live browser Python (Marimo WASM app mode with visible code):** Python is running live inside your browser through Pyodide WebAssembly with zero backend server. Hover over any of the 9 Apache ECharts visuals for exact numbers or save any chart as PNG, use the dropdowns, sliders, and checkboxes below to re-run calculations live, and use the code toggle to inspect or hide the Python source.
 
     This interactive notebook reads the same verified Gold JSON receipts (`eda.json`, `summary.json`, `eval.json`) that power the static web app. Every headline, distribution, anomaly, and limitation below traces to public records from BetterGov.PH (DPWH, MIT License), PSA PSGC, and Open-Meteo (CC BY 4.0).
 
     **Six questions this story answers:**
-    1. **What is in the ledger?** Which years have complete data, and which years are partial?
+    1. **What is in the ledger?** Which projects does the source include, and which does it leave out?
     2. **Where do raw spreadsheets break?** Date format collisions, missing towns, province mix-ups, and the `366x` join fan-out trap.
-    3. **Where does the money cluster?** Bimodal contract sizes, tight `ABC` bidding, `509` centavo overages vs `116` > `+1%` overages, and `109` multi-component packages.
-    4. **Do projects finish on time?** `911` contracts (`9.25%`) ran more than 30 days late, the longest by `4.5` years.
+    3. **Where does the money cluster?** Two common project sizes, tight `ABC` bidding, `509` centavo overages vs `116` > `+1%` overages, and `109` multi-component packages.
+    4. **Do projects finish on time?** `{hero_sv['over_30d_count']:,}` projects (`{hero_sv['over_30d_pct']:.2f}%`) ran more than 30 days late, a figure the completion window inflates.
     5. **Who builds the work, and where?** Why national fragmentation (`HHI = {eda['national_hhi']:.2f}`) hides high local concentration inside provinces.
     6. **Does spending match rain, and how do AI plus humans read `6,352` vague titles safely?**
     """
@@ -455,17 +455,17 @@ def _(eda, mo):
             mo.stat(
                 label="Awarded spend (Silver)",
                 value=f"PHP {hero_cost['total_spend_php_b']:.2f}B",
-                caption=f"{hero_inv['silver_rows']:,} contracts | {hero_inv['unique_contractors']:,} contractors",
+                caption=f"{hero_inv['silver_rows']:,} projects | {hero_inv['unique_contract_ids']:,} contracts",
             ),
             mo.stat(
-                label="Typical contract (Median)",
+                label="Typical project (Median)",
                 value=f"PHP {hero_cost['median_php_m']:.2f}M",
                 caption=f"Mean PHP {hero_cost['mean_php_m']:.2f}M | IQR PHP {hero_cost['iqr_php_m']:.2f}M",
             ),
             mo.stat(
                 label="Over 30 days late",
                 value=f"{hero_sv['over_30d_pct']:.1f}%",
-                caption=f"{hero_sv['over_30d_count']:,} contracts (max +{hero_sv['max_days']:,}d)",
+                caption=f"{hero_sv['over_30d_count']:,} projects (max +{hero_sv['max_days']:,}d)",
             ),
             mo.stat(
                 label="Over legal ABC ceiling",
@@ -487,16 +487,16 @@ def _(eda, mo, render_echarts_card):
     yr_labels = [str(y["infra_year"]) for y in years]
     yr_meta = {
         str(y["infra_year"]): (
-            f"Contracts: {y['project_count']:,} | Spend: PHP {y['spend_php_b']:.2f}B"
-            + (" (partial coverage)" if y["is_partial_coverage"] else " (main multi-year ledger)")
+            f"Projects: {y['project_count']:,} | Spend: PHP {y['spend_php_b']:.2f}B"
+            + (" (mostly outside the completion window)" if y["is_partial_coverage"] else " (main years)")
         )
         for y in years
     }
     coverage_chart = render_echarts_card(
         chart_id="ch1-coverage-by-year",
-        title="Chapter 1 chart: 92.9% of recorded contracts sit inside 2022 to 2024",
-        subtitle="Amber bars mark partial-coverage years (< 1% of rows each: 2018-2020 and 2025). Blue bars show main multi-year ledger coverage (2021-2024). Hover any bar for exact spend.",
-        aria_label="Interactive bar chart of flood-control contract counts by year from 2018 to 2025 showing partial reporting in 2018 to 2020 and 2025",
+        title="Chapter 1 chart: 92.9% of listed projects sit inside 2022 to 2024",
+        subtitle="The source lists only projects completed July 2022 to May 2025. Amber bars mark years mostly outside that window (< 1% of rows each). Hover any bar for exact spend.",
+        aria_label="Interactive bar chart of flood-control project counts by year from 2018 to 2025 showing few projects in 2018 to 2020 and 2025 because of the completion window",
         height=275,
         option={
             "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}},
@@ -504,10 +504,10 @@ def _(eda, mo, render_echarts_card):
             "_barTooltipMeta": yr_meta,
             "grid": {"left": 56, "right": 24, "top": 32, "bottom": 36},
             "xAxis": {"type": "category", "data": yr_labels, "axisLine": {"lineStyle": {"color": "#CBD5E1"}}},
-            "yAxis": {"type": "value", "name": "Contracts", "splitLine": {"lineStyle": {"color": "#F1F5F9"}}},
+            "yAxis": {"type": "value", "name": "Projects", "splitLine": {"lineStyle": {"color": "#F1F5F9"}}},
             "series": [
                 {
-                    "name": "Contracts",
+                    "name": "Projects",
                     "type": "bar",
                     "barMaxWidth": 46,
                     "data": [
@@ -530,14 +530,14 @@ def _(eda, mo, render_echarts_card):
         f"""
     ---
 
-    ## Chapter 1: What is in the ledger? (And which years are complete?)
+    ## Chapter 1: What is in the ledger? (And what is left out?)
 
-    Before trusting any chart, check whether every year has full reporting. InfraPulse PH joins three free public sources:
-    - **BetterGov.PH DPWH Flood-Control CSV** (MIT License): `{eda['inventory']['silver_rows']:,}` validated contracts (`{eda['inventory']['bronze_total_rows']:,}` raw Bronze rows across `{eda['inventory']['bronze_batch_count']}` historical pipeline batches).
+    Before trusting any chart, check what the source leaves out. Every project here was completed between `{eda['coverage']['completion_window_start']}` and `{eda['coverage']['completion_window_end']}`. Older work appears only if it finished after the window opened, and unfinished work never appears. InfraPulse PH joins three free public sources:
+    - **BetterGov.PH DPWH Flood-Control CSV** (MIT License): `{eda['inventory']['silver_rows']:,}` validated projects under `{eda['inventory']['unique_contract_ids']:,}` contracts (`{eda['inventory']['bronze_total_rows']:,}` raw Bronze rows across `{eda['inventory']['bronze_batch_count']}` historical pipeline batches).
     - **PSA PSGC Open API:** `17` official Philippine regions and `81` provinces used as the geographic truth check.
     - **Open-Meteo Historical Archive** (CC BY 4.0): `11,688` daily rainfall records (`2021-2024`) across `8` regional hubs.
 
-    Across the `{eda['inventory']['silver_rows']:,}` contracts, `{eda['coverage']['same_funding_and_infra_year_count']:,}` match `funding_year` to `infra_year` (only `{eda['coverage']['different_funding_year_count']}` differ).
+    Across the `{eda['inventory']['silver_rows']:,}` projects, `{eda['coverage']['same_funding_and_infra_year_count']:,}` match `funding_year` to `infra_year` (only `{eda['coverage']['different_funding_year_count']}` differ).
 
     ### Six physical structures explained plainly
     - **Revetment:** Stone, wire gabion baskets, or concrete armor laid on a riverbank slope to stop erosion.
@@ -551,7 +551,7 @@ def _(eda, mo, render_echarts_card):
 
     ch1_limit = mo.callout(
         mo.md(
-            "**What this data cannot prove (Coverage bias):** Low totals in `2018-2020` (`46` rows combined) and `2025` (`35` rows) reflect partial public reporting, not real national budget cuts. Year-over-year trend comparisons should focus on `2021-2024`."
+            "**What this data cannot prove (Coverage bias):** Yearly totals here are not budgets. Low totals in `2018-2020` (`46` rows combined) and `2025` (`35` rows) come from the completion window. `2021` and `2024` are also incomplete, so treat year-over-year comparisons as rough."
         ),
         kind="warn",
     )
@@ -589,14 +589,14 @@ def _(eda, mo, render_echarts_card):
         for p in psgc_items
     ]
     psgc_meta = {
-        lbl: f"{p['count']} contracts ({'Legacy BARMM boundary overlap' if 'Bangsamoro' in p['expected_psgc_region'] else 'Same-name town mix-up'})"
+        lbl: f"{p['count']} projects ({'Legacy BARMM boundary overlap' if 'Bangsamoro' in p['expected_psgc_region'] else 'Same-name town mix-up'})"
         for lbl, p in zip(psgc_labels, psgc_items, strict=True)
     }
     psgc_chart = render_echarts_card(
         chart_id="ch2-psgc-mismatches",
         title="Chapter 2 chart: 60 PSGC geographic mismatches split into two clear error types",
         subtitle="Amber bars (26 rows): BARMM provinces logged under Region IX or Region X. Red bars (33 rows): Region IV-B records pointing to provinces in other regions.",
-        aria_label="Interactive horizontal bar chart showing the top 8 PSGC region mismatch pairs across 60 contracts",
+        aria_label="Interactive horizontal bar chart showing the top 8 PSGC region mismatch pairs across 60 projects",
         height=max(240, 32 * len(psgc_items) + 44),
         option={
             "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}},
@@ -644,8 +644,8 @@ def _(eda, mo, render_echarts_card):
     if fp:
         fanout_md = (
             f"**4. The {fp['inflation_multiplier']}x Join Fan-Out Trap ({fp['region_key']}, {fp['infra_year']}):** "
-            f"Summing `fact_flood_projects` at its true contract grain yields `{fp['true_rows']:,}` rows totaling **PHP {fp['true_spend_php_b']:.2f}B**. "
-            f"Naively joining contracts straight to `fact_weather_daily` (366 daily rows in leap year 2024) explodes to `{fp['naive_joined_rows']:,}` rows totaling **PHP {fp['naive_spend_php_b']:,.2f}B (PHP {fp['naive_spend_php_b'] / 1000:.2f} trillion)**, inflating public spending **{fp['inflation_multiplier']}x**."
+            f"Summing `fact_flood_projects` at its true project grain yields `{fp['true_rows']:,}` rows totaling **PHP {fp['true_spend_php_b']:.2f}B**. "
+            f"Naively joining projects straight to `fact_weather_daily` (366 daily rows in leap year 2024) explodes to `{fp['naive_joined_rows']:,}` rows totaling **PHP {fp['naive_spend_php_b']:,.2f}B (PHP {fp['naive_spend_php_b'] / 1000:.2f} trillion)**, inflating public spending **{fp['inflation_multiplier']}x**."
         )
 
     ch2_callout = mo.callout(
@@ -750,13 +750,13 @@ def _(eda, mo, render_echarts_card):
     cost_items = list(reversed(ch3_cd["buckets"]))
     cost_labels = [b["label"] for b in cost_items]
     cost_meta = {
-        b["label"]: f"{b['count']:,} contracts ({b['pct']:.1f}%) | Spend: PHP {b['spend_php_b']:.2f}B"
+        b["label"]: f"{b['count']:,} projects ({b['pct']:.1f}%) | Spend: PHP {b['spend_php_b']:.2f}B"
         for b in cost_items
     }
     cost_chart = render_echarts_card(
         chart_id="ch3a-cost-distribution",
-        title="Chapter 3a chart: Bimodal contract sizes peak at PHP 25M-50M and PHP 75M-100M",
-        subtitle="Nearly 39% of all national spending (PHP 211.11B across 2,295 contracts) sits inside the PHP 75M-100M bracket just below the PHP 100M threshold.",
+        title="Chapter 3a chart: Project sizes peak at PHP 25M-50M and PHP 75M-100M",
+        subtitle="Nearly 39% of all national spending (PHP 211.11B across 2,295 projects) sits inside the PHP 75M-100M bracket just below the PHP 100M threshold.",
         aria_label="Interactive horizontal bar chart of contract cost distribution showing two peaks at 25M-50M and 75M-100M PHP",
         height=max(240, 34 * len(cost_items) + 44),
         option={
@@ -789,13 +789,13 @@ def _(eda, mo, render_echarts_card):
     bv_items = list(reversed(ch3_bv["buckets"]))
     bv_labels = [b["label"] for b in bv_items]
     bv_meta = {
-        b["label"]: f"{b['count']:,} contracts ({b['pct']:.1f}%) | Spend: PHP {b['spend_php_b']:.2f}B"
+        b["label"]: f"{b['count']:,} projects ({b['pct']:.1f}%) | Spend: PHP {b['spend_php_b']:.2f}B"
         for b in bv_items
     }
     bv_chart = render_echarts_card(
         chart_id="ch3b-abc-variance",
-        title="Chapter 3b chart: 62.7% of contracts land within -0.5% to 0% of the legal ABC ceiling",
-        subtitle=f"Red bars isolate all {ch3_bv['over_abc_total_count']} strict over-ABC contracts ({ch3_bv['over_abc_rounding_only_count']} near-zero centavo overages + 145 up to +1% + 116 strictly above +1%).",
+        title="Chapter 3b chart: 62.7% of projects land within -0.5% to 0% of the legal ABC ceiling",
+        subtitle=f"Red bars isolate all {ch3_bv['over_abc_total_count']} strict over-ABC projects ({ch3_bv['over_abc_rounding_only_count']} near-zero centavo overages + 145 up to +1% + 116 strictly above +1%).",
         aria_label="Interactive horizontal bar chart of budget variance relative to legal ABC ceiling",
         height=max(240, 34 * len(bv_items) + 44),
         option={
@@ -836,13 +836,13 @@ def _(eda, mo, render_echarts_card):
     ## Chapter 3: Follow the money, the legal ABC ceiling, and 109 multi-component packages
 
     Comparing robust statistics against the simple average shows how right-skewed public spending is without deleting a single outlier:
-    - **Median (exact middle contract):** `PHP {ch3_cd['median_php_m']:.2f}M` (Q25 `PHP {ch3_cd['q25_php_m']:.2f}M`, Q75 `PHP {ch3_cd['q75_php_m']:.2f}M`, IQR `PHP {ch3_cd['iqr_php_m']:.2f}M`, MAD `PHP {ch3_cd['mad_php_m']:.2f}M`).
-    - **Mean (average):** `PHP {ch3_cd['mean_php_m']:.2f}M` (SD `PHP {ch3_cd['sd_php_m']:.2f}M`), pulled up by large contracts (`P95 = PHP {ch3_cd['p95_php_m']:.2f}M`, max `PHP {ch3_cd['max_php_m']:.2f}M`).
+    - **Median (exact middle project):** `PHP {ch3_cd['median_php_m']:.2f}M` (Q25 `PHP {ch3_cd['q25_php_m']:.2f}M`, Q75 `PHP {ch3_cd['q75_php_m']:.2f}M`, IQR `PHP {ch3_cd['iqr_php_m']:.2f}M`, MAD `PHP {ch3_cd['mad_php_m']:.2f}M`).
+    - **Mean (average):** `PHP {ch3_cd['mean_php_m']:.2f}M` (SD `PHP {ch3_cd['sd_php_m']:.2f}M`), pulled up by large projects (`P95 = PHP {ch3_cd['p95_php_m']:.2f}M`, max `PHP {ch3_cd['max_php_m']:.2f}M`).
     - **5% Trimmed Mean:** `PHP {ch3_cd['trimmed_mean_5pct_php_m']:.2f}M` (removing the top and bottom 5% moves the mean `PHP {ch3_cd['mean_php_m'] - ch3_cd['trimmed_mean_5pct_php_m']:.2f}M` closer to the median).
 
     ### Reading the legal ABC ceiling honestly
     Under **RA 9184 Section 31** (carried into **RA 12009**), the **Approved Budget for the Contract (`ABC`)** is the strict legal maximum bid price. Across all `{ch3_bv['count']:,}` rows:
-    - **Median variance is `{ch3_bv['median_pct']:.2f}%`**, and **`{ch3_bv['exact_equal_abc_count']:,}` contracts (`{100.0 * ch3_bv['exact_equal_abc_count'] / ch3_bv['count']:.2f}%`)** match `ABC` to the exact centavo.
+    - **Median variance is `{ch3_bv['median_pct']:.2f}%`**, and **`{ch3_bv['exact_equal_abc_count']:,}` projects (`{100.0 * ch3_bv['exact_equal_abc_count'] / ch3_bv['count']:.2f}%`)** match `ABC` to the exact centavo.
     - **Inside the `{ch3_bv['over_abc_total_count']}` over-ABC rows (`{ch3_bv['over_abc_pct']:.2f}%`):** `{ch3_bv['over_abc_rounding_only_count']}` exceed `ABC` by less than `0.005%` (rounding to `0.00%`), `145` sit between `0.005%` and `+1%`, and **`116` exceed `ABC` by more than `+1%`** (`PHP 6.07B`, topped by `22JA0038` at `+7.72%`, `22JA0040` at `+4.48%`, and `23I00087` at `+3.26%`).
     - **Why the lowest row reads `{ch3_bv['min_pct']:.2f}%` (`{ch3_bv['multi_component_contract_ids']}` multi-component contracts):** Contract `23FA0034` (Albay, Region V) splits one parent `ABC` (`PHP 118.74M`) across three sub-project rows (`PHP 2.94M`, `PHP 19.30M`, and `PHP 96.50M`) that sum to the exact `PHP 118.74M` parent `ABC`. Deep negative variance reflects package splitting, not a 97% discount.
     """
@@ -865,14 +865,14 @@ def _(eda, mo, render_echarts_card):
     sv_items = list(reversed(ch4_sv["buckets"]))
     sv_labels = [b["label"] for b in sv_items]
     sv_meta = {
-        b["label"]: f"{b['count']:,} contracts ({b['pct']:.1f}%) | Spend: PHP {b['spend_php_b']:.2f}B"
+        b["label"]: f"{b['count']:,} projects ({b['pct']:.1f}%) | Spend: PHP {b['spend_php_b']:.2f}B"
         for b in sv_items
     }
     sv_chart = render_echarts_card(
         chart_id="ch4-schedule-variance",
-        title=f"Chapter 4 chart: {ch4_sv['over_30d_pct']:.1f}% of dated contracts ran more than 30 days late",
-        subtitle=f"0 to +1 day counts as on time. {ch4_sv['one_day_after_count']:,} contracts are dated exactly one day after target.",
-        aria_label="Interactive horizontal bar chart of schedule variance buckets across 9,855 contracts",
+        title=f"Chapter 4 chart: {ch4_sv['over_30d_pct']:.1f}% of dated projects ran more than 30 days late",
+        subtitle=f"0 to +1 day counts as on time. {ch4_sv['one_day_after_count']:,} projects are dated exactly one day after target.",
+        aria_label="Interactive horizontal bar chart of schedule variance buckets across 9,855 projects",
         height=max(240, 34 * len(sv_items) + 44),
         option={
             "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}},
@@ -925,17 +925,19 @@ def _(eda, mo, render_echarts_card):
         f"""
     ---
 
-    ## Chapter 4: Follow the clock (`{ch4_sv['over_30d_count']:,}` contracts ran more than 30 days late)
+    ## Chapter 4: Follow the clock (`{ch4_sv['over_30d_count']:,}` projects ran more than 30 days late)
 
-    Out of `{ch4_sv['dated_count']:,}` contracts with an original target completion date (`{ch4_sv['missing_target_date_count']}` missing), **`{ch4_sv['late_count']:,}` (`{ch4_sv['late_pct']:.2f}%`) finished late**, **`{ch4_sv['early_count']:,}` finished early**, and **`{ch4_sv['on_time_count']:,}` were on time**.
+    Out of `{ch4_sv['dated_count']:,}` projects with an original target completion date (`{ch4_sv['missing_target_date_count']}` missing), **`{ch4_sv['late_count']:,}` (`{ch4_sv['late_pct']:.2f}%`) finished late**, **`{ch4_sv['early_count']:,}` finished early**, and **`{ch4_sv['on_time_count']:,}` were on time**.
 
-    On time includes `{ch4_sv['one_day_after_count']:,}` contracts dated exactly one day after target. That spike looks like a date recording convention, but the source does not document it. `620` contracts took `31` to `180` extra days, and **`291` contracts worth `PHP 12.44B` ran more than 6 months (`> 180` days) late**. All four longest delays (`18EB0118` at `+1,628` days, plus `18EB0112`, `18EB0114`, and `18EB0117`) started on `2018-04-20` in Occidental Mindoro (`Region IV-B`).
+    On time includes `{ch4_sv['one_day_after_count']:,}` projects dated exactly one day after target. That spike looks like a date recording convention, but the source does not document it. `620` projects took `31` to `180` extra days, and **`291` projects worth `PHP 12.44B` ran more than 6 months (`> 180` days) late**. All four longest delays (`18EB0118` at `+1,628` days, plus `18EB0112`, `18EB0114`, and `18EB0117`) started on `2018-04-20` in Occidental Mindoro (`Region IV-B`).
+
+    **The completion window inflates the late count.** `{ch4_sv['due_before_window_count']:,}` projects were due before `{eda['coverage']['completion_window_start']}`, so they are listed only because they finished after their due date. `{ch4_sv['due_before_window_over_30d_count']:,}` of them were more than 30 days late. Without them, the rate falls from `{ch4_sv['over_30d_pct']:.2f}%` to `{ch4_sv['due_in_window_over_30d_pct']:.2f}%`.
     """
     )
 
     ch4_limit = mo.callout(
         mo.md(
-            "**What this data cannot prove:** Public contract dates do not record the cause of delay (such as typhoon suspensions, right-of-way disputes, pandemic shutdowns, or contractor capacity)."
+            "**What this data cannot prove:** The true late rate, because projects still unfinished in May 2025 are missing. The dates also do not record why a project slipped."
         ),
         kind="warn",
     )
@@ -969,7 +971,7 @@ def _(eda, mo, region_picker, regional_rows, render_echarts_card, top_contracts_
     reg_items = list(reversed(top10_reg))
     reg_labels = [r[0] for r in reg_items]
     reg_meta = {
-        r[0]: f"Spend: PHP {r[2]:.2f}B ({r[3]:.1f}% of national) | Contracts: {r[1]:,}"
+        r[0]: f"Spend: PHP {r[2]:.2f}B ({r[3]:.1f}% of national) | Projects: {r[1]:,}"
         for r in reg_items
     }
     regional_chart = render_echarts_card(
@@ -1017,7 +1019,7 @@ def _(eda, mo, region_picker, regional_rows, render_echarts_card, top_contracts_
     hhi_chart = render_echarts_card(
         chart_id="ch5b-local-hhi",
         title=f"Chapter 5b chart: National HHI ({eda['national_hhi']:.2f}) hides 4 highly concentrated local markets (>= 2,500)",
-        subtitle=f"Top 10 provinces/cities with at least {eda['local_hhi_min_projects']} contracts. Vertical dashed lines mark DOJ/FTC moderate (1,500) and high (2,500) concentration thresholds.",
+        subtitle=f"Top 10 provinces/cities with at least {eda['local_hhi_min_projects']} projects. Vertical dashed lines mark DOJ/FTC moderate (1,500) and high (2,500) concentration thresholds.",
         aria_label="Interactive horizontal bar chart comparing local provincial contractor HHI scores against 1500 and 2500 thresholds",
         height=max(290, 30 * len(hhi_items) + 48),
         option={
@@ -1079,7 +1081,7 @@ def _(eda, mo, region_picker, regional_rows, render_echarts_card, top_contracts_
     jv_table = [
         {
             "Contractor type": j["group"],
-            "Contracts": f"{j['project_count']:,}",
+            "Projects": f"{j['project_count']:,}",
             "Total spend (PHP B)": f"{j['spend_php_b']:.2f} ({j['spend_share_pct']:.1f}%)",
             "Median cost (PHP M)": f"{j['median_cost_php_m']:.2f}",
             "Mean cost (PHP M)": f"{j['mean_cost_php_m']:.2f}",
@@ -1091,7 +1093,7 @@ def _(eda, mo, region_picker, regional_rows, render_echarts_card, top_contracts_
     coord = eda["coordinates"]
     top_pin = coord["top_shared_points"][0] if coord["top_shared_points"] else None
     pin_note = (
-        f"Up to `{top_pin['project_count']}` contracts share one exact site pin (`{top_pin['latitude']}, {top_pin['longitude']}` in {top_pin['sample_province']})."
+        f"Up to `{top_pin['project_count']}` projects share one exact site pin (`{top_pin['latitude']}, {top_pin['longitude']}` in {top_pin['sample_province']})."
         if top_pin
         else ""
     )
@@ -1102,10 +1104,10 @@ def _(eda, mo, region_picker, regional_rows, render_echarts_card, top_contracts_
 
     ## Chapter 5: Who builds it, and where? (National competition vs local concentration)
 
-    At the national level, the **Herfindahl-Hirschman Index (`HHI = {eda['national_hhi']:.2f}`)** looks highly competitive (below `1,500`; the top firm holds just `1.51%`). Zooming into provinces with at least `{eda['local_hhi_min_projects']}` contracts reveals **Simpson's Paradox**:
+    At the national level, the **Herfindahl-Hirschman Index (`HHI = {eda['national_hhi']:.2f}`)** looks highly competitive (below `1,500`; the top firm holds just `1.51%`). Zooming into provinces with at least `{eda['local_hhi_min_projects']}` projects reveals **Simpson's Paradox**:
     - **Four provinces/cities exceed `2,500` (highly concentrated):** `MUNTINLUPA CITY` (`3,055.6`), `APAYAO` (`2,834.0`), `IFUGAO` (`2,570.1`), and `LAS PIÑAS CITY` (`2,530.8`), where one firm holds `46.2%` to `52.5%` of local spend.
     - **Large moderately concentrated markets (`1,500-2,499`):** `ABRA` (`2,399.6` across `105` projects worth `PHP 7.65B` and only `12` unique contractors) and `BUKIDNON` (`1,939.2` across `110` projects worth `PHP 7.70B`).
-    - **Joint ventures vs solo contractors:** Joint ventures win contracts **60% larger at the median** (`PHP 77.16M` vs `PHP 48.25M`) and represent `19.34%` of national funding (`PHP 105.93B`).
+    - **Joint ventures vs solo contractors:** Joint ventures win projects **60% larger at the median** (`PHP 77.16M` vs `PHP 48.25M`) and represent `19.34%` of national funding (`PHP 105.93B`).
     - **Coordinate sanity check:** `{coord['in_ph_bounding_box_count']:,}` of `{coord['total_rows']:,}` rows (`100%`) fall inside the Philippines bounding box (`lat` `{coord['min_lat']:.2f}` to `{coord['max_lat']:.2f} N`, `lon` `{coord['min_lon']:.2f}` to `{coord['max_lon']:.2f} E`), with `0` null-island errors. {pin_note}
     """
     )
@@ -1233,14 +1235,14 @@ def _(
     cls_items = list(reversed(flt["classes"]))
     cls_labels = [c["predicted_class"] for c in cls_items]
     cls_meta = {
-        c["predicted_class"]: f"{c['project_count']:,} contracts ({c['project_share_pct']:.1f}%) | Spend: PHP {c['spend_php_b']:.2f}B"
+        c["predicted_class"]: f"{c['project_count']:,} projects ({c['project_share_pct']:.1f}%) | Spend: PHP {c['spend_php_b']:.2f}B"
         for c in cls_items
     }
     triage_chart = render_echarts_card(
         chart_id="ch6b-full-ledger-triage",
-        title=f"Chapter 6b chart: Full-ledger AI triage across all {flt['total_projects']:,} contracts ({flt['escalated_pct']:.1f}% escalate safely)",
-        subtitle="Amber bar shows 5,781 contracts whose raw titles omit a concrete physical structure and route safely to human review instead of guessing.",
-        aria_label="Interactive horizontal bar chart of full-ledger 6-class AI triage predictions across all 9,855 contracts",
+        title=f"Chapter 6b chart: Full-ledger AI triage across all {flt['total_projects']:,} projects ({flt['escalated_pct']:.1f}% escalate safely)",
+        subtitle="Amber bar shows 5,781 projects whose raw titles omit a concrete physical structure and route safely to human review instead of guessing.",
+        aria_label="Interactive horizontal bar chart of full-ledger 6-class AI triage predictions across all 9,855 projects",
         height=max(240, 34 * len(cls_items) + 44),
         option={
             "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}},
@@ -1287,9 +1289,9 @@ def _(
     Across 8 regional hubs (`2021-2024`), **Region XI (Davao)** recorded the highest average rain (`3,666 mm/yr`) with `PHP 20.53B` in flood-control spending, while **Region III (Central Luzon)** averaged `2,282 mm/yr` and received `PHP 97.30B`. Rainfall alone does not measure flood danger because flat, heavily populated river basins (like Pampanga and Bulacan in Region III) receive massive upstream runoff.
 
     ### Balanced check (`28.67%` escalated) vs full real ledger (`{flt['escalated_pct']:.2f}%` escalated)
-    Because **`{flt['generic_type_of_work_count']:,}` contracts (`{flt['generic_type_of_work_pct']:.2f}%`)** carry the vague label `Construction of Flood Mitigation Structure`, our 6-class rules are checked against `{eval_baseline['total_samples']}` rule-derived labels (`{eval_baseline['macro_f1']:.4f}` Macro F1). That shows the rules are stable, not that they are accurate. A separate blind check on 150 other contracts, labeled by an AI model and not yet by a person, is in the web app's ML & AI Lab. Running them across all `{flt['total_projects']:,}` real contracts tells the honest operational story:
-    - **`{flt['auto_approved_count']:,}` contracts (`{flt['auto_approved_pct']:.2f}%`)** auto-approve into concrete structures (`1,392` floodwall/revetment, `1,235` drainage/pumping, `925` slope protection, `404` dike/levee, `118` dredging/desilting).
-    - **`{flt['escalated_count']:,}` contracts (`{flt['escalated_pct']:.2f}%`)** escalate to human review across four triggers: low confidence `< 80%` (`5,781`), `cost_exceeds_abc` (`770`), high value `>= PHP 100M` (`599`), and `psgc_region_mismatch` (`60`).
+    Because **`{flt['generic_type_of_work_count']:,}` projects (`{flt['generic_type_of_work_pct']:.2f}%`)** carry the vague label `Construction of Flood Mitigation Structure`, our 6-class rules are checked against `{eval_baseline['total_samples']}` rule-derived labels (`{eval_baseline['macro_f1']:.4f}` Macro F1). That shows the rules are stable, not that they are accurate. A separate blind check on 150 other contracts, labeled by an AI model and not yet by a person, is in the web app's ML & AI Lab. Running them across all `{flt['total_projects']:,}` real projects tells the honest operational story:
+    - **`{flt['auto_approved_count']:,}` projects (`{flt['auto_approved_pct']:.2f}%`)** auto-approve into concrete structures (`1,392` floodwall/revetment, `1,235` drainage/pumping, `925` slope protection, `404` dike/levee, `118` dredging/desilting).
+    - **`{flt['escalated_count']:,}` projects (`{flt['escalated_pct']:.2f}%`)** escalate to human review across four triggers: low confidence `< 80%` (`5,781`), `cost_exceeds_abc` (`770`), high value `>= PHP 100M` (`599`), and `psgc_region_mismatch` (`60`).
 
     ### Try the 4-trigger classifier live
     """

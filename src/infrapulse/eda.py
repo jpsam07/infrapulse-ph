@@ -58,6 +58,7 @@ class InventoryAudit(BaseModel):
     latest_batch_id: str | None
     latest_batch_rows: int
     silver_rows: int
+    unique_contract_ids: int
     quarantine_rows: int
     dq_findings_rows: int
     unique_contractors: int
@@ -122,6 +123,9 @@ class ScheduleVarianceAudit(BaseModel):
     one_day_after_count: int
     over_30d_count: int
     over_30d_pct: float
+    due_before_window_count: int
+    due_before_window_over_30d_count: int
+    due_in_window_over_30d_pct: float
     min_days: int | None
     q25_days: float | None
     median_days: float | None
@@ -141,6 +145,8 @@ class YearCoverageRow(BaseModel):
 
 
 class CoverageAudit(BaseModel):
+    completion_window_start: str | None
+    completion_window_end: str | None
     by_year: list[YearCoverageRow]
     same_funding_and_infra_year_count: int
     different_funding_year_count: int
@@ -382,11 +388,18 @@ def compute_eda_report(
         )
         meta_row = _fetch_one(
             con,
-            "SELECT COUNT(DISTINCT contractor_clean), MIN(infra_year), MAX(infra_year) FROM silver_flood_projects",
+            """
+            SELECT COUNT(DISTINCT contractor_clean), MIN(infra_year), MAX(infra_year),
+                   COUNT(DISTINCT contract_id), MIN(completion_date_actual), MAX(completion_date_actual)
+            FROM silver_flood_projects
+            """,
         )
         unique_contractors = int(meta_row[0]) if meta_row[0] is not None else 0
         min_year = int(meta_row[1]) if meta_row[1] is not None else None
         max_year = int(meta_row[2]) if meta_row[2] is not None else None
+        unique_contract_ids = int(meta_row[3] or 0)
+        # The source lists only work completed inside this window (ADR-0017)
+        window_start, window_end = meta_row[4], meta_row[5]
 
         bronze_cols = [
             str(r[0])
@@ -448,6 +461,7 @@ def compute_eda_report(
             latest_batch_id=latest_batch_id,
             latest_batch_rows=latest_batch_rows,
             silver_rows=silver_rows,
+            unique_contract_ids=unique_contract_ids,
             quarantine_rows=quarantine_rows,
             dq_findings_rows=dq_findings_rows,
             unique_contractors=unique_contractors,
@@ -688,12 +702,19 @@ def compute_eda_report(
                 ROUND(QUANTILE_CONT(schedule_variance_days, 0.75), 1),
                 MAX(schedule_variance_days),
                 SUM(CASE WHEN schedule_variance_days = 1 THEN 1 ELSE 0 END),
-                SUM(CASE WHEN schedule_variance_days > 30 THEN 1 ELSE 0 END)
+                SUM(CASE WHEN schedule_variance_days > 30 THEN 1 ELSE 0 END),
+                SUM(CASE WHEN completion_date_original < CAST(? AS DATE) THEN 1 ELSE 0 END),
+                SUM(CASE WHEN completion_date_original < CAST(? AS DATE)
+                          AND schedule_variance_days > 30 THEN 1 ELSE 0 END)
             FROM silver_flood_projects
             """,
+            [window_start, window_start],
         )
         dated_count = int(sv_stats[0] or 0)
         late_count = int(sv_stats[4] or 0)
+        over_30d_count = int(sv_stats[12] or 0)
+        due_before_window = int(sv_stats[13] or 0)
+        due_before_window_late = int(sv_stats[14] or 0)
 
         sv_bucket_order = [
             "Early (> 30d)",
@@ -742,8 +763,13 @@ def compute_eda_report(
             late_count=late_count,
             late_pct=_pct(late_count, dated_count),
             one_day_after_count=int(sv_stats[11] or 0),
-            over_30d_count=int(sv_stats[12] or 0),
-            over_30d_pct=_pct(int(sv_stats[12] or 0), dated_count),
+            over_30d_count=over_30d_count,
+            over_30d_pct=_pct(over_30d_count, dated_count),
+            due_before_window_count=due_before_window,
+            due_before_window_over_30d_count=due_before_window_late,
+            due_in_window_over_30d_pct=_pct(
+                over_30d_count - due_before_window_late, dated_count - due_before_window
+            ),
             min_days=int(sv_stats[5]) if sv_stats[5] is not None else None,
             q25_days=float(sv_stats[6]) if sv_stats[6] is not None else None,
             median_days=float(sv_stats[7]) if sv_stats[7] is not None else None,
@@ -788,6 +814,8 @@ def compute_eda_report(
             """,
         )
         coverage = CoverageAudit(
+            completion_window_start=str(window_start) if window_start is not None else None,
+            completion_window_end=str(window_end) if window_end is not None else None,
             by_year=by_year,
             same_funding_and_infra_year_count=int(lag_row[0] or 0),
             different_funding_year_count=int(lag_row[1] or 0),
@@ -1131,11 +1159,11 @@ def compute_eda_report(
         ordered_traces = [trace_by_id[cid] for cid in FEATURED_TRACE_IDS if cid in trace_by_id]
 
         caveats = [
-            "Coverage bias: 2018-2020 (46 rows) and 2025 (35 rows) have partial public reporting; year-over-year drops in those years reflect incomplete coverage, not real budget cuts.",
+            f"Coverage bias: the source lists only projects completed from {window_start} to {window_end}. Early years show only work that finished late enough to enter the window, and recent years omit unfinished work, so yearly totals are not budgets.",
             "Multi-component contracts: 109 ContractIDs span multiple sub-project rows that repeat the parent contract ABC (such as 23FA0034, whose 3 rows of PHP 2.94M, 19.30M, and 96.50M sum to the exact PHP 118.74M ABC). Deep negative variance rows reflect package splitting, not 97% price discounts.",
             "Audit signals are not legal findings: Cost-over-ABC rows, PSGC mismatches, late completions, and high local contractor HHI flag records for human inspection, not proof of corruption.",
             "Rainfall is not a complete flood-risk measure: Open-Meteo covers 8 regional hubs (2021-2024) and omits river-basin runoff, elevation, and population density.",
-            "Shared coordinates: All 9,855 coordinates fall inside the Philippines bounding box, but multiple contracts can share one river or district reference pin.",
+            "Shared coordinates: All coordinates in the full ledger fall inside the Philippines bounding box, but several projects can share one river or district reference pin.",
             "Exploratory vs causal scope: Patterns in this EDA generate testable audit questions and do not establish causal claims.",
         ]
 

@@ -42,9 +42,13 @@ export interface ProvenanceSource {
 
 export interface SummaryData {
   exported_at_utc: string;
+  source_last_edited: string | null;
   semantic_source?: string;
   totals: {
     project_count: number;
+    contract_count: number;
+    completion_window_start: string | null;
+    completion_window_end: string | null;
     total_contract_cost_php: number;
     psgc_mismatch_count: number;
     missing_municipality_count: number;
@@ -250,6 +254,7 @@ export interface InventoryAudit {
   latest_batch_id: string | null;
   latest_batch_rows: number;
   silver_rows: number;
+  unique_contract_ids: number;
   quarantine_rows: number;
   dq_findings_rows: number;
   unique_contractors: number;
@@ -314,6 +319,9 @@ export interface ScheduleVarianceAudit {
   one_day_after_count: number;
   over_30d_count: number;
   over_30d_pct: number;
+  due_before_window_count: number;
+  due_before_window_over_30d_count: number;
+  due_in_window_over_30d_pct: number;
   min_days: number | null;
   q25_days: number | null;
   median_days: number | null;
@@ -333,6 +341,8 @@ export interface YearCoverageRow {
 }
 
 export interface CoverageAudit {
+  completion_window_start: string | null;
+  completion_window_end: string | null;
   by_year: YearCoverageRow[];
   same_funding_and_infra_year_count: number;
   different_funding_year_count: number;
