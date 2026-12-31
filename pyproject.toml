@@ -1,8 +1,10 @@
 [project]
 name = "infrapulse-ph"
-version = "0.1.0"
+version = "2.0.0"
 description = "Philippine public flood-control infrastructure warehouse, data quality gate, and evaluated AI triage platform."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
     "alembic>=1.14.0",
@@ -17,7 +19,7 @@ dependencies = [
     "prometheus-client>=0.27.0",
     "pydantic>=2.14.4",
     "pyyaml>=6.0.5",
-    "scikit-learn>=1.9.1",
+    "scikit-learn>=1.9.1,<1.10",
     "scipy>=1.17.1",
     "sqlalchemy>=2.0.0",
     "statsmodels>=0.15.0",
@@ -48,6 +50,7 @@ ml = [
 ]
 dev = [
     { include-group = "notebook" },
+    "httpx2>=2.0.0",
     "mypy>=2.5.0",
     "pytest>=8.3.0",
     "ruff>=0.8.0",
