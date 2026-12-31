@@ -1,0 +1,6 @@
+schema: spec-driven
+created: 2026-12-31
+goal: Upgrade InfraPulse PH lakehouse core to exact DECIMAL(18,2) financial
+  integrity, ODCS YAML contracts, dlt incremental ingestion, zero-JVM delta-rs
+  Delta Lake with Apache XTable Iceberg export, AWAP atomic publish, real-data
+  SCD Type 2, and sequential infra_year cumulative marts.

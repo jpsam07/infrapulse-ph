@@ -27,3 +27,8 @@ Create an ADR only when all three criteria hold:
 | [0005](0005-static-react-echarts-and-compact-gold-json.md) | Build a static React + TypeScript + ECharts portfolio app backed by compact Gold JSON snapshots | Accepted | 2026-12-28 |
 | [0006](0006-phased-eda-storytelling-and-accessible-scrollytelling.md) | Adopt a phased EDA storytelling architecture with accessible sticky scrollytelling | Accepted | 2026-12-29 |
 | [0007](0007-interactive-marimo-wasm-notebook-architecture.md) | Adopt browser-executed Marimo html-wasm notebook backed by Gold JSON snapshots | Accepted | 2026-12-29 |
+| [0008](0008-delta-rs-xtable-and-seaweedfs-lakehouse.md) | Adopt zero-JVM Delta Lake (delta-rs), Apache XTable Iceberg export, and SeaweedFS S3 | Accepted | 2026-12-31 |
+| [0009](0009-decimal-financial-integrity-awap-scd2-and-cumulative-marts.md) | Enforce exact DECIMAL(18,2) financial arithmetic, AWAP swaps, real-data SCD2, and cumulative marts | Accepted | 2026-12-31 |
+| [0010](0010-dagster-tier2-orchestration-and-pyspark-parity.md) | Adopt Dagster for Tier 2 orchestration and config-driven ETL templates with PySpark parity | Accepted | 2026-12-31 |
+| [0011](0011-sqlalchemy-postgres-pgvector-oltp-and-hybrid-search.md) | Adopt SQLAlchemy 2.0 and PostgreSQL + pgvector for concurrent HITL state and Hybrid Semantic Search | Accepted | 2026-12-31 |
+| [0012](0012-openlineage-odcs-unity-catalog-opa-and-opentofu-governance.md) | Adopt OpenLineage, ODCS YAML, Unity Catalog OSS, OPA, and OpenTofu as the FOSS governance plane | Accepted | 2026-12-31 |
