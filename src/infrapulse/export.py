@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import datetime as dt
 import json
 import shutil
@@ -28,6 +29,16 @@ def _json_default(obj: Any) -> Any:
     if hasattr(obj, "isoformat"):
         return obj.isoformat()
     raise TypeError(f"Object of type {type(obj).__name__} is not JSON serializable")
+
+
+def _source_last_edited(raw_dir: Path | None) -> str | None:
+    """Return the newest EditDate (Unix ms) in the DPWH CSV as an ISO date: the true age of the data."""
+    csv_path = raw_dir / "bettergov_flood_control.csv" if raw_dir else None
+    if csv_path is None or not csv_path.is_file():
+        return None
+    with csv_path.open("r", encoding="utf-8", errors="replace", newline="") as fh:
+        stamps = [int(v) for r in csv.DictReader(fh) if (v := (r.get("EditDate") or "").strip()).isdigit()]
+    return dt.datetime.fromtimestamp(max(stamps) / 1000, dt.UTC).date().isoformat() if stamps else None
 
 
 def export_bi_artifacts(
@@ -222,7 +233,10 @@ def export_bi_artifacts(
                 SUM(CASE WHEN contract_cost_php > abc_php THEN 1 ELSE 0 END) AS cost_exceeds_abc_count,
                 MIN(infra_year) AS min_year,
                 MAX(infra_year) AS max_year,
-                SUM(CASE WHEN contract_cost_php > abc_php * 1.01 THEN 1 ELSE 0 END) AS material_over_abc_count
+                SUM(CASE WHEN contract_cost_php > abc_php * 1.01 THEN 1 ELSE 0 END) AS material_over_abc_count,
+                COUNT(DISTINCT contract_id) AS contract_count,
+                MIN(completion_date_actual) AS completion_window_start,
+                MAX(completion_date_actual) AS completion_window_end
             FROM {proj_rel}
             """
         ).fetchone()
@@ -235,9 +249,13 @@ def export_bi_artifacts(
 
         summary_payload = {
             "exported_at_utc": dt.datetime.now(dt.UTC).isoformat(),
+            "source_last_edited": _source_last_edited(raw_dir),
             "semantic_source": semantic_source,
             "totals": {
                 "project_count": int(totals_row[0]),
+                "contract_count": int(totals_row[8]),
+                "completion_window_start": totals_row[9],
+                "completion_window_end": totals_row[10],
                 "total_contract_cost_php": float(totals_row[1]),
                 "psgc_mismatch_count": int(totals_row[2]),
                 "missing_municipality_count": int(totals_row[3]),

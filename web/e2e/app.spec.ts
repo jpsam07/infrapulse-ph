@@ -102,7 +102,7 @@ test.describe('InfraPulse PH portfolio data app', () => {
     // Inline TermExplainer disclosure inside Story
     await page.getByRole('button', { name: 'Explain Coverage bias' }).click();
     await expect(
-      page.getByText(/Low 2018-2020 and 2025 counts reflect incomplete reporting/)
+      page.getByText(/lists only projects completed inside a fixed window/)
     ).toBeVisible();
 
     await expectZeroAxeViolations(page, 'Story tab (light mode)');
@@ -137,6 +137,7 @@ test.describe('InfraPulse PH portfolio data app', () => {
     await expect(page.locator('h1')).toHaveCount(1);
     await expect(page.getByRole('heading', { name: 'Executive flood-control ledger' })).toBeVisible();
     await expect(page.getByText('PHP 547.60B')).toBeVisible();
+    await expect(page.getByText(/9,855 completed projects under\s+9,698 contracts/)).toBeVisible();
 
     for (const link of await page.locator('a[href*="notebook"]').all()) {
       await expect(link).toHaveAttribute('href', './notebook/');
@@ -151,6 +152,8 @@ test.describe('InfraPulse PH portfolio data app', () => {
     await expect(
       page.locator('[aria-label="Interactive Leaflet choropleth map of Philippine administrative regions"]')
     ).toBeVisible();
+    // 17 official regions, including BARMM, which has no ledger rows
+    await expect(page.locator('.leaflet-interactive')).toHaveCount(17);
     await page.getByRole('button', { name: 'Equal interval' }).click();
     await expect(page.getByRole('button', { name: 'Equal interval' })).toHaveAttribute(
       'aria-pressed',

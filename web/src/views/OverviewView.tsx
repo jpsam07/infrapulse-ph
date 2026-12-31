@@ -164,10 +164,10 @@ export function OverviewView({ summary, statsReport, chartPalette }: OverviewVie
           Executive flood-control ledger
         </h1>
         <p className="text-sm text-ink-secondary max-w-3xl">
-          Verified Philippine DPWH flood-control contracts ({totals.min_year ?? 'N/A'} to{' '}
-          {totals.max_year ?? 'N/A'}), served from the project's tested data tables{' '}
-          (snapshot {summary.exported_at_utc.slice(0, 10)}) and paired with PSA geographic codes and
-          Open-Meteo daily rainfall.
+          Philippine DPWH flood-control projects completed from {totals.completion_window_start} to{' '}
+          {totals.completion_window_end}, paired with PSA geographic codes and Open-Meteo daily
+          rainfall. Unfinished projects are not in the source, which was last edited on{' '}
+          {summary.source_last_edited ?? 'an unknown date'}.
         </p>
       </div>
 
@@ -177,14 +177,15 @@ export function OverviewView({ summary, statsReport, chartPalette }: OverviewVie
         <div className="ledger-card p-5">
           <TermExplainer
             label="Total awarded contract cost"
-            term="Silver layer contracts"
+            term="Silver layer projects"
             explanation="Cleaned and deduplicated DPWH records verified by 7 automated quality checks. Rows with broken math stop in Quarantine before reaching these totals."
           />
           <div className="font-mono-tabular text-2xl font-semibold mt-1 text-ink-primary">
             {formatPhpCompact(totals.total_contract_cost_php)}
           </div>
           <div className="text-xs text-ink-muted mt-1">
-            Across {totals.project_count.toLocaleString()} cleaned flood-control contracts
+            Across {totals.project_count.toLocaleString()} completed projects under{' '}
+            {totals.contract_count.toLocaleString()} contracts
           </div>
         </div>
 
@@ -281,7 +282,7 @@ export function OverviewView({ summary, statsReport, chartPalette }: OverviewVie
         <article className="ledger-card p-5 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-ink-primary">
-              Inferential check: 2023-2024 mean contract cost rose PHP{' '}
+              Inferential check: 2023-2024 mean project cost rose PHP{' '}
               {statsReport.cost_mix_rate_by_jv.total_delta.toFixed(2)}M, driven primarily by
               within-group rate shifts rather than JV mix alone
             </h2>

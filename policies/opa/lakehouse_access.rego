@@ -31,13 +31,9 @@ allow if {
     input.layer == "review_queue"
 }
 
-# Column-level masking rules for public civic viewers on Gold exports
+# Column-level masking rules for public civic viewers on Gold exports.
+# Auditors and admins match no rule here, so their set is empty.
 masked_columns contains col if {
     input.role == "public_viewer"
-    col in {"reviewer_email", "raw_payload_json", "quarantine_reason_internal"}
-}
-
-# Auditors and admins see unmasked internal audit metadata
-masked_columns := set() if {
-    input.role in {"auditor", "platform_admin"}
+    some col in {"reviewer_email", "raw_payload_json", "quarantine_reason_internal"}
 }

@@ -68,7 +68,7 @@ Color is a scarce semantic resource. Never use saturated brand colors for large 
 
 - **Container width:** `max-w-7xl` (`1280px`) centered with `24px` desktop (`16px` mobile) horizontal gutters.
 - **Bento cards:** `background: var(--surface-card)`, `border: 1px solid var(--border-hairline)`, `border-radius: 8px`, internal padding `20px` to `24px`. Zero heavy drop shadows (`shadow-md`, `shadow-lg`, `shadow-xl` are banned).
-- **Navigation (Trunk Test compliant):** Persistent top header displaying the custom InfraPulse PH SVG logo mark, site identity (`InfraPulse PH`), verified snapshot pill (`9,855 Contracts`), five top-level tabs with clear active state, and the Sun/Moon Light/Dark theme toggle:
+- **Navigation (Trunk Test compliant):** Persistent top header displaying the custom InfraPulse PH SVG logo mark, site identity (`InfraPulse PH`), project count pill (`9,855 completed projects`), five top-level tabs with clear active state, and the Sun/Moon Light/Dark theme toggle:
   1. `Story` (Phased plain-English EDA scrollytelling with sticky ECharts visuals, honest caveats, and deep links into explorer views)
   2. `Overview` (Executive KPIs, normalized `Leaflet` regional choropleth with interval toggle and paired sorted bars, mix-rate inferential callout, regional spend vs rainfall scatter with direct outlier labels)
   3. `Projects` (Deterministic faceted combobox explorer across all 9,855 validated projects)

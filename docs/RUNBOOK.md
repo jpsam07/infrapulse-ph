@@ -33,6 +33,13 @@ Local development:
 uv run uvicorn infrapulse.api:app --host 127.0.0.1 --port 8000
 ```
 
+Protected endpoints (reviews, quarantine, LLM triage, retraining) need a key whenever one is set. The Docker image always requires one:
+
+```bash
+export INFRAPULSE_API_KEY="$(openssl rand -hex 32)"
+curl -H "X-API-Key: $INFRAPULSE_API_KEY" http://127.0.0.1:8000/api/v1/review-queue
+```
+
 Docker Compose profiles:
 
 ```bash
@@ -41,6 +48,14 @@ make observability-up   # Adds Marquez (OpenLineage), OPA, and Prometheus
 curl -f http://127.0.0.1:8000/health
 curl -f http://127.0.0.1:8000/ready
 ```
+
+## Releasing and rolling back
+
+1. Merge the work into `dev`, then open a pull request from `dev` to `main`. It builds the site from live data and runs the browser tests without deploying.
+2. Merge it. The Pages workflow deploys, then requests the live pages and fails if any is missing.
+3. Tag `main` with the version in `pyproject.toml`.
+
+To roll back, revert the merge on a `fix/` branch and promote it the same way. For a faster fix, open the last good run of the Pages workflow and choose **Re-run all jobs**: it rebuilds that commit with current source data.
 
 ## Incident response playbooks
 
@@ -63,3 +78,9 @@ curl -f http://127.0.0.1:8000/ready
 
 - **Symptom:** `infrapulse eval --check-baseline eval/baseline.json` reports `passed: false` (macro F1 or weighted F1 dropped by `> 0.01`).
 - **Triage:** Inspect `error_samples` in the eval output to see which taxonomy class regressed, fix the classifier logic or prompt, and confirm all 150 rows pass before updating `eval/baseline.json`.
+
+### 5. Weekly refresh or live-site check failure
+
+- **Symptom:** The scheduled Pages workflow fails. GitHub emails the person who last edited its schedule.
+- **Impact:** A failure before the deploy step leaves the last good site online with older data.
+- **Triage:** If `infrapulse fetch` failed, check that the source URLs respond and re-run. If a browser test failed on a changed total, the publisher edited the data: review the change, then update the test and the findings together.

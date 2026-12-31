@@ -3,17 +3,22 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
+import secrets
 import time
 from collections.abc import Awaitable, Callable
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 import duckdb
-from fastapi import FastAPI, HTTPException, Query, Request, Response
+import httpx
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response, Security
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.security import APIKeyHeader
 from opentelemetry import trace
 from opentelemetry.sdk.trace import TracerProvider
 from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Counter, Gauge, Histogram, generate_latest
@@ -36,6 +41,8 @@ from infrapulse.stores import (
     build_search_store,
 )
 from infrapulse.triage import (
+    LLM_PROVIDERS,
+    LOCAL_PROVIDERS,
     ReviewQueueItem,
     ReviewResolutionRequest,
     TriageInput,
@@ -44,6 +51,10 @@ from infrapulse.triage import (
 )
 
 DEFAULT_DB_PATH = Path("data/warehouse/infrapulse.duckdb")
+WAREHOUSE_MISSING = "Warehouse not found. Run `infrapulse build` first."
+
+logger = logging.getLogger(__name__)
+_api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
 
 
 class ProblemDetail(BaseModel):
@@ -82,7 +93,7 @@ def _connect_read(db_path: Path) -> duckdb.DuckDBPyConnection:
     if not db_path.is_file():
         raise HTTPException(
             status_code=503,
-            detail=f"DuckDB warehouse not found at {db_path}. Run `infrapulse build` first.",
+            detail=WAREHOUSE_MISSING,
         )
     return duckdb.connect(str(db_path), read_only=True)
 
@@ -99,6 +110,22 @@ def create_app(
     active_review_store = review_store or build_review_store(resolved_db)
     active_search_store = search_store or build_search_store(resolved_db)
     active_embedder = embedding_provider or get_embedding_provider()
+    api_key = os.getenv("INFRAPULSE_API_KEY", "").strip()
+    key_required = bool(api_key) or os.getenv("INFRAPULSE_REQUIRE_API_KEY", "").strip().lower() in {"1", "true"}
+
+    def check_key(supplied: str | None) -> None:
+        """Fail closed when a key is required but none is configured (ADR-0018)."""
+        if not key_required:
+            return
+        if not api_key:
+            raise HTTPException(status_code=503, detail="Protected endpoints are off: INFRAPULSE_API_KEY is not set.")
+        if not secrets.compare_digest((supplied or "").encode(), api_key.encode()):
+            raise HTTPException(status_code=401, detail="Missing or invalid X-API-Key header.")
+
+    def require_api_key(supplied: str | None = Security(_api_key_header)) -> None:
+        check_key(supplied)
+
+    protected = [Depends(require_api_key)]
     registry = CollectorRegistry()
     http_requests_total = Counter(
         "infrapulse_http_requests_total",
@@ -152,20 +179,23 @@ def create_app(
         call_next: Callable[[Request], Awaitable[Response]],
     ) -> Response:
         started = time.perf_counter()
-        route_path = request.url.path
-        with tracer.start_as_current_span(f"{request.method} {route_path}") as span:
-            span.set_attribute("http.method", request.method)
-            span.set_attribute("http.route", route_path)
-            response = await call_next(request)
-            elapsed = time.perf_counter() - started
-            span.set_attribute("http.status_code", response.status_code)
-            http_requests_total.labels(
-                method=request.method,
-                path=route_path,
-                status=str(response.status_code),
-            ).inc()
-            http_request_duration.labels(method=request.method, path=route_path).observe(elapsed)
-            return response
+        status = 500
+        with tracer.start_as_current_span(request.method) as span:
+            try:
+                response = await call_next(request)
+                status = response.status_code
+                return response
+            finally:
+                # Label by route template: raw paths would add one time series per review id or scanned URL
+                route_path = getattr(request.scope.get("route"), "path", "unmatched")
+                span.update_name(f"{request.method} {route_path}")
+                span.set_attribute("http.method", request.method)
+                span.set_attribute("http.route", route_path)
+                span.set_attribute("http.status_code", status)
+                http_requests_total.labels(method=request.method, path=route_path, status=str(status)).inc()
+                http_request_duration.labels(method=request.method, path=route_path).observe(
+                    time.perf_counter() - started
+                )
 
     @app.exception_handler(HTTPException)
     async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
@@ -195,7 +225,8 @@ def create_app(
             request=request,
             status=500,
             title="Internal Server Error",
-            detail=str(exc),
+            # The server log has the traceback. Exception text can hold paths, SQL, or credentials.
+            detail="Unexpected server error.",
             problem_type="https://infrapulse.ph/errors/internal-error",
         )
 
@@ -215,11 +246,11 @@ def create_app(
                 finally:
                     con.close()
             except Exception:
-                pass
+                logger.warning("Could not read the quarantine count for /metrics", exc_info=True)
         try:
             review_queue_pending_gauge.set(float(active_review_store.pending_count()))
         except Exception:
-            pass
+            logger.warning("Could not read the review queue count for /metrics", exc_info=True)
         return Response(content=generate_latest(registry), media_type=CONTENT_TYPE_LATEST)
 
     @app.get("/ready", tags=["Health"])
@@ -231,7 +262,6 @@ def create_app(
             regions = int(row[0]) if row else 0
             return {
                 "status": "ready",
-                "db_path": str(resolved_db),
                 "semantic_source": relations["semantic_source"],
                 "regions": regions,
             }
@@ -332,7 +362,7 @@ def create_app(
         infra_year: int | None = None,
         has_psgc_mismatch: bool | None = None,
         cost_exceeds_abc: bool | None = None,
-        q: str | None = None,
+        q: str | None = Query(default=None, max_length=200),
     ) -> dict[str, Any]:
         where: list[str] = []
         params: list[Any] = []
@@ -435,7 +465,7 @@ def create_app(
         finally:
             con.close()
 
-    @app.get("/api/v1/dq/quarantine", tags=["Data Quality"])
+    @app.get("/api/v1/dq/quarantine", tags=["Data Quality"], dependencies=protected)
     def get_quarantine(
         limit: int = Query(default=50, ge=1, le=200),
         offset: int = Query(default=0, ge=0),
@@ -466,7 +496,7 @@ def create_app(
         if not resolved_db.is_file():
             raise HTTPException(
                 status_code=503,
-                detail=f"DuckDB warehouse not found at {resolved_db}. Run `infrapulse build` first.",
+                detail=WAREHOUSE_MISSING,
             )
         docs = load_documents_from_duckdb(resolved_db)
         if docs:
@@ -475,7 +505,7 @@ def create_app(
 
     @app.get("/api/v1/search", tags=["Search"])
     def search_bm25(
-        q: str = Query(..., min_length=1, description="Contract ID, location, or flood-control search query"),
+        q: str = Query(..., min_length=1, max_length=200, description="Contract ID, location, or flood-control search query"),
         region_key: str | None = Query(default=None),
         limit: int = Query(default=10, ge=1, le=50),
     ) -> dict[str, Any]:
@@ -487,7 +517,7 @@ def create_app(
 
     @app.get("/api/v1/search/hybrid", tags=["Hybrid Search"])
     def search_hybrid(
-        q: str = Query(..., min_length=1, description="Contract ID, location, or flood-control search query"),
+        q: str = Query(..., min_length=1, max_length=200, description="Contract ID, location, or flood-control search query"),
         region_key: str | None = Query(default=None),
         limit: int = Query(default=10, ge=1, le=50),
         rrf_k: int = Query(default=60, ge=1, le=200),
@@ -517,38 +547,57 @@ def create_app(
             default=None,
             description="Optional classifier tier: heuristic_rules, supervised_nlp, or LLM adapter",
         ),
+        supplied: str | None = Security(_api_key_header),
     ) -> TriageResult:
-        result = triage_project(payload, provider=provider)
+        """Rule and local-model triage is open. Queue writes and LLM calls need the API key."""
+        active = (provider or os.getenv("INFRAPULSE_LLM_PROVIDER", "offline")).strip().lower()
+        if active not in LOCAL_PROVIDERS | LLM_PROVIDERS:
+            raise HTTPException(status_code=422, detail="Unknown triage provider.")
+        if payload.enqueue_if_needed or active in LLM_PROVIDERS:
+            check_key(supplied)
+        try:
+            result = triage_project(payload, provider=active)
+        except (httpx.HTTPError, RuntimeError) as exc:
+            if active not in LLM_PROVIDERS:
+                raise
+            logger.error("LLM provider %s failed: %s", active, type(exc).__name__)
+            raise HTTPException(status_code=502, detail="The LLM provider is unavailable.") from None
         if payload.enqueue_if_needed and result.needs_human_review:
             review_id = active_review_store.enqueue(payload, result)
             result = result.model_copy(update={"review_id": review_id})
         return result
 
     @app.get("/api/v1/ml/delay-risk", tags=["Classical ML"])
-    def get_ml_delay_risk(live: bool = Query(default=False)) -> dict[str, Any]:
+    def get_ml_delay_risk(
+        live: bool = Query(default=False, description="Retrain now. Needs the API key."),
+        supplied: str | None = Security(_api_key_header),
+    ) -> dict[str, Any]:
+        if live:
+            check_key(supplied)
         if not live and DEFAULT_ML_BASELINE_PATH.is_file():
             return dict(json.loads(DEFAULT_ML_BASELINE_PATH.read_text(encoding="utf-8")))
         if not resolved_db.is_file():
             raise HTTPException(
                 status_code=503,
-                detail=f"DuckDB warehouse not found at {resolved_db}. Run `infrapulse build` first.",
+                detail=WAREHOUSE_MISSING,
             )
         return train_and_evaluate_delay_risk(db_path=resolved_db).model_dump()
+
+    @lru_cache(maxsize=1)
+    def cached_stats(_warehouse_mtime_ns: int) -> dict[str, Any]:
+        """Resampling is slow, so compute it once per warehouse build."""
+        return compute_inferential_stats_report(resolved_db, n_bootstrap=400, n_permutations=200).model_dump()
 
     @app.get("/api/v1/ml/stats", tags=["Inferential Statistics"])
     def get_inferential_stats() -> dict[str, Any]:
         if not resolved_db.is_file():
             raise HTTPException(
                 status_code=503,
-                detail=f"DuckDB warehouse not found at {resolved_db}. Run `infrapulse build` first.",
+                detail=WAREHOUSE_MISSING,
             )
-        return compute_inferential_stats_report(
-            resolved_db,
-            n_bootstrap=400,
-            n_permutations=200,
-        ).model_dump()
+        return cached_stats(resolved_db.stat().st_mtime_ns)
 
-    @app.get("/api/v1/review-queue", tags=["Human Review"])
+    @app.get("/api/v1/review-queue", tags=["Human Review"], dependencies=protected)
     def get_review_queue(
         status: str | None = Query(default=None),
         limit: int = Query(default=50, ge=1, le=200),
@@ -557,12 +606,17 @@ def create_app(
         items = active_review_store.list_items(status=status, limit=limit, offset=offset)
         return {"count": len(items), "items": [i.model_dump() for i in items]}
 
-    @app.get("/api/v1/review-queue/{review_id}/audit", tags=["Human Review"])
+    @app.get("/api/v1/review-queue/{review_id}/audit", tags=["Human Review"], dependencies=protected)
     def get_review_audit(review_id: str) -> dict[str, Any]:
         events = active_review_store.list_audit_events(review_id=review_id)
         return {"review_id": review_id, "count": len(events), "events": [e.model_dump() for e in events]}
 
-    @app.patch("/api/v1/review-queue/{review_id}", response_model=ReviewQueueItem, tags=["Human Review"])
+    @app.patch(
+        "/api/v1/review-queue/{review_id}",
+        response_model=ReviewQueueItem,
+        tags=["Human Review"],
+        dependencies=protected,
+    )
     def patch_review_queue(
         review_id: str,
         resolution: ReviewResolutionRequest,
@@ -575,12 +629,12 @@ def create_app(
             )
         return updated
 
-    @app.post("/api/v1/review-queue/sync-feedback", tags=["Human Review"])
+    @app.post("/api/v1/review-queue/sync-feedback", tags=["Human Review"], dependencies=protected)
     def post_sync_feedback() -> dict[str, Any]:
         if not resolved_db.is_file():
             raise HTTPException(
                 status_code=503,
-                detail=f"DuckDB warehouse not found at {resolved_db}. Run `infrapulse build` first.",
+                detail=WAREHOUSE_MISSING,
             )
         return sync_human_review_feedback(resolved_db, review_store=active_review_store)
 

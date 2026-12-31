@@ -157,8 +157,8 @@ export function App() {
             </span>
             <span className="hidden sm:inline-block px-2.5 py-0.5 rounded-full text-[11px] uppercase tracking-wider font-medium bg-subtle text-ink-secondary">
               {summary
-                ? `Verified Snapshot · ${summary.totals.project_count.toLocaleString()} Contracts`
-                : 'Verified Snapshot'}
+                ? `${summary.totals.project_count.toLocaleString()} completed projects`
+                : 'Completed projects'}
             </span>
           </div>
 
@@ -306,7 +306,7 @@ export function App() {
               Architecture diagram
             </a>
             <span className="font-mono-tabular">
-              {summary ? `Snapshot ${summary.exported_at_utc.slice(0, 10)}` : ''}
+              {summary?.source_last_edited ? `Source data last edited ${summary.source_last_edited}` : ''}
             </span>
           </div>
         </div>

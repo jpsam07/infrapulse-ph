@@ -4,15 +4,38 @@ All notable changes to InfraPulse PH are documented here. Entries are grouped by
 
 ## [Unreleased]
 
+## [2.2.0] - 2027-01-01
+
+### Security
+- **API key (`ADR-0018`):** Reviews, quarantine, LLM triage, and live retraining need an `X-API-Key` header once `INFRAPULSE_API_KEY` is set. The Docker image always requires it.
+- **Leaks:** Server errors no longer return exception text, and the Gemini key is sent in a header. A failed Gemini call could return that key to the caller.
+- **Docker Compose:** Ports bind to `127.0.0.1` only.
+- **Scanning:** CodeQL, dependency audits, and Dependabot updates.
+
 ### Fixed
+- **Completion window (`ADR-0017`):** The site and docs now say that the source lists only projects completed from July 2022 to May 2025, and show the late rate without the 135 projects due before then (`8.07%` instead of `9.25%`).
+- **Project and contract counts (`ADR-0017`):** Rows are called projects (`9,855`), separate from distinct contracts (`9,698`).
+- **Regional map:** Official region boundaries replace hand-drawn shapes. BARMM appears in gray because the source files no projects under it.
+- **Data date:** The site shows when the source was last edited instead of the export date.
+- **Docker:** The API image includes the PostgreSQL driver, and Dagster gets its own dependencies. Both failed before.
+- **OPA policy:** Errors in the `masked_columns` rules stopped the policy from loading.
+- **Metrics:** Requests are labeled by route, and failed requests are counted.
+- **Findings:** Removed the retired `55.66%` late claim from the summary.
 - **Lateness (`ADR-0016`):** A schedule variance of 0 or +1 day now counts as on time, and headlines count delays over 30 days.
 - **Audit flags:** The tile counts only overages above 1% of budget, plus region mismatches.
 - **Setup and deploy:** `make verify` no longer requires the `openspec` CLI, and browser tests gate each deploy.
+
+### Added
+- CI builds and starts the containers, tests the OPA policies, and validates OpenTofu. Release pull requests run the browser tests before merge.
+- `SECURITY.md`, and release and rollback steps in the runbook.
+
+## [2.1.0] - 2026-12-31
+
+### Fixed
 - **CI:** Pinned scikit-learn below 1.10 so every Python version runs the same release, and replaced a parameter that only 1.10 accepts.
 - **Live site:** The Pages workflow now publishes every exported data file and fails if one the app needs is missing. `ml_risk.json`, `stats.json`, and `search_eval.json` were returning 404.
 - **Delay model (`ADR-0015`):** The threshold is chosen on 2023 instead of the 2024 test year. Contractor history and training labels use only outcomes settled at that point in time. PR-AUC is now `0.2083` (95% interval `0.1304` to `0.3158`) vs `0.0907` baseline, replacing `0.2429` vs `0.0721`.
 - **Classifier claims:** The `0.9802` F1 is now described as agreement with rule-derived labels, not accuracy.
-
 - **Data Quality view:** Rule counts cover the latest batch only. They were summed over every stored batch, which doubled them.
 - **Data-quality gate:** Docs and diagrams now say seven rules, matching the code.
 

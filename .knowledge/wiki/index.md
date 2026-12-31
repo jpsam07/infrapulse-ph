@@ -22,7 +22,7 @@ Accepted architecture decision records (ADRs) and six-layer system boundaries.
 
 | Article | Summary | Updated |
 |---|---|---|
-| [Accepted architecture decisions and layers](architecture/accepted-decisions-and-layers.md) | ADRs 0001 to 0015, Two-Tier Execution Contract, dbt Gold semantic serving, Reverse ETL, ML/NLP/LLM separation | 2026-12-31 |
+| [Accepted architecture decisions and layers](architecture/accepted-decisions-and-layers.md) | ADRs 0001 to 0018, Two-Tier Execution Contract, dbt Gold semantic serving, Reverse ETL, ML/NLP/LLM separation | 2026-12-31 |
 | [Phase 11 orchestration, governance, IaC, and PySpark parity](architecture/phase-11-orchestration-governance-and-spark.md) | Dagster assets, medallion ETL template, PySpark parity, OpenLineage, OPA, OpenTofu, OTel/Prometheus, Docker Compose profiles, chaos suite | 2026-12-31 |
 
 ## warehouse
@@ -51,7 +51,7 @@ Verified exploratory data analysis findings and concrete contract trace proofs.
 
 | Article | Summary | Updated |
 |---|---|---|
-| [Flood-control EDA data story](eda/flood-control-eda-story.md) | Comprehensive EDA receipts: bimodal costs, ABC clustering, 109 multi-component contracts, delays, local HHI, full-ledger triage, and 366x fan-out | 2026-12-29 |
+| [Flood-control EDA data story](eda/flood-control-eda-story.md) | Comprehensive EDA receipts: completion window, bimodal costs, ABC clustering, 109 multi-component contracts, delays, local HHI, full-ledger triage, and 366x fan-out | 2027-01-01 |
 
 ## product
 

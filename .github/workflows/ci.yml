@@ -6,6 +6,13 @@ on:
   pull_request:
     branches: [dev, main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   python-and-docs:
     runs-on: ubuntu-latest
@@ -56,6 +63,39 @@ jobs:
       - name: Typecheck and build static portfolio app
         working-directory: web
         run: npm run build
+
+  containers-and-policies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      INFRAPULSE_API_KEY: ci-only-key
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Test OPA access policies
+        run: docker run --rm -v "$PWD/policies/opa:/policies:ro" openpolicyagent/opa:1.0.0 test /policies -v
+
+      - name: Validate OpenTofu configuration
+        if: ${{ !cancelled() }}
+        run: |
+          docker run --rm -v "$PWD/infra/opentofu:/src:ro" --entrypoint sh ghcr.io/opentofu/opentofu:1.9.0 -c \
+            "cp -r /src /tmp/tofu && cd /tmp/tofu && tofu fmt -check && tofu init -backend=false -input=false && tofu validate"
+
+      - name: Build images and wait for healthy API, PostgreSQL, Dagster, and OPA
+        if: ${{ !cancelled() }}
+        run: docker compose --profile lakehouse --profile observability up -d --build --wait --wait-timeout 180 api dagster opa
+
+      - name: Check the API key and a review write to PostgreSQL
+        run: |
+          body='{"project_description":"Construction of revetment wall","has_psgc_region_mismatch":true,"enqueue_if_needed":true}'
+          post() { curl -s -o /tmp/out.json -w '%{http_code}' -H 'content-type: application/json' "$@" -d "$body" http://127.0.0.1:8000/api/v1/triage; }
+          test "$(post)" = 401
+          test "$(post -H "X-API-Key: $INFRAPULSE_API_KEY")" = 200
+          grep -q '"review_id":"rev-' /tmp/out.json
+
+      - name: Show container logs
+        if: failure()
+        run: docker compose --profile lakehouse --profile observability logs --tail 100
 
   spark-parity:
     runs-on: ubuntu-latest

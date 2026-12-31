@@ -44,11 +44,11 @@ export function buildStoryChart(
   if (chapter === 'ch1') {
     const years = eda.coverage.by_year;
     return {
-      title: 'Contracts by infrastructure year (2018-2025)',
+      title: 'Projects by infrastructure year (2018-2025)',
       subtitle:
-        'Years 2018-2020 and 2025 hold less than 1% of rows each (partial public reporting, not budget cuts).',
+        'Only projects completed July 2022 to May 2025 are listed, so early and recent years are incomplete.',
       ariaLabel:
-        'Bar chart of flood-control contract counts from 2018 to 2025, marking partial coverage years 2018 to 2020 and 2025',
+        'Bar chart of flood-control project counts from 2018 to 2025, marking 2018 to 2020 and 2025 as mostly outside the completion window',
       option: {
         tooltip: {
           ...baseTooltip(palette),
@@ -58,10 +58,10 @@ export function buildStoryChart(
             const list = params as { dataIndex: number }[];
             const row = years[list[0]?.dataIndex ?? 0];
             if (!row) return '';
-            const tag = row.is_partial_coverage ? 'Partial coverage' : 'Core reporting period';
+            const tag = row.is_partial_coverage ? 'Mostly outside the completion window' : 'Main years';
             return [
               `${row.infra_year} (${tag})`,
-              `Contracts: ${row.project_count.toLocaleString()} (${row.share_of_projects_pct.toFixed(2)}%)`,
+              `Projects: ${row.project_count.toLocaleString()} (${row.share_of_projects_pct.toFixed(2)}%)`,
               `Total spend: PHP ${row.spend_php_b.toFixed(2)}B`,
             ].join('<br/>');
           },
@@ -79,7 +79,7 @@ export function buildStoryChart(
         },
         yAxis: {
           type: 'value',
-          name: 'Contracts',
+          name: 'Projects',
           nameLocation: 'middle',
           nameRotate: 90,
           nameGap: 44,
@@ -94,7 +94,7 @@ export function buildStoryChart(
         },
         series: [
           {
-            name: 'Contracts',
+            name: 'Projects',
             type: 'bar',
             barMaxWidth: 38,
             data: years.map((r) => ({
@@ -140,7 +140,7 @@ export function buildStoryChart(
           grid: { left: 16, right: 36, top: 16, bottom: 42, containLabel: true },
           xAxis: {
             type: 'value',
-            name: 'Mismatched Contracts',
+            name: 'Mismatched projects',
             nameLocation: 'middle',
             nameGap: 26,
             nameTextStyle: { color: palette.inkSecondary, fontSize: 11 },
@@ -352,7 +352,7 @@ export function buildStoryChart(
               const idx = (params as { dataIndex: number }[])[0]?.dataIndex ?? 0;
               const b = buckets[idx];
               if (!b) return '';
-              return `${b.label}<br/>Contracts: ${b.count.toLocaleString()} (${b.pct.toFixed(2)}%)<br/>Spend: PHP ${(b.spend_php_b ?? 0).toFixed(2)}B`;
+              return `${b.label}<br/>Projects: ${b.count.toLocaleString()} (${b.pct.toFixed(2)}%)<br/>Spend: PHP ${(b.spend_php_b ?? 0).toFixed(2)}B`;
             },
           },
           grid: { left: 54, right: 20, top: 26, bottom: 64, containLabel: true },
@@ -364,7 +364,7 @@ export function buildStoryChart(
           },
           yAxis: {
             type: 'value',
-            name: 'Contracts',
+            name: 'Projects',
             nameLocation: 'middle',
             nameRotate: 90,
             nameGap: 44,
@@ -417,7 +417,7 @@ export function buildStoryChart(
             const idx = (params as { dataIndex: number }[])[0]?.dataIndex ?? 0;
             const b = buckets[idx];
             if (!b) return '';
-            return `PHP ${b.label}<br/>Contracts: ${b.count.toLocaleString()} (${b.pct.toFixed(2)}%)<br/>Spend: PHP ${(b.spend_php_b ?? 0).toFixed(2)}B`;
+            return `PHP ${b.label}<br/>Projects: ${b.count.toLocaleString()} (${b.pct.toFixed(2)}%)<br/>Spend: PHP ${(b.spend_php_b ?? 0).toFixed(2)}B`;
           },
         },
         grid: { left: 54, right: 20, top: 26, bottom: 48, containLabel: true },
@@ -433,7 +433,7 @@ export function buildStoryChart(
         },
         yAxis: {
           type: 'value',
-          name: 'Contracts',
+          name: 'Projects',
           nameLocation: 'middle',
           nameRotate: 90,
           nameGap: 44,
@@ -478,7 +478,7 @@ export function buildStoryChart(
       title: 'Actual vs original target completion schedule',
       subtitle: `${eda.schedule_variance.late_count.toLocaleString()} finished late (${eda.schedule_variance.late_pct.toFixed(2)}%); ${eda.schedule_variance.over_30d_count.toLocaleString()} by more than 30 days.`,
       ariaLabel:
-        'Bar chart of schedule variance buckets from more than 30 days early to more than 180 days late across 9,851 dated contracts',
+        'Bar chart of schedule variance buckets from more than 30 days early to more than 180 days late across 9,851 dated projects',
       option: {
         tooltip: {
           ...baseTooltip(palette),
@@ -488,7 +488,7 @@ export function buildStoryChart(
             const idx = (params as { dataIndex: number }[])[0]?.dataIndex ?? 0;
             const b = buckets[idx];
             if (!b) return '';
-            return `${b.label}<br/>Contracts: ${b.count.toLocaleString()} (${b.pct.toFixed(2)}%)<br/>Spend: PHP ${(b.spend_php_b ?? 0).toFixed(2)}B`;
+            return `${b.label}<br/>Projects: ${b.count.toLocaleString()} (${b.pct.toFixed(2)}%)<br/>Spend: PHP ${(b.spend_php_b ?? 0).toFixed(2)}B`;
           },
         },
         grid: { left: 56, right: 20, top: 26, bottom: 56, containLabel: true },
@@ -500,7 +500,7 @@ export function buildStoryChart(
         },
         yAxis: {
           type: 'value',
-          name: 'Contracts',
+          name: 'Projects',
           nameLocation: 'middle',
           nameRotate: 90,
           nameGap: 44,
@@ -546,7 +546,7 @@ export function buildStoryChart(
       return {
         title: 'Joint Venture vs Solo Contractor contract size',
         subtitle:
-          'Joint ventures win contracts 60% larger at the median (PHP 77.16M vs PHP 48.25M) across 1,347 contracts.',
+          'Joint ventures win projects 60% larger at the median (PHP 77.16M vs PHP 48.25M) across 1,347 projects.',
         ariaLabel:
           'Grouped bar chart comparing median and mean contract sizes in PHP millions between Joint Ventures and Solo Contractors',
         option: {
@@ -619,7 +619,7 @@ export function buildStoryChart(
     const provs = [...eda.local_hhi_top_provinces].slice(0, 12).reverse();
     return {
       title: `Top 12 local province HHI (vs national HHI ${eda.national_hhi.toFixed(2)})`,
-      subtitle: `Provinces with >= ${eda.local_hhi_min_projects} contracts: 4 cross 2,500 (highly concentrated) despite low national HHI.`,
+      subtitle: `Provinces with >= ${eda.local_hhi_min_projects} projects: 4 cross 2,500 (highly concentrated) despite low national HHI.`,
       ariaLabel:
         'Horizontal bar chart of top 12 Philippine provinces by local contractor HHI, with reference thresholds at 1,500 and 2,500',
       option: {
@@ -767,10 +767,10 @@ export function buildStoryChart(
 
   const classes = [...eda.full_ledger_triage.classes].reverse();
   return {
-    title: 'Full-ledger 6-class AI triage across 9,855 contracts',
+    title: 'Full-ledger 6-class AI triage across 9,855 projects',
     subtitle: `${eda.full_ledger_triage.escalated_count.toLocaleString()} (${eda.full_ledger_triage.escalated_pct.toFixed(2)}%) escalate to humans instead of guessing on vague titles.`,
     ariaLabel:
-      'Horizontal bar chart showing all 9,855 contracts classified across 6 flood-control categories, led by 5,781 multi-scope unclear contracts routed to human review',
+      'Horizontal bar chart showing all 9,855 projects classified across 6 flood-control categories, led by 5,781 multi-scope unclear projects routed to human review',
     option: {
       tooltip: {
         ...baseTooltip(palette),
@@ -782,7 +782,7 @@ export function buildStoryChart(
           if (!row) return '';
           return [
             formatClassLabel(row.predicted_class),
-            `Contracts: ${row.project_count.toLocaleString()} (${row.project_share_pct.toFixed(2)}%)`,
+            `Projects: ${row.project_count.toLocaleString()} (${row.project_share_pct.toFixed(2)}%)`,
             `Spend: PHP ${row.spend_php_b.toFixed(2)}B`,
           ].join('<br/>');
         },
@@ -790,7 +790,7 @@ export function buildStoryChart(
       grid: { left: 16, right: 54, top: 18, bottom: 42, containLabel: true },
       xAxis: {
         type: 'value',
-        name: 'Contracts',
+        name: 'Projects',
         nameLocation: 'middle',
         nameGap: 26,
         nameTextStyle: { color: palette.inkSecondary, fontSize: 11 },
