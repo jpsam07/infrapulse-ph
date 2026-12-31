@@ -49,6 +49,22 @@ curl -f http://127.0.0.1:8000/health
 curl -f http://127.0.0.1:8000/ready
 ```
 
+Check that all nine services start and work together:
+
+```bash
+bash tool/check_stack.sh
+```
+
+Superset has no users at first. Create one, and enter the password when asked:
+
+```bash
+docker compose exec superset superset fab create-admin
+```
+
+The Superset image has no DuckDB driver, so it cannot read the warehouse file yet.
+
+**Upgrading images:** MLflow, Superset, and Marquez upgrade their own databases on start, and older versions may not read the result. Back up the Docker volumes first if you need to go back.
+
 ## Releasing and rolling back
 
 1. Merge the work into `dev`, then open a pull request from `dev` to `main`. It builds the site from live data and runs the browser tests without deploying.

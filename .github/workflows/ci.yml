@@ -45,6 +45,23 @@ jobs:
       - name: Verify docs and harness gates
         run: bash tool/check_docs.sh
 
+  python-docker-version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Run the tests on the Python version the Docker image ships
+        run: |
+          UV_PYTHON="$(sed -nE 's/^FROM python:([0-9.]+).*/\1/p' Dockerfile | head -1)"
+          export UV_PYTHON
+          uv sync --frozen
+          uv run python --version
+          uv run pytest -q
+
   web-build:
     runs-on: ubuntu-latest
     steps:
@@ -67,13 +84,8 @@ jobs:
   containers-and-policies:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    env:
-      INFRAPULSE_API_KEY: ci-only-key
     steps:
       - uses: actions/checkout@v7
-
-      - name: Test OPA access policies
-        run: docker run --rm -v "$PWD/policies/opa:/policies:ro" openpolicyagent/opa:1.0.0 test /policies -v
 
       - name: Validate OpenTofu configuration
         if: ${{ !cancelled() }}
@@ -81,21 +93,15 @@ jobs:
           docker run --rm -v "$PWD/infra/opentofu:/src:ro" --entrypoint sh ghcr.io/opentofu/opentofu:1.9.0 -c \
             "cp -r /src /tmp/tofu && cd /tmp/tofu && tofu fmt -check && tofu init -backend=false -input=false && tofu validate"
 
-      - name: Build images and wait for healthy API, PostgreSQL, Dagster, and OPA
+      - name: Start all nine services and use each one
         if: ${{ !cancelled() }}
-        run: docker compose --profile lakehouse --profile observability up -d --build --wait --wait-timeout 180 api dagster opa
-
-      - name: Check the API key and a review write to PostgreSQL
-        run: |
-          body='{"project_description":"Construction of revetment wall","has_psgc_region_mismatch":true,"enqueue_if_needed":true}'
-          post() { curl -s -o /tmp/out.json -w '%{http_code}' -H 'content-type: application/json' "$@" -d "$body" http://127.0.0.1:8000/api/v1/triage; }
-          test "$(post)" = 401
-          test "$(post -H "X-API-Key: $INFRAPULSE_API_KEY")" = 200
-          grep -q '"review_id":"rev-' /tmp/out.json
+        run: bash tool/check_stack.sh
 
       - name: Show container logs
         if: failure()
-        run: docker compose --profile lakehouse --profile observability logs --tail 100
+        run: |
+          docker compose --profile lakehouse --profile observability ps -a
+          docker compose --profile lakehouse --profile observability logs --tail 100
 
   spark-parity:
     runs-on: ubuntu-latest

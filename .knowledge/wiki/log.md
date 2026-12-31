@@ -125,3 +125,8 @@
 ## [2027-01-01] update | ADRs 0016 to 0018 accepted
 - Disposition: Updated
 - Updated: Accepted architecture decisions and layers
+
+## [2027-01-01] ingest | Tier 2 stack check
+- Disposition: Updated
+- Raw: raw/architecture/2027-01-01-tier-2-stack-check.md
+- Updated: Phase 11 orchestration, governance, IaC, and PySpark parity
