@@ -35,3 +35,4 @@ Create an ADR only when all three criteria hold:
 | [0013](0013-dbt-gold-semantic-serving-and-closed-loop-feedback.md) | Unify serving on dbt Gold marts, close the HITL Reverse ETL loop, and right-size Tier 2 | Accepted | 2026-12-31 |
 | [0014](0014-applied-ds-ml-nlp-llm-separation-and-honest-evals.md) | Separate heuristics, classical tabular ML, supervised NLP, and LLM escalation with honest evals | Accepted | 2026-12-31 |
 | [0015](0015-point-in-time-evaluation-and-bm25-default.md) | Evaluate with point-in-time data, name rule agreement plainly, and default to BM25 | Accepted | 2026-12-31 |
+| [0016](0016-one-day-schedule-tolerance.md) | Count a one-day schedule variance as on time | Proposed | 2027-01-01 |

@@ -444,7 +444,7 @@ def _(eda, mo):
     1. **What is in the ledger?** Which years have complete data, and which years are partial?
     2. **Where do raw spreadsheets break?** Date format collisions, missing towns, province mix-ups, and the `366x` join fan-out trap.
     3. **Where does the money cluster?** Bimodal contract sizes, tight `ABC` bidding, `509` centavo overages vs `116` > `+1%` overages, and `109` multi-component packages.
-    4. **Do projects finish on time?** `5,483` late completions (`55.66%`), stretching up to `4.5` years behind schedule.
+    4. **Do projects finish on time?** `911` contracts (`9.25%`) ran more than 30 days late, the longest by `4.5` years.
     5. **Who builds the work, and where?** Why national fragmentation (`HHI = {eda['national_hhi']:.2f}`) hides high local concentration inside provinces.
     6. **Does spending match rain, and how do AI plus humans read `6,352` vague titles safely?**
     """
@@ -463,9 +463,9 @@ def _(eda, mo):
                 caption=f"Mean PHP {hero_cost['mean_php_m']:.2f}M | IQR PHP {hero_cost['iqr_php_m']:.2f}M",
             ),
             mo.stat(
-                label="Finished late",
-                value=f"{hero_sv['late_pct']:.1f}%",
-                caption=f"{hero_sv['late_count']:,} late vs {hero_sv['early_count']:,} early (max +{hero_sv['max_days']:,}d)",
+                label="Over 30 days late",
+                value=f"{hero_sv['over_30d_pct']:.1f}%",
+                caption=f"{hero_sv['over_30d_count']:,} contracts (max +{hero_sv['max_days']:,}d)",
             ),
             mo.stat(
                 label="Over legal ABC ceiling",
@@ -870,8 +870,8 @@ def _(eda, mo, render_echarts_card):
     }
     sv_chart = render_echarts_card(
         chart_id="ch4-schedule-variance",
-        title="Chapter 4 chart: 55.7% of dated contracts finished late, including 291 delayed over 6 months",
-        subtitle=f"Median schedule variance is +{ch4_sv['median_days']:.0f} day (late), while the mean reads {ch4_sv['mean_days']:.1f} days (early) because 2,531 contracts finished more than 30 days ahead of schedule.",
+        title=f"Chapter 4 chart: {ch4_sv['over_30d_pct']:.1f}% of dated contracts ran more than 30 days late",
+        subtitle=f"0 to +1 day counts as on time. {ch4_sv['one_day_after_count']:,} contracts are dated exactly one day after target.",
         aria_label="Interactive horizontal bar chart of schedule variance buckets across 9,855 contracts",
         height=max(240, 34 * len(sv_items) + 44),
         option={
@@ -925,11 +925,11 @@ def _(eda, mo, render_echarts_card):
         f"""
     ---
 
-    ## Chapter 4: Follow the clock (`{ch4_sv['late_count']:,}` late completions, up to 4.5 years behind schedule)
+    ## Chapter 4: Follow the clock (`{ch4_sv['over_30d_count']:,}` contracts ran more than 30 days late)
 
-    Out of `{ch4_sv['dated_count']:,}` contracts with an original target completion date (`{ch4_sv['missing_target_date_count']}` missing target dates), **`{ch4_sv['late_count']:,}` (`{ch4_sv['late_pct']:.2f}%`) finished late**, **`{ch4_sv['early_count']:,}` finished early**, and **`{ch4_sv['on_time_count']}` finished on the exact target day**.
+    Out of `{ch4_sv['dated_count']:,}` contracts with an original target completion date (`{ch4_sv['missing_target_date_count']}` missing), **`{ch4_sv['late_count']:,}` (`{ch4_sv['late_pct']:.2f}%`) finished late**, **`{ch4_sv['early_count']:,}` finished early**, and **`{ch4_sv['on_time_count']:,}` were on time**.
 
-    Most delays (`4,572` contracts, `46.39%`) fall within `1` to `30` days. However, `620` contracts took `31` to `180` extra days, and **`291` contracts worth `PHP 12.44B` ran more than 6 months (`> 180` days) late**. All four longest delays in the entire ledger (`18EB0118` at `+1,628` days, plus `18EB0112`, `18EB0114`, and `18EB0117`) started on `2018-04-20` in Occidental Mindoro (`Region IV-B`).
+    On time includes `{ch4_sv['one_day_after_count']:,}` contracts dated exactly one day after target. That spike looks like a date recording convention, but the source does not document it. `620` contracts took `31` to `180` extra days, and **`291` contracts worth `PHP 12.44B` ran more than 6 months (`> 180` days) late**. All four longest delays (`18EB0118` at `+1,628` days, plus `18EB0112`, `18EB0114`, and `18EB0117`) started on `2018-04-20` in Occidental Mindoro (`Region IV-B`).
     """
     )
 

@@ -5,6 +5,9 @@ All notable changes to InfraPulse PH are documented here. Entries are grouped by
 ## [Unreleased]
 
 ### Fixed
+- **Lateness (`ADR-0016`):** A schedule variance of 0 or +1 day now counts as on time, and headlines count delays over 30 days.
+- **Audit flags:** The tile counts only overages above 1% of budget, plus region mismatches.
+- **Setup and deploy:** `make verify` no longer requires the `openspec` CLI, and browser tests gate each deploy.
 - **CI:** Pinned scikit-learn below 1.10 so every Python version runs the same release, and replaced a parameter that only 1.10 accepts.
 - **Live site:** The Pages workflow now publishes every exported data file and fails if one the app needs is missing. `ml_risk.json`, `stats.json`, and `search_eval.json` were returning 404.
 - **Delay model (`ADR-0015`):** The threshold is chosen on 2023 instead of the 2024 test year. Contractor history and training labels use only outcomes settled at that point in time. PR-AUC is now `0.2083` (95% interval `0.1304` to `0.3158`) vs `0.0907` baseline, replacing `0.2429` vs `0.0721`.

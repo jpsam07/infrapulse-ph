@@ -16,7 +16,7 @@ verify:
 	uv run pytest -v
 	bash tool/check_docs.sh
 	bash tool/check_promotion_policy.sh
-	openspec validate --all --strict
+	@if command -v openspec >/dev/null 2>&1; then openspec validate --all --strict; else echo "openspec CLI not installed: skipping spec validation"; fi
 
 full-refresh:
 	uv run infrapulse build --enforce-sla

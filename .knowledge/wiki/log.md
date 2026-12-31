@@ -105,3 +105,7 @@
 - Updated: Accepted architecture decisions and layers
 - Updated: Civic-ledger web application
 - Updated: index.md
+
+## [2027-01-01] update | One-day schedule tolerance (ADR-0016)
+- Disposition: Updated
+- Updated: Flood-control EDA data story

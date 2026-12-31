@@ -165,10 +165,7 @@ export function OverviewView({ summary, statsReport, chartPalette }: OverviewVie
         </h1>
         <p className="text-sm text-ink-secondary max-w-3xl">
           Verified Philippine DPWH flood-control contracts ({totals.min_year ?? 'N/A'} to{' '}
-          {totals.max_year ?? 'N/A'}), served from governed{' '}
-          <code className="font-mono-tabular">
-            {summary.semantic_source ?? 'dbt_gold_marts'}
-          </code>{' '}
+          {totals.max_year ?? 'N/A'}), served from the project's tested data tables{' '}
           (snapshot {summary.exported_at_utc.slice(0, 10)}) and paired with PSA geographic codes and
           Open-Meteo daily rainfall.
         </p>
@@ -227,14 +224,14 @@ export function OverviewView({ summary, statsReport, chartPalette }: OverviewVie
           <TermExplainer
             label="Audit hygiene flags"
             term="ABC and PSGC flags"
-            explanation="Under Philippine procurement law (RA 9184 and RA 12009), ABC is the legal maximum bid ceiling. PSGC flags mark rows whose reported province belongs to a different official region."
+            explanation="Under Philippine procurement law (RA 9184 and RA 12009), ABC is the legal maximum bid ceiling; overages of 1% or less are not counted here. PSGC flags mark rows whose reported province belongs to a different official region."
           />
           <div className="font-mono-tabular text-2xl font-semibold mt-1 text-danger-ink">
-            {(totals.cost_exceeds_abc_count + totals.psgc_mismatch_count).toLocaleString()}
+            {(totals.material_over_abc_count + totals.psgc_mismatch_count).toLocaleString()}
           </div>
           <div className="text-xs text-ink-muted mt-1">
-            {totals.cost_exceeds_abc_count.toLocaleString()} over ABC, {totals.psgc_mismatch_count}{' '}
-            PSGC mismatches
+            {totals.material_over_abc_count.toLocaleString()} more than 1% over budget,{' '}
+            {totals.psgc_mismatch_count} region mismatches
           </div>
         </div>
       </div>
