@@ -10,6 +10,7 @@ import type {
   ProjectDeepLinkFilter,
   ProjectRecord,
   RawProjectsPayload,
+  SearchEvalBundle,
   SummaryData,
 } from './types';
 import { unpackProjects } from './utils/format';
@@ -39,6 +40,7 @@ export function App() {
   const [dq, setDq] = useState<DqData | null>(null);
   const [evalReport, setEvalReport] = useState<EvalReport | null>(null);
   const [lineage, setLineage] = useState<LineageManifest | null>(null);
+  const [searchEval, setSearchEval] = useState<SearchEvalBundle | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -57,13 +59,14 @@ export function App() {
     let cancelled = false;
     async function load() {
       try {
-        const [sumRes, edaRes, projRes, dqRes, evalRes, linRes] = await Promise.all([
+        const [sumRes, edaRes, projRes, dqRes, evalRes, linRes, searchEvalRes] = await Promise.all([
           fetch('./data/summary.json'),
           fetch('./data/eda.json'),
           fetch('./data/projects.json'),
           fetch('./data/dq.json'),
           fetch('./data/eval.json'),
           fetch('./data/lineage.json'),
+          fetch('./data/search_eval.json'),
         ]);
         if (!sumRes.ok || !edaRes.ok || !projRes.ok || !dqRes.ok || !evalRes.ok) {
           throw new Error('Static Gold snapshot files could not be loaded.');
@@ -76,6 +79,9 @@ export function App() {
           evalRes.json(),
         ])) as [SummaryData, EdaReport, RawProjectsPayload, DqData, EvalReport];
         const linJson = linRes.ok ? ((await linRes.json()) as LineageManifest) : null;
+        const searchEvalJson = searchEvalRes.ok
+          ? ((await searchEvalRes.json()) as SearchEvalBundle)
+          : null;
 
         if (!cancelled) {
           setSummary(sumJson);
@@ -84,6 +90,7 @@ export function App() {
           setDq(dqJson);
           setEvalReport(evalJson);
           setLineage(linJson);
+          setSearchEval(searchEvalJson);
           setLoading(false);
         }
       } catch (err) {
@@ -228,11 +235,18 @@ export function App() {
               <ProjectsView projects={projects} initialFilter={projectsPreset} />
             )}
             {activeTab === 'dq' && (
-              <DataQualityView dq={dq} summary={summary} lineage={lineage} />
+              <DataQualityView
+                dq={dq}
+                summary={summary}
+                lineage={lineage}
+                searchEval={searchEval}
+              />
             )}
             {activeTab === 'ai' && (
               <AiTriageView
                 evalReport={evalReport}
+                projects={projects}
+                searchEval={searchEval}
                 liveApiBaseUrl={OPTIONAL_DEV_API_URL}
                 chartPalette={chartPalette}
               />

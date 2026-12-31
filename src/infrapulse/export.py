@@ -332,6 +332,40 @@ def export_bi_artifacts(
         # 7. Column-level lineage manifest
         lineage_path = write_lineage_manifest(export_dir / "lineage_manifest.json")
 
+        # 8. Phase 12 Hybrid Search IR eval + governance receipts for static $0 web app
+        search_baseline_path = Path("eval/search_baseline.json")
+        ir_eval_data: dict[str, Any] = {}
+        if search_baseline_path.is_file():
+            ir_eval_data = json.loads(search_baseline_path.read_text(encoding="utf-8"))
+        search_eval_payload = {
+            "exported_at_utc": dt.datetime.now(dt.UTC).isoformat(),
+            "ir_eval": {
+                "provider": ir_eval_data.get("provider", "offline_hash_128"),
+                "corpus_size": ir_eval_data.get("corpus_size", 0),
+                "query_count": ir_eval_data.get("query_count", 0),
+                "rrf_k": ir_eval_data.get("rrf_k", 60),
+                "recall_at_5": ir_eval_data.get("recall_at_5", 0.0),
+                "mrr": ir_eval_data.get("mrr", 0.0),
+                "ndcg_at_5": ir_eval_data.get("ndcg_at_5", 0.0),
+                "sample_queries": ir_eval_data.get("per_query", [])[:6],
+            },
+            "governance": {
+                "odcs_contract": "contracts/bettergov_flood_control.odcs.yaml",
+                "monetary_precision": "DECIMAL(18, 2) with 0.00 PHP centavo reconciliation",
+                "lakehouse_formats": ["Delta Lake (delta-rs)", "Apache Iceberg v2 metadata (zero-copy)"],
+                "openlineage_spec": "OpenLineage v2 START/COMPLETE/FAIL with schema + columnLineage facets",
+                "opa_policy": "policies/opa/lakehouse_access.rego (public_viewer, auditor, platform_admin)",
+                "iac_provider": "infra/opentofu/ (MPL-2.0 OpenTofu for SeaweedFS S3 buckets)",
+                "oltp_vector_store": "SQLAlchemy 2.0 + Alembic (SQLite Tier 1 / PostgreSQL 17 + pgvector HNSW Tier 2)",
+                "ml_tracking": "Delta-pinned Parquet feature snapshots + MLflow OSS",
+            },
+        }
+        search_eval_path = web_dir / "search_eval.json"
+        search_eval_path.write_text(
+            json.dumps(search_eval_payload, indent=2, default=_json_default),
+            encoding="utf-8",
+        )
+
         return {
             "export_dir": str(export_dir),
             "parquet_bronze": str(bronze_proj_pq),
@@ -340,6 +374,7 @@ def export_bi_artifacts(
             "csv_count": len(csv_targets),
             "web_projects_exported": len(proj_rows),
             "web_eda_json": str(eda_json_path),
+            "web_search_eval_json": str(search_eval_path),
             "lineage_manifest": str(lineage_path),
         }
     finally:

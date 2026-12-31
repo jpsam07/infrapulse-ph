@@ -37,11 +37,12 @@ Verified DuckDB warehouse metrics, data-quality findings, dbt models, and KPI re
 
 ## applied-ai
 
-Verified 6-class AI triage evaluation metrics, error analysis, and FastAPI v1 surface.
+Verified 6-class AI triage evaluation metrics, Hybrid Semantic Search IR benchmarks, and FastAPI v1 surface.
 
 | Article | Summary | Updated |
 |---|---|---|
 | [AI triage evaluation and FastAPI](applied-ai/triage-eval-and-api.md) | 0.9802 macro F1, 0.1364 ECE, 28.67% escalation, 3 misclassified rows, and `/api/v1` endpoints | 2026-12-28 |
+| [Phase 12 Hybrid Semantic Search, pgvector OLTP, and Delta feature store](applied-ai/phase-12-hybrid-search-pgvector-and-features.md) | SQLAlchemy 2.0 + Alembic stores, BM25 + dense + RRF (`Recall@5`/`MRR`/`NDCG@5` = 1.0), Delta-pinned features + MLflow, `/api/v1/search/hybrid`, and web receipts | 2026-12-31 |
 
 ## eda
 

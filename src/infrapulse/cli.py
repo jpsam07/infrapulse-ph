@@ -17,6 +17,7 @@ from infrapulse.eval import (
     write_eval_report,
 )
 from infrapulse.export import export_bi_artifacts
+from infrapulse.features import export_feature_snapshot
 from infrapulse.fetch import fetch_all
 from infrapulse.ingest_dlt import ingest_raw_batch_dlt
 from infrapulse.lakehouse import export_lakehouse_delta_and_iceberg
@@ -27,6 +28,16 @@ from infrapulse.notebook_export import (
     DEFAULT_STAGING_DIR,
     DEFAULT_WASM_OUTPUT_DIR,
     export_wasm_notebook,
+)
+from infrapulse.search import (
+    DEFAULT_EVAL_CORPUS_PATH,
+    DEFAULT_SEARCH_BASELINE_PATH,
+    DEFAULT_SEARCH_QUERIES_PATH,
+    check_search_regression,
+    fuse_hybrid_rankings,
+    get_embedding_provider,
+    load_documents_from_duckdb,
+    run_search_evaluation,
 )
 from infrapulse.templates import run_medallion_template
 from infrapulse.triage import TriageInput, triage_project
@@ -142,6 +153,26 @@ def main() -> None:
     p_eval.add_argument("--write-baseline", type=Path, default=None)
     p_eval.add_argument("--check-baseline", type=Path, default=None)
 
+    p_es = sub.add_parser("eval-search", help="Run offline Hybrid Semantic Search IR eval (Recall@5, MRR, NDCG@5)")
+    p_es.add_argument("--queries", type=Path, default=DEFAULT_SEARCH_QUERIES_PATH)
+    p_es.add_argument("--corpus", type=Path, default=DEFAULT_EVAL_CORPUS_PATH)
+    p_es.add_argument("--provider", default="offline")
+    p_es.add_argument("--write-baseline", type=Path, default=None)
+    p_es.add_argument("--check-baseline", type=Path, default=None)
+
+    p_srch = sub.add_parser("search", help="Run Hybrid Semantic Search (BM25 + dense + RRF) over DuckDB projects")
+    p_srch.add_argument("--q", required=True)
+    p_srch.add_argument("--db-path", type=Path, default=DEFAULT_DB_PATH)
+    p_srch.add_argument("--region-key", default=None)
+    p_srch.add_argument("--limit", type=int, default=10)
+    p_srch.add_argument("--provider", default="offline")
+
+    p_feat = sub.add_parser("export-features", help="Export Delta-pinned ML feature snapshot with MLflow logging")
+    p_feat.add_argument("--delta-table", type=Path, default=DEFAULT_LAKEHOUSE_DIR / "gold" / "fact_flood_projects")
+    p_feat.add_argument("--out-dir", type=Path, default=Path("data/features"))
+    p_feat.add_argument("--delta-version", type=int, default=None)
+    p_feat.add_argument("--mlflow-receipt-path", type=Path, default=None)
+
     p_oas = sub.add_parser("export-openapi", help="Write FastAPI OpenAPI JSON schema")
     p_oas.add_argument("--out", type=Path, default=Path("docs/openapi.json"))
 
@@ -207,6 +238,35 @@ def main() -> None:
             bpath = args.check_baseline or DEFAULT_BASELINE_PATH
             report["regression_check"] = check_eval_regression(report, baseline_path=bpath)
         print(json.dumps(report, indent=2))
+    elif args.cmd == "eval-search":
+        report = run_search_evaluation(
+            queries_path=args.queries,
+            corpus_path=args.corpus,
+            provider=args.provider,
+        )
+        if args.write_baseline:
+            args.write_baseline.parent.mkdir(parents=True, exist_ok=True)
+            args.write_baseline.write_text(json.dumps(report, indent=2), encoding="utf-8")
+        if args.check_baseline or DEFAULT_SEARCH_BASELINE_PATH.is_file():
+            bpath = args.check_baseline or DEFAULT_SEARCH_BASELINE_PATH
+            report["regression_check"] = check_search_regression(report, baseline_path=bpath)
+        print(json.dumps(report, indent=2))
+    elif args.cmd == "search":
+        docs = load_documents_from_duckdb(args.db_path)
+        if args.region_key:
+            docs = [d for d in docs if d.region_key == args.region_key]
+        embedder = get_embedding_provider(args.provider)
+        doc_embs = embedder.embed_batch([d.searchable_text() for d in docs])
+        hits = fuse_hybrid_rankings(args.q, docs, doc_embs, embedder.embed(args.q), limit=args.limit)
+        print(json.dumps({"query": args.q, "count": len(hits), "items": [h.model_dump() for h in hits]}, indent=2))
+    elif args.cmd == "export-features":
+        receipt = export_feature_snapshot(
+            args.delta_table,
+            args.out_dir,
+            delta_version=args.delta_version,
+            mlflow_receipt_path=args.mlflow_receipt_path,
+        )
+        print(receipt.model_dump_json(indent=2))
     elif args.cmd == "export-openapi":
         out = export_openapi_schema(args.out)
         print(json.dumps({"openapi_path": str(out)}, indent=2))
