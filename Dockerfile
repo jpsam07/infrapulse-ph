@@ -10,19 +10,23 @@ RUN pip install --no-cache-dir uv
 
 WORKDIR /app
 
-COPY pyproject.toml uv.lock README.md ./
+COPY pyproject.toml uv.lock README.md LICENSE ./
 COPY src ./src
 COPY dbt ./dbt
 COPY eval ./eval
 
-RUN uv sync --frozen --no-dev
+# postgres is needed when INFRAPULSE_POSTGRES_DSN is set. Dagster adds "--group orchestration".
+ARG UV_GROUPS="--group postgres"
+RUN uv sync --frozen --no-dev ${UV_GROUPS}
 
 FROM python:3.11-slim AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH="/app/.venv/bin:$PATH" \
-    INFRAPULSE_DB_PATH="/app/data/warehouse/infrapulse.duckdb"
+    INFRAPULSE_DB_PATH="/app/data/warehouse/infrapulse.duckdb" \
+    INFRAPULSE_REQUIRE_API_KEY="1" \
+    DAGSTER_HOME="/app/.dagster"
 
 RUN groupadd --system infrapulse && useradd --system --gid infrapulse --create-home infrapulse
 
@@ -33,8 +37,8 @@ COPY --from=builder --chown=infrapulse:infrapulse /app/src /app/src
 COPY --from=builder --chown=infrapulse:infrapulse /app/dbt /app/dbt
 COPY --from=builder --chown=infrapulse:infrapulse /app/eval /app/eval
 
-RUN mkdir -p /app/data/raw /app/data/warehouse /app/data/exports && \
-    chown -R infrapulse:infrapulse /app/data
+RUN mkdir -p /app/data/raw /app/data/warehouse /app/data/exports /app/.dagster && \
+    chown -R infrapulse:infrapulse /app/data /app/.dagster
 
 USER infrapulse
 
