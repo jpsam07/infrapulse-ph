@@ -7,6 +7,8 @@ sources:
     tables:
       - name: silver_flood_projects
         description: "Validated, PSGC-standardized flood-control projects promoted past the blocking DQ gate."
+      - name: silver_project_snapshots
+        description: "Per-batch append-only Silver snapshots with ingestion_batch_ts and deterministic record hashes for SCD Type 2."
       - name: bronze_psgc_regions
         description: "Official PSA PSGC regions reference table."
       - name: bronze_psgc_provinces

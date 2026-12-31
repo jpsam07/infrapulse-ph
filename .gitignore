@@ -12,6 +12,8 @@ data/warehouse/*
 !data/warehouse/.gitkeep
 data/exports/*
 !data/exports/.gitkeep
+data/lakehouse/
+.dlt_pipelines/
 .knowledge/scratch/
 .knowledge/private/
 dbt/target/

@@ -1,11 +1,13 @@
-"""DuckDB Medallion Warehouse (Bronze -> Silver -> Gold) with Data Quality Gate & Quarantine."""
+"""DuckDB Medallion Warehouse (Bronze -> Silver -> Gold) with DECIMAL(18,2), AWAP, DQ Gate & Quarantine."""
 
 from __future__ import annotations
 
 import csv
 import datetime as dt
+import hashlib
 import json
 import re
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
@@ -14,11 +16,16 @@ import duckdb
 from infrapulse.contracts import (
     DQSlaThresholds,
     DQSlaViolationError,
+    FinancialReconciliationError,
+    FinancialReconciliationResult,
     evaluate_dq_sla,
+    load_odcs_contract,
     run_warehouse_sql_assertions,
     summarize_sql_assertions,
     validate_csv_schema,
 )
+
+CENTAVO = Decimal("0.01")
 
 REGION_ALIASES: dict[str, str] = {
     "NATIONAL CAPITAL REGION": "NCR",
@@ -97,6 +104,7 @@ def parse_mixed_date(raw: str | None) -> dt.date | None:
 
 
 def parse_float(raw: str | None) -> float | None:
+    """Parse non-monetary floating-point fields such as latitude and longitude."""
     if raw is None:
         return None
     val = str(raw).strip().replace(",", "").replace("₱", "")
@@ -106,6 +114,28 @@ def parse_float(raw: str | None) -> float | None:
         return float(val)
     except ValueError:
         return None
+
+
+def parse_decimal(raw: str | None) -> Decimal | None:
+    """Parse monetary fields into exact DECIMAL(18,2) centavos without binary float coercion."""
+    if raw is None:
+        return None
+    val = str(raw).strip().replace(",", "").replace("₱", "")
+    if not val or val.upper() == "N/A":
+        return None
+    try:
+        dec = Decimal(val)
+    except InvalidOperation:
+        return None
+    if not dec.is_finite():
+        return None
+    return dec.quantize(CENTAVO, rounding=ROUND_HALF_UP)
+
+
+def compute_record_hash(fields: dict[str, Any]) -> str:
+    """Compute a deterministic SHA-256 hash over tracked SCD2 attributes."""
+    canonical = json.dumps(fields, sort_keys=True, default=str, ensure_ascii=False)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 def _init_schema(con: duckdb.DuckDBPyConnection) -> None:
@@ -242,8 +272,8 @@ def _init_schema(con: duckdb.DuckDBPyConnection) -> None:
             type_of_work VARCHAR,
             contractor_clean VARCHAR,
             is_joint_venture BOOLEAN,
-            abc_php DOUBLE,
-            contract_cost_php DOUBLE,
+            abc_php DECIMAL(18, 2),
+            contract_cost_php DECIMAL(18, 2),
             budget_variance_pct DOUBLE,
             start_date DATE,
             completion_date_original DATE,
@@ -252,12 +282,41 @@ def _init_schema(con: duckdb.DuckDBPyConnection) -> None:
             latitude DOUBLE,
             longitude DOUBLE
         );
+
+        CREATE TABLE IF NOT EXISTS silver_project_snapshots (
+            batch_id VARCHAR,
+            ingestion_batch_ts TIMESTAMP,
+            global_id VARCHAR,
+            contract_id VARCHAR,
+            infra_year INTEGER,
+            region_key VARCHAR,
+            province_reported VARCHAR,
+            psgc_province_code VARCHAR,
+            has_psgc_region_mismatch BOOLEAN,
+            contractor_clean VARCHAR,
+            is_joint_venture BOOLEAN,
+            type_of_work VARCHAR,
+            abc_php DECIMAL(18, 2),
+            contract_cost_php DECIMAL(18, 2),
+            completion_date_actual DATE,
+            project_record_hash VARCHAR,
+            contractor_record_hash VARCHAR,
+            PRIMARY KEY (batch_id, global_id)
+        );
+
+        CREATE SCHEMA IF NOT EXISTS gold_staging;
     """)
 
 
-def _build_gold_layer(con: duckdb.DuckDBPyConnection) -> None:
+def _build_gold_layer_awap(
+    con: duckdb.DuckDBPyConnection,
+    *,
+    fail_gold_audit: bool = False,
+) -> dict[str, Any]:
+    """Build Gold tables in gold_staging, audit exact DECIMAL(18,2) conservation, then swap atomically."""
+    # 1. WRITE candidate Gold tables into isolated staging schema
     con.execute("""
-        CREATE OR REPLACE TABLE dim_location_psgc AS
+        CREATE OR REPLACE TABLE gold_staging.dim_location_psgc AS
         SELECT DISTINCT
             COALESCE(p.code, 'UNMAPPED-' || s.province_key) AS location_key,
             s.region_key,
@@ -269,7 +328,7 @@ def _build_gold_layer(con: duckdb.DuckDBPyConnection) -> None:
         LEFT JOIN bronze_psgc_provinces p ON s.psgc_province_code = p.code
         LEFT JOIN bronze_psgc_regions r ON p.region_code = r.code;
 
-        CREATE OR REPLACE TABLE dim_contractor AS
+        CREATE OR REPLACE TABLE gold_staging.dim_contractor AS
         SELECT
             ROW_NUMBER() OVER (ORDER BY contractor_clean) AS contractor_key,
             contractor_clean,
@@ -279,7 +338,7 @@ def _build_gold_layer(con: duckdb.DuckDBPyConnection) -> None:
             FROM silver_flood_projects
         );
 
-        CREATE OR REPLACE TABLE dim_date AS
+        CREATE OR REPLACE TABLE gold_staging.dim_date AS
         SELECT DISTINCT
             d AS date_key,
             EXTRACT(YEAR FROM d)::INTEGER AS year,
@@ -293,7 +352,7 @@ def _build_gold_layer(con: duckdb.DuckDBPyConnection) -> None:
             SELECT weather_date AS d FROM bronze_weather_daily
         );
 
-        CREATE OR REPLACE TABLE fact_flood_projects AS
+        CREATE OR REPLACE TABLE gold_staging.fact_flood_projects AS
         SELECT
             s.global_id,
             s.contract_id,
@@ -303,8 +362,8 @@ def _build_gold_layer(con: duckdb.DuckDBPyConnection) -> None:
             COALESCE(s.psgc_province_code, 'UNMAPPED-' || s.province_key) AS location_key,
             c.contractor_key,
             s.type_of_work,
-            s.abc_php,
-            s.contract_cost_php,
+            CAST(s.abc_php AS DECIMAL(18, 2)) AS abc_php,
+            CAST(s.contract_cost_php AS DECIMAL(18, 2)) AS contract_cost_php,
             s.budget_variance_pct,
             s.start_date,
             s.completion_date_original,
@@ -313,9 +372,9 @@ def _build_gold_layer(con: duckdb.DuckDBPyConnection) -> None:
             s.has_psgc_region_mismatch,
             s.has_missing_municipality
         FROM silver_flood_projects s
-        LEFT JOIN dim_contractor c ON s.contractor_clean = c.contractor_clean;
+        LEFT JOIN gold_staging.dim_contractor c ON s.contractor_clean = c.contractor_clean;
 
-        CREATE OR REPLACE TABLE fact_weather_daily AS
+        CREATE OR REPLACE TABLE gold_staging.fact_weather_daily AS
         SELECT
             region_key,
             hub_city,
@@ -325,14 +384,46 @@ def _build_gold_layer(con: duckdb.DuckDBPyConnection) -> None:
             rain_mm,
             temp_max_c
         FROM bronze_weather_daily;
+    """)
+
+    # 2. AUDIT staged Gold tables before touching production Gold
+    audit_row = con.execute("""
+        SELECT
+            (SELECT COUNT(*) FROM silver_flood_projects) AS silver_cnt,
+            (SELECT COUNT(*) FROM gold_staging.fact_flood_projects) AS gold_cnt,
+            COALESCE((SELECT SUM(abc_php) FROM silver_flood_projects), CAST(0.00 AS DECIMAL(18, 2))) AS silver_abc,
+            COALESCE((SELECT SUM(abc_php) FROM gold_staging.fact_flood_projects), CAST(0.00 AS DECIMAL(18, 2))) AS gold_abc,
+            COALESCE((SELECT SUM(contract_cost_php) FROM silver_flood_projects), CAST(0.00 AS DECIMAL(18, 2))) AS silver_cost,
+            COALESCE((SELECT SUM(contract_cost_php) FROM gold_staging.fact_flood_projects), CAST(0.00 AS DECIMAL(18, 2))) AS gold_cost
+    """).fetchone()
+    assert audit_row is not None
+    silver_cnt, gold_cnt, silver_abc, gold_abc, silver_cost, gold_cost = audit_row
+
+    if fail_gold_audit:
+        raise FinancialReconciliationError(
+            "AWAP post-write Gold audit failed (injected failure); production Gold left untouched."
+        )
+    if silver_cnt != gold_cnt or silver_abc != gold_abc or silver_cost != gold_cost:
+        raise FinancialReconciliationError(
+            f"AWAP Gold staging audit mismatch: rows ({silver_cnt} vs {gold_cnt}), "
+            f"ABC ({silver_abc} vs {gold_abc}), Cost ({silver_cost} vs {gold_cost})"
+        )
+
+    # 3. PUBLISH atomically from audited gold_staging to production Gold
+    con.execute("""
+        CREATE OR REPLACE TABLE dim_location_psgc AS SELECT * FROM gold_staging.dim_location_psgc;
+        CREATE OR REPLACE TABLE dim_contractor AS SELECT * FROM gold_staging.dim_contractor;
+        CREATE OR REPLACE TABLE dim_date AS SELECT * FROM gold_staging.dim_date;
+        CREATE OR REPLACE TABLE fact_flood_projects AS SELECT * FROM gold_staging.fact_flood_projects;
+        CREATE OR REPLACE TABLE fact_weather_daily AS SELECT * FROM gold_staging.fact_weather_daily;
 
         CREATE OR REPLACE VIEW v_kpi_regional_summary AS
         WITH regional AS (
             SELECT
                 region_key,
                 COUNT(*) AS project_count,
-                ROUND(SUM(contract_cost_php), 2) AS total_contract_cost_php,
-                ROUND(AVG(contract_cost_php), 2) AS avg_contract_cost_php,
+                CAST(ROUND(SUM(contract_cost_php), 2) AS DECIMAL(18, 2)) AS total_contract_cost_php,
+                ROUND(AVG(CAST(contract_cost_php AS DOUBLE)), 2) AS avg_contract_cost_php,
                 ROUND(AVG(budget_variance_pct), 4) AS avg_budget_variance_pct,
                 ROUND(AVG(schedule_variance_days), 1) AS avg_schedule_variance_days,
                 SUM(CASE WHEN has_psgc_region_mismatch THEN 1 ELSE 0 END) AS psgc_mismatch_count,
@@ -350,7 +441,11 @@ def _build_gold_layer(con: duckdb.DuckDBPyConnection) -> None:
             psgc_mismatch_count,
             ROUND(100.0 * psgc_mismatch_count / NULLIF(project_count, 0), 2) AS psgc_mismatch_pct,
             missing_municipality_count,
-            ROUND(100.0 * total_contract_cost_php / NULLIF(SUM(total_contract_cost_php) OVER (), 0), 2) AS national_spend_share_pct,
+            ROUND(
+                100.0 * CAST(total_contract_cost_php AS DOUBLE)
+                / NULLIF(SUM(CAST(total_contract_cost_php AS DOUBLE)) OVER (), 0),
+                2
+            ) AS national_spend_share_pct,
             DENSE_RANK() OVER (ORDER BY total_contract_cost_php DESC) AS spend_rank
         FROM regional
         ORDER BY spend_rank;
@@ -361,7 +456,7 @@ def _build_gold_layer(con: duckdb.DuckDBPyConnection) -> None:
                 c.contractor_clean,
                 c.is_joint_venture,
                 COUNT(*) AS project_count,
-                ROUND(SUM(f.contract_cost_php), 2) AS total_contract_cost_php
+                CAST(ROUND(SUM(f.contract_cost_php), 2) AS DECIMAL(18, 2)) AS total_contract_cost_php
             FROM fact_flood_projects f
             JOIN dim_contractor c ON f.contractor_key = c.contractor_key
             GROUP BY c.contractor_clean, c.is_joint_venture
@@ -373,12 +468,13 @@ def _build_gold_layer(con: duckdb.DuckDBPyConnection) -> None:
                 project_count,
                 total_contract_cost_php,
                 ROUND(
-                    100.0 * total_contract_cost_php / NULLIF(SUM(total_contract_cost_php) OVER (), 0),
+                    100.0 * CAST(total_contract_cost_php AS DOUBLE)
+                    / NULLIF(SUM(CAST(total_contract_cost_php AS DOUBLE)) OVER (), 0),
                     4
                 ) AS spend_share_pct,
                 ROUND(
-                    100.0 * SUM(total_contract_cost_php) OVER (ORDER BY total_contract_cost_php DESC)
-                    / NULLIF(SUM(total_contract_cost_php) OVER (), 0),
+                    100.0 * SUM(CAST(total_contract_cost_php AS DOUBLE)) OVER (ORDER BY total_contract_cost_php DESC)
+                    / NULLIF(SUM(CAST(total_contract_cost_php AS DOUBLE)) OVER (), 0),
                     2
                 ) AS cumulative_spend_pct
             FROM ranked
@@ -400,7 +496,7 @@ def _build_gold_layer(con: duckdb.DuckDBPyConnection) -> None:
                 region_key,
                 infra_year,
                 COUNT(*) AS project_count,
-                ROUND(SUM(contract_cost_php), 2) AS total_contract_cost_php
+                CAST(ROUND(SUM(contract_cost_php), 2) AS DECIMAL(18, 2)) AS total_contract_cost_php
             FROM fact_flood_projects
             WHERE infra_year IS NOT NULL
             GROUP BY region_key, infra_year
@@ -428,20 +524,30 @@ def _build_gold_layer(con: duckdb.DuckDBPyConnection) -> None:
         ORDER BY s.infra_year DESC, s.total_contract_cost_php DESC;
     """)
 
+    return {
+        "awap_status": "PUBLISHED",
+        "gold_fact_rows": int(gold_cnt),
+        "gold_total_abc_php": f"{gold_abc:.2f}",
+        "gold_total_cost_php": f"{gold_cost:.2f}",
+    }
+
 
 def build_warehouse(
     raw_dir: Path,
     db_path: Path,
     batch_id: str | None = None,
     fail_after_bronze: bool = False,
+    fail_gold_audit: bool = False,
     enforce_sla: bool = False,
     sla_thresholds: DQSlaThresholds | None = None,
+    ingestion_ts: dt.datetime | None = None,
 ) -> dict[str, Any]:
-    """Ingest real raw files into DuckDB Bronze, apply DQ Gate + Quarantine, and build Silver/Gold."""
+    """Ingest real raw files into DuckDB Bronze, apply DQ Gate + DECIMAL(18,2) reconciliation + AWAP Gold."""
     db_path.parent.mkdir(parents=True, exist_ok=True)
+    odcs_contract = load_odcs_contract()
     run_batch = batch_id or dt.datetime.now(dt.UTC).strftime("batch-%Y%m%dT%H%M%SZ")
-    now_ts = dt.datetime.now(dt.UTC).replace(tzinfo=None)
-    run_id = f"{run_batch}-{now_ts.strftime('%H%M%S%f')}"
+    now_ts = (ingestion_ts or dt.datetime.now(dt.UTC)).replace(tzinfo=None)
+    run_id = f"{run_batch}-{dt.datetime.now(dt.UTC).strftime('%H%M%S%f')}"
 
     con = duckdb.connect(str(db_path))
     try:
@@ -507,11 +613,11 @@ def build_warehouse(
             ],
         )
 
-        # Read BetterGov Flood Control CSV into Bronze (validate contract schema first)
+        # Read BetterGov Flood Control CSV into Bronze (validate ODCS YAML schema first)
         csv_path = raw_dir / "bettergov_flood_control.csv"
         with csv_path.open("r", encoding="utf-8", errors="replace", newline="") as fh:
             reader = csv.DictReader(fh)
-            validate_csv_schema(reader.fieldnames or [])
+            validate_csv_schema(reader.fieldnames or [], contract=odcs_contract)
             raw_rows = list(reader)
 
         con.execute("DELETE FROM bronze_flood_projects WHERE batch_id = ?", [run_batch])
@@ -555,24 +661,42 @@ def build_warehouse(
                 SET completed_at = ?, status = 'FAILED', bronze_rows = ?, error_message = ?
                 WHERE run_id = ?
                 """,
-                [dt.datetime.now(dt.UTC).replace(tzinfo=None), len(raw_rows), "Simulated mid-pipeline crash after Bronze landing.", run_id],
+                [
+                    dt.datetime.now(dt.UTC).replace(tzinfo=None),
+                    len(raw_rows),
+                    "Simulated mid-pipeline crash after Bronze landing.",
+                    run_id,
+                ],
             )
             raise RuntimeError("Simulated mid-pipeline crash after Bronze landing.")
 
-        # Data Quality Gate + Quarantine + Silver promotion inside one atomic transaction
+        # Data Quality Gate + Quarantine + exact DECIMAL(18,2) reconciliation
         seen_global_ids: set[str] = set()
         quarantine_rows: list[tuple[Any, ...]] = []
         finding_rows: list[tuple[Any, ...]] = []
         silver_rows: list[tuple[Any, ...]] = []
+        snapshot_rows: list[tuple[Any, ...]] = []
+
+        bronze_parseable_abc = Decimal("0.00")
+        bronze_parseable_cost = Decimal("0.00")
+        quarantine_parseable_abc = Decimal("0.00")
+        quarantine_parseable_cost = Decimal("0.00")
+        silver_total_abc = Decimal("0.00")
+        silver_total_cost = Decimal("0.00")
 
         for r in raw_rows:
             gid = (r.get("GlobalID") or "").strip()
             cid = (r.get("ContractID") or "").strip()
-            abc = parse_float(r.get("ABC"))
-            cost = parse_float(r.get("ContractCost"))
+            abc = parse_decimal(r.get("ABC"))
+            cost = parse_decimal(r.get("ContractCost"))
             start_d = parse_mixed_date(r.get("StartDate"))
             orig_d = parse_mixed_date(r.get("CompletionDateOriginal"))
             act_d = parse_mixed_date(r.get("CompletionDateActual"))
+
+            if abc is not None:
+                bronze_parseable_abc += abc
+            if cost is not None:
+                bronze_parseable_cost += cost
 
             # Blocking rules -> Quarantine
             blocking_reason: tuple[str, str] | None = None
@@ -580,13 +704,17 @@ def build_warehouse(
                 blocking_reason = ("missing_primary_key", "Missing GlobalID or ContractID")
             elif gid in seen_global_ids:
                 blocking_reason = ("duplicate_global_id", f"Duplicate GlobalID in batch: {gid}")
-            elif cost is None or cost <= 0 or abc is None or abc <= 0:
+            elif cost is None or cost <= Decimal("0.00") or abc is None or abc <= Decimal("0.00"):
                 blocking_reason = ("invalid_cost", f"Non-positive or missing ABC ({abc}) / ContractCost ({cost})")
             elif start_d and act_d and act_d < start_d:
                 blocking_reason = ("invalid_date_order", f"CompletionDateActual ({act_d}) < StartDate ({start_d})")
 
             if blocking_reason:
                 rule_name, detail = blocking_reason
+                if abc is not None:
+                    quarantine_parseable_abc += abc
+                if cost is not None:
+                    quarantine_parseable_cost += cost
                 quarantine_rows.append(
                     (run_batch, now_ts, gid, cid, rule_name, detail, json.dumps(r, ensure_ascii=False))
                 )
@@ -594,6 +722,9 @@ def build_warehouse(
                 continue
 
             seen_global_ids.add(gid)
+            assert abc is not None and cost is not None
+            silver_total_abc += abc
+            silver_total_cost += cost
 
             # Non-blocking real-world data hygiene checks -> Flag in Silver + log in dq_findings
             reg_reported = (r.get("Region") or "").strip()
@@ -621,8 +752,7 @@ def build_warehouse(
                     (run_batch, now_ts, gid, "INFO", "missing_municipality", "Municipality is blank or N/A")
                 )
 
-            assert abc is not None and cost is not None
-            budget_var_pct = round(((cost - abc) / abc) * 100.0, 4)
+            budget_var_pct = float((((cost - abc) / abc) * Decimal("100")).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP))
             if cost > abc:
                 finding_rows.append(
                     (
@@ -641,6 +771,7 @@ def build_warehouse(
 
             infra_yr = int(r["InfraYear"]) if (r.get("InfraYear") or "").strip().isdigit() else None
             fund_yr = int(r["FundingYear"]) if (r.get("FundingYear") or "").strip().isdigit() else None
+            type_of_work = (r.get("TypeofWork") or "").strip()
 
             silver_rows.append(
                 (
@@ -660,7 +791,7 @@ def build_warehouse(
                     (r.get("ProjectID") or "").strip(),
                     cid,
                     (r.get("ProjectDescription") or "").strip(),
-                    (r.get("TypeofWork") or "").strip(),
+                    type_of_work,
                     contractor_clean,
                     is_jv,
                     abc,
@@ -675,6 +806,68 @@ def build_warehouse(
                 )
             )
 
+            proj_hash = compute_record_hash(
+                {
+                    "region_key": reg_key,
+                    "province_reported": prov_reported,
+                    "psgc_province_code": psgc_code,
+                    "has_psgc_region_mismatch": has_mismatch,
+                    "contractor_clean": contractor_clean,
+                    "type_of_work": type_of_work,
+                    "abc_php": f"{abc:.2f}",
+                    "contract_cost_php": f"{cost:.2f}",
+                    "completion_date_actual": act_d.isoformat() if act_d else None,
+                }
+            )
+            contractor_hash = compute_record_hash(
+                {
+                    "contractor_clean": contractor_clean,
+                    "is_joint_venture": is_jv,
+                    "region_key": reg_key,
+                }
+            )
+            snapshot_rows.append(
+                (
+                    run_batch,
+                    now_ts,
+                    gid,
+                    cid,
+                    infra_yr,
+                    reg_key,
+                    prov_reported,
+                    psgc_code,
+                    has_mismatch,
+                    contractor_clean,
+                    is_jv,
+                    type_of_work,
+                    abc,
+                    cost,
+                    act_d,
+                    proj_hash,
+                    contractor_hash,
+                )
+            )
+
+        tolerance = odcs_contract.slaProperties.financial_reconciliation_tolerance_php
+        abc_diff = bronze_parseable_abc - (silver_total_abc + quarantine_parseable_abc)
+        cost_diff = bronze_parseable_cost - (silver_total_cost + quarantine_parseable_cost)
+        reconciliation = FinancialReconciliationResult(
+            bronze_parseable_abc_php=bronze_parseable_abc,
+            silver_abc_php=silver_total_abc,
+            quarantine_parseable_abc_php=quarantine_parseable_abc,
+            abc_diff_php=abc_diff,
+            bronze_parseable_cost_php=bronze_parseable_cost,
+            silver_cost_php=silver_total_cost,
+            quarantine_parseable_cost_php=quarantine_parseable_cost,
+            cost_diff_php=cost_diff,
+            tolerance_php=tolerance,
+            reconciled=(abs(abc_diff) <= tolerance and abs(cost_diff) <= tolerance),
+        )
+        if not reconciliation.reconciled:
+            raise FinancialReconciliationError(
+                f"Centavo financial reconciliation failed: abc_diff={abc_diff:.2f}, cost_diff={cost_diff:.2f}"
+            )
+
         psgc_mismatch_batch = sum(1 for row in silver_rows if row[10])
         missing_muni_batch = sum(1 for row in silver_rows if row[12])
         cost_exceeds_batch = sum(1 for row in silver_rows if row[20] > row[19])
@@ -686,13 +879,14 @@ def build_warehouse(
             psgc_mismatch_count=psgc_mismatch_batch,
             missing_municipality_count=missing_muni_batch,
             cost_exceeds_abc_count=cost_exceeds_batch,
-            thresholds=sla_thresholds,
+            thresholds=sla_thresholds or odcs_contract.to_sla_thresholds(),
         )
 
         con.execute("BEGIN TRANSACTION")
         try:
             con.execute("DELETE FROM quarantine_records WHERE batch_id = ?", [run_batch])
             con.execute("DELETE FROM dq_findings WHERE batch_id = ?", [run_batch])
+            con.execute("DELETE FROM silver_project_snapshots WHERE batch_id = ?", [run_batch])
             if quarantine_rows:
                 con.executemany(
                     "INSERT INTO quarantine_records VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -702,6 +896,11 @@ def build_warehouse(
                 con.executemany(
                     "INSERT INTO dq_findings VALUES (?, ?, ?, ?, ?, ?)",
                     finding_rows,
+                )
+            if snapshot_rows:
+                con.executemany(
+                    "INSERT INTO silver_project_snapshots VALUES (" + ",".join(["?"] * 17) + ")",
+                    snapshot_rows,
                 )
             # Idempotent upsert into Silver by global_id
             if silver_rows:
@@ -733,15 +932,22 @@ def build_warehouse(
                     sla_eval.cost_exceeds_abc_pct,
                     sla_eval.status,
                     json.dumps(
-                        {"violations": sla_eval.violations, "warnings": sla_eval.warnings}
+                        {
+                            "violations": sla_eval.violations,
+                            "warnings": sla_eval.warnings,
+                            "financial_reconciliation": reconciliation.to_json_dict(),
+                        }
                     ),
                 ],
             )
 
-            _build_gold_layer(con)
+            awap_receipt = _build_gold_layer_awap(con, fail_gold_audit=fail_gold_audit)
             con.execute("COMMIT")
         except Exception as exc:
-            con.execute("ROLLBACK")
+            try:
+                con.execute("ROLLBACK")
+            except duckdb.TransactionException:
+                pass
             con.execute(
                 """
                 UPDATE meta_pipeline_runs
@@ -791,6 +997,7 @@ def build_warehouse(
         summary = {
             "run_id": run_id,
             "batch_id": run_batch,
+            "odcs_contract": f"{odcs_contract.id}@{odcs_contract.version}",
             "bronze_rows": len(raw_rows),
             "silver_rows_total": int(silver_total_row[0]) if silver_total_row else 0,
             "quarantined_rows": len(quarantine_rows),
@@ -800,6 +1007,8 @@ def build_warehouse(
             "sla_status": sla_eval.status,
             "sla_violations": sla_eval.violations,
             "sla_warnings": sla_eval.warnings,
+            "financial_reconciliation": reconciliation.to_json_dict(),
+            "awap": awap_receipt,
             "sql_assertions": sql_assertions,
         }
         return summary

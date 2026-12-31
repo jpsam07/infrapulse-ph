@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import shutil
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +17,14 @@ from infrapulse.lineage import write_lineage_manifest
 
 def _sql_quote(path: Path) -> str:
     return "'" + str(path.resolve()).replace("'", "''") + "'"
+
+
+def _json_default(obj: Any) -> Any:
+    if isinstance(obj, Decimal):
+        return float(obj)
+    if hasattr(obj, "isoformat"):
+        return obj.isoformat()
+    raise TypeError(f"Object of type {type(obj).__name__} is not JSON serializable")
 
 
 def export_bi_artifacts(
@@ -224,7 +233,7 @@ def export_bi_artifacts(
             "provenance": manifest_data,
         }
         (web_dir / "summary.json").write_text(
-            json.dumps(summary_payload, separators=(",", ":")), encoding="utf-8"
+            json.dumps(summary_payload, separators=(",", ":"), default=_json_default), encoding="utf-8"
         )
 
         # Compact project records for client-side explorer
@@ -253,7 +262,7 @@ def export_bi_artifacts(
             "rows": [list(r) for r in proj_rows],
         }
         (web_dir / "projects.json").write_text(
-            json.dumps(projects_payload, separators=(",", ":")), encoding="utf-8"
+            json.dumps(projects_payload, separators=(",", ":"), default=_json_default), encoding="utf-8"
         )
 
         # DQ runs + findings summary for Data Quality Monitor
@@ -307,6 +316,7 @@ def export_bi_artifacts(
                     "quarantine_sample": quarantine_sample,
                 },
                 indent=2,
+                default=_json_default,
             ),
             encoding="utf-8",
         )

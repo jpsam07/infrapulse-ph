@@ -18,6 +18,8 @@ from infrapulse.eval import (
 )
 from infrapulse.export import export_bi_artifacts
 from infrapulse.fetch import fetch_all
+from infrapulse.ingest_dlt import ingest_raw_batch_dlt
+from infrapulse.lakehouse import export_lakehouse_delta_and_iceberg
 from infrapulse.notebook_export import (
     DEFAULT_EVAL_BASELINE,
     DEFAULT_GOLD_WEB_DIR,
@@ -32,6 +34,7 @@ from infrapulse.warehouse import build_warehouse
 DEFAULT_RAW_DIR = Path("data/raw")
 DEFAULT_DB_PATH = Path("data/warehouse/infrapulse.duckdb")
 DEFAULT_EXPORT_DIR = Path("data/exports")
+DEFAULT_LAKEHOUSE_DIR = Path("data/lakehouse")
 
 
 def cmd_report(db_path: Path) -> None:
@@ -93,6 +96,19 @@ def main() -> None:
     p_exp.add_argument("--export-dir", type=Path, default=DEFAULT_EXPORT_DIR)
     p_exp.add_argument("--raw-dir", type=Path, default=DEFAULT_RAW_DIR)
 
+    p_dlt = sub.add_parser("ingest-dlt", help="Ingest raw BetterGov CSV via dlt incremental merge state")
+    p_dlt.add_argument("--raw-dir", type=Path, default=DEFAULT_RAW_DIR)
+    p_dlt.add_argument("--db-path", type=Path, default=DEFAULT_DB_PATH)
+    p_dlt.add_argument("--batch-id", default=None)
+
+    p_lh = sub.add_parser(
+        "export-lakehouse",
+        help="Export Bronze, Silver, and Gold tables to zero-JVM Delta Lake (delta-rs) + Iceberg metadata",
+    )
+    p_lh.add_argument("--db-path", type=Path, default=DEFAULT_DB_PATH)
+    p_lh.add_argument("--lakehouse-dir", type=Path, default=DEFAULT_LAKEHOUSE_DIR)
+    p_lh.add_argument("--no-iceberg", action="store_true", help="Skip Iceberg metadata export")
+
     p_tri = sub.add_parser("triage", help="Classify a project description and evaluate HITL escalation")
     p_tri.add_argument("--description", required=True)
     p_tri.add_argument("--type-of-work", default="")
@@ -133,6 +149,16 @@ def main() -> None:
         cmd_report(args.db_path)
     elif args.cmd == "export-bi":
         result = export_bi_artifacts(args.db_path, args.export_dir, raw_dir=args.raw_dir)
+        print(json.dumps(result, indent=2))
+    elif args.cmd == "ingest-dlt":
+        result = ingest_raw_batch_dlt(args.raw_dir, args.db_path, batch_id=args.batch_id)
+        print(json.dumps(result, indent=2))
+    elif args.cmd == "export-lakehouse":
+        result = export_lakehouse_delta_and_iceberg(
+            args.db_path,
+            args.lakehouse_dir,
+            export_iceberg=not args.no_iceberg,
+        )
         print(json.dumps(result, indent=2))
     elif args.cmd == "triage":
         res = triage_project(

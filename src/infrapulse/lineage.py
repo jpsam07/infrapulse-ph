@@ -53,11 +53,11 @@ def build_lineage_manifest() -> dict[str, Any]:
                     },
                     "abc_php": {
                         "upstream": ["bronze_flood_projects.abc_raw"],
-                        "transformation": "parse_float() stripping commas and peso symbol; blocking DQ gate requires > 0",
+                        "transformation": "parse_decimal() stripping commas and peso symbol into exact DECIMAL(18,2); blocking DQ gate requires > 0.00",
                     },
                     "contract_cost_php": {
                         "upstream": ["bronze_flood_projects.contract_cost_raw"],
-                        "transformation": "parse_float() stripping commas and peso symbol; blocking DQ gate requires > 0",
+                        "transformation": "parse_decimal() stripping commas and peso symbol into exact DECIMAL(18,2); blocking DQ gate requires > 0.00",
                     },
                     "budget_variance_pct": {
                         "upstream": [
