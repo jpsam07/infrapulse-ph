@@ -1,0 +1,15 @@
+{"query_id": "q01", "query_type": "exact_contract_id", "query": "22PL0026", "relevant_contract_ids": ["22PL0026"]}
+{"query_id": "q02", "query_type": "exact_contract_id", "query": "22OA0060", "relevant_contract_ids": ["22OA0060"]}
+{"query_id": "q03", "query_type": "exact_contract_id", "query": "23OC0081", "relevant_contract_ids": ["23OC0081"]}
+{"query_id": "q04", "query_type": "exact_contract_id", "query": "21OB0258", "relevant_contract_ids": ["21OB0258"]}
+{"query_id": "q05", "query_type": "location_lexical", "query": "Labores Street Pandacan Manila drainage box culvert", "relevant_contract_ids": ["22OH0081"]}
+{"query_id": "q06", "query_type": "location_lexical", "query": "Salvador Bridge Barangay San Isidro Paranaque revetment", "relevant_contract_ids": ["23OC0081"]}
+{"query_id": "q07", "query_type": "location_lexical", "query": "Viray River Natividad Pangasinan flood control", "relevant_contract_ids": ["23AI0084"]}
+{"query_id": "q08", "query_type": "location_lexical", "query": "Apayao Abulug River Basin Madduang revetment", "relevant_contract_ids": ["23PB0017"]}
+{"query_id": "q09", "query_type": "location_lexical", "query": "San Juan Waterways Barangay Ili Norte La Union", "relevant_contract_ids": ["22AE0059"]}
+{"query_id": "q10", "query_type": "semantic_domain", "query": "mega levee dike along Chico River Tabuk Kalinga", "relevant_contract_ids": ["22PL0026"]}
+{"query_id": "q11", "query_type": "semantic_domain", "query": "Navotas pumping station floodgate facility", "relevant_contract_ids": ["22OA0060"]}
+{"query_id": "q12", "query_type": "semantic_domain", "query": "riverbank slope stabilization Taguig Bagumbayan Napindan", "relevant_contract_ids": ["22OB0130", "23OB0448"]}
+{"query_id": "q13", "query_type": "semantic_domain", "query": "river channel dredging clearing Baay Lagangilang Abra", "relevant_contract_ids": ["22PA0187"]}
+{"query_id": "q14", "query_type": "semantic_domain", "query": "Pasig Marikina river channel improvement phase V", "relevant_contract_ids": ["21OB0258"]}
+{"query_id": "q15", "query_type": "typo_resilience", "query": "construction Pantikian drainage system Balbalan Kalinga", "relevant_contract_ids": ["21PK0044"]}

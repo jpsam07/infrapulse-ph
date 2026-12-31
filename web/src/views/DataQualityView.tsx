@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { TermExplainer } from '../components/TermExplainer';
-import type { DqData, LineageManifest, SummaryData } from '../types';
+import type { DqData, LineageManifest, SearchEvalBundle, SummaryData } from '../types';
 
 interface DataQualityViewProps {
   dq: DqData;
   summary: SummaryData;
   lineage: LineageManifest | null;
+  searchEval: SearchEvalBundle | null;
 }
 
-export function DataQualityView({ dq, summary, lineage }: DataQualityViewProps) {
+export function DataQualityView({ dq, summary, lineage, searchEval }: DataQualityViewProps) {
   const modelNames = lineage ? Object.keys(lineage.models) : [];
   const [selectedModel, setSelectedModel] = useState(modelNames[0] ?? 'silver_flood_projects');
 
@@ -253,6 +254,51 @@ export function DataQualityView({ dq, summary, lineage }: DataQualityViewProps) 
               </tbody>
             </table>
           </div>
+        </article>
+      )}
+
+      {searchEval && (
+        <article className="ledger-card p-5 space-y-3" aria-labelledby="gov-receipts-heading">
+          <div>
+            <h2 id="gov-receipts-heading" className="text-sm font-semibold text-ink-primary">
+              Lakehouse governance, IaC, and applied-AI receipts
+            </h2>
+            <p className="text-xs text-ink-secondary mt-0.5">
+              Verified Two-Tier FOSS contracts across Phases 10 to 12.
+            </p>
+          </div>
+          <dl className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            <div className="p-3 rounded bg-subtle">
+              <dt className="font-semibold text-ink-primary">ODCS v3 contract</dt>
+              <dd className="font-mono-tabular text-ink-secondary mt-0.5">
+                {searchEval.governance.odcs_contract}
+              </dd>
+            </div>
+            <div className="p-3 rounded bg-subtle">
+              <dt className="font-semibold text-ink-primary">Financial integrity</dt>
+              <dd className="font-mono-tabular text-ink-secondary mt-0.5">
+                {searchEval.governance.monetary_precision}
+              </dd>
+            </div>
+            <div className="p-3 rounded bg-subtle">
+              <dt className="font-semibold text-ink-primary">OpenLineage runtime</dt>
+              <dd className="text-ink-secondary mt-0.5">{searchEval.governance.openlineage_spec}</dd>
+            </div>
+            <div className="p-3 rounded bg-subtle">
+              <dt className="font-semibold text-ink-primary">OPA Rego RBAC</dt>
+              <dd className="font-mono-tabular text-ink-secondary mt-0.5">
+                {searchEval.governance.opa_policy}
+              </dd>
+            </div>
+            <div className="p-3 rounded bg-subtle">
+              <dt className="font-semibold text-ink-primary">OLTP and vector store</dt>
+              <dd className="text-ink-secondary mt-0.5">{searchEval.governance.oltp_vector_store}</dd>
+            </div>
+            <div className="p-3 rounded bg-subtle">
+              <dt className="font-semibold text-ink-primary">Feature lineage and MLflow</dt>
+              <dd className="text-ink-secondary mt-0.5">{searchEval.governance.ml_tracking}</dd>
+            </div>
+          </dl>
         </article>
       )}
     </section>

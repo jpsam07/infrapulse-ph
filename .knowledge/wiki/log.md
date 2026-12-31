@@ -75,3 +75,10 @@
 - Raw: raw/architecture/2026-12-31-phase11-orchestration-governance-and-spark.md
 - Raw: raw/architecture/phase11-foss-deps-receipt.json
 - Updated: index.md
+
+## [2026-12-31] ingest | Phase 12 Hybrid Semantic Search, pgvector OLTP, and Delta feature store
+- Disposition: New
+- Raw: raw/applied-ai/2026-12-31-phase12-applied-ai-search-and-pgvector.md
+- Raw: raw/architecture/phase12-foss-deps-receipt.json
+- Created: Phase 12 Hybrid Semantic Search, pgvector OLTP, and Delta feature store
+- Updated: index.md
