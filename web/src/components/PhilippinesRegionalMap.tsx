@@ -38,6 +38,7 @@ const METRIC_META: Record<
   },
 };
 
+const NO_DATA_FILL = '#9CA3AF';
 const CHOROPLETH_RAMP = ['#DCE8F2', '#9EC5E6', '#5A9BD4', '#1E6FA8', '#0D436B'];
 
 function computeBreaks(values: number[], mode: ClassificationMode): number[] {
@@ -67,6 +68,7 @@ export function PhilippinesRegionalMap({
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const geoLayerRef = useRef<L.GeoJSON | null>(null);
+  const hasFitRef = useRef(false);
 
   const [metric, setMetric] = useState<MapMetricKey>('avg_cost_m');
   const [classification, setClassification] = useState<ClassificationMode>('quantile');
@@ -108,6 +110,7 @@ export function PhilippinesRegionalMap({
       zoom: 5,
       minZoom: 4,
       maxZoom: 8,
+      zoomSnap: 0.25,
       zoomControl: true,
       attributionControl: false,
       scrollWheelZoom: false,
@@ -116,6 +119,7 @@ export function PhilippinesRegionalMap({
     return () => {
       map.remove();
       mapInstanceRef.current = null;
+      hasFitRef.current = false;
     };
   }, []);
 
@@ -132,30 +136,34 @@ export function PhilippinesRegionalMap({
       style: (feature) => {
         const regKey = String(feature?.properties?.region_key ?? '');
         const row = byRegion.get(regKey);
-        const val = row ? meta.extract(row) : 0;
         const isSelected = regKey === selectedRegion;
         return {
-          fillColor: colorForValue(val, breaks),
-          weight: isSelected ? 2.5 : 1,
+          fillColor: row ? colorForValue(meta.extract(row), breaks) : NO_DATA_FILL,
+          weight: isSelected ? 2.5 : 0.75,
           opacity: 1,
-          color: isSelected ? chartPalette.signalDangerInk : chartPalette.borderHairline,
-          fillOpacity: 0.88,
+          color: isSelected ? chartPalette.signalDangerInk : chartPalette.inkSecondary,
+          fillOpacity: row ? 1 : 0.35,
         };
       },
       onEachFeature: (feature, featureLayer) => {
         const regKey = String(feature.properties?.region_key ?? '');
         const regName = String(feature.properties?.name ?? regKey);
         const row = byRegion.get(regKey);
-        const val = row ? meta.extract(row) : 0;
         featureLayer.bindTooltip(
-          `<strong>${regKey}</strong> (${regName})<br/>${meta.label}: ${meta.format(val)}<br/>Projects: ${row ? row.project_count.toLocaleString() : '0'}`,
+          row
+            ? `<strong>${regKey}</strong> (${regName})<br/>${meta.label}: ${meta.format(meta.extract(row))}<br/>Projects: ${row.project_count.toLocaleString()}`
+            : `<strong>${regKey}</strong> (${regName})<br/>No projects filed under this region`,
           { sticky: true }
         );
-        featureLayer.on('click', () => setSelectedRegion(regKey));
+        if (row) featureLayer.on('click', () => setSelectedRegion(regKey));
       },
     }).addTo(map);
 
     geoLayerRef.current = layer;
+    if (!hasFitRef.current) {
+      map.fitBounds(layer.getBounds(), { padding: [8, 8] });
+      hasFitRef.current = true;
+    }
   }, [geojson, byRegion, meta, breaks, selectedRegion, chartPalette]);
 
   const pairedBarOption = useMemo<echarts.EChartsOption>(() => {
@@ -288,7 +296,8 @@ export function PhilippinesRegionalMap({
             ref={mapContainerRef}
             role="region"
             aria-label="Interactive Leaflet choropleth map of Philippine administrative regions"
-            className="w-full h-[360px] rounded border border-hairline bg-canvas z-0"
+            className="w-full h-[460px] rounded border border-hairline z-0"
+            style={{ backgroundColor: chartPalette.surfaceSubtle }}
           />
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-muted">
             <div className="flex items-center gap-1.5">
@@ -309,13 +318,26 @@ export function PhilippinesRegionalMap({
               </span>
             )}
           </div>
+          <p className="text-[11px] text-ink-muted">
+            Gray: the source files no projects under BARMM. Boundaries: NAMRIA, PSA, and OCHA (2020)
+            via{' '}
+            <a
+              href="https://www.geoboundaries.org/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-2"
+            >
+              geoBoundaries
+            </a>
+            , CC BY 3.0 IGO, simplified.
+          </p>
         </div>
 
         <div>
           <EChartBox
             option={pairedBarOption}
-            height={380}
-            ariaLabel={`Sorted horizontal bar chart of ${meta.label} across all 16 Philippine regions`}
+            height={460}
+            ariaLabel={`Sorted horizontal bar chart of ${meta.label} across the 16 regions in the ledger`}
           />
         </div>
       </div>
