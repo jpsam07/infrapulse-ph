@@ -45,11 +45,11 @@ The system SHALL define MPL-2.0 OpenTofu HCL under `infra/opentofu/` declaring S
 - **WHEN** the HCL configuration under `infra/opentofu/` is parsed or validated
 - **THEN** all five medallion/lakehouse buckets, versioning/lifecycle settings, and separate read-only vs. pipeline-writer policies are declared with zero hardcoded credentials
 
-### Requirement: Composable Tier 2 Docker Compose lakehouse and governance profiles
-The system SHALL define `docker-compose.yml` with two opt-in profiles: `--profile lakehouse` (`seaweedfs`, `postgres` with `pgvector`, `dagster`, `api`, `mlflow`) and `--profile governance` (`unity-catalog`, `marquez`, `opa`, `prometheus`), using only OSI-approved FOSS images and exposing explicit memory limits and healthchecks.
+### Requirement: Composable Tier 2 Docker Compose lakehouse and observability profiles
+The system SHALL define `docker-compose.yml` with two opt-in profiles: `--profile lakehouse` (`seaweedfs`, `postgres` with `pgvector`, `dagster`, `api`, `mlflow`, `superset`) and `--profile observability` (`marquez`, `opa`, `prometheus`), using only OSI-approved FOSS images and exposing explicit memory limits and healthchecks.
 
 #### Scenario: Docker Compose config validates both profiles cleanly
-- **WHEN** `docker compose --profile lakehouse --profile governance config` (or YAML schema verification in offline CI) runs
+- **WHEN** `docker compose --profile lakehouse --profile observability config` (or YAML schema verification in offline CI) runs
 - **THEN** all expected services, networks, volumes, healthchecks, and environment wiring resolve with zero syntax errors and zero proprietary or AGPL-restricted images
 
 ### Requirement: Automated chaos and failure-injection recovery tests

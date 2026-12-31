@@ -72,7 +72,7 @@ Color is a scarce semantic resource. Never use saturated brand colors for large 
   1. `Story` (Phased plain-English EDA scrollytelling with sticky ECharts visuals, honest caveats, and deep links into explorer views)
   2. `Overview` (Executive KPIs, normalized `Leaflet` regional choropleth with interval toggle and paired sorted bars, mix-rate inferential callout, regional spend vs rainfall scatter with direct outlier labels)
   3. `Projects` (Deterministic faceted combobox explorer across all 9,855 validated projects)
-  4. `Data Quality` (6-rule DQ gate pass rates, SLA run history, quarantine log, SHA-256 provenance, column lineage)
+  4. `Data Quality` (7-rule DQ gate pass rates, SLA run history, quarantine log, SHA-256 provenance, column lineage)
   5. `ML & AI Lab` (Classical Tabular ML delay-risk evaluator + additive drivers + drift monitor, 3-tier work-type classification ladder + live ISO 4217 4-trigger simulator, and full-corpus Hybrid Search benchmark)
 - **No dev-only controls in public UI:** Never expose local server URL inputs or debug toggles in the public navigation bar.
 
@@ -80,7 +80,7 @@ Color is a scarce semantic resource. Never use saturated brand colors for large 
 
 - **Apache ECharts configuration:** Direct-label key values where legible, disable chart junk (no 3D effects, no pie charts for >4 categories), set explicit axis `nameLocation: 'middle'` and generous `grid` margins (`containLabel: true`) so axis titles never clip on desktop or mobile, use right-aligned `tabular-nums` in tooltips, and include a plain-English takeaway subtitle beneath every chart title.
 - **Deterministic faceted search (`Projects`):** Provide accessible ARIA comboboxes (`role="combobox"` + `role="listbox"`) for `Province`, `Contractor`, `ContractID`, and `Description` alongside `Region`, `Year`, and `Anomaly` filters. Cross-filter all options dynamically against active constraints and display live hit counts (`(N)`) next to every option so every selection guarantees matching rows.
-- **Currency inputs (`AI Triage Lab`):** Format monetary inputs live as the user types using ISO 4217 notation (`PHP 95,000,000` with comma grouping and up to 2 decimal places, such as `PHP 95,000,000.50`), preserving caret position across edits and paste events.
+- **Currency inputs (`ML & AI Lab`):** Format monetary inputs live as the user types using ISO 4217 notation (`PHP 95,000,000` with comma grouping and up to 2 decimal places, such as `PHP 95,000,000.50`), preserving caret position across edits and paste events.
 - **Progressive-disclosure plain-English explainers:** Pair a collapsible 60-second orientation banner (`StartHereBanner`, linking to the interactive Marimo WASM notebook via `NOTEBOOK_URL` in `web/src/config/links.ts`, defaulting to `./notebook/`) with inline `44x44 px` keyboard-accessible `?` disclosure buttons (`TermExplainer`, `aria-expanded` + `role="note"`) next to domain acronyms (`ABC`, `PSGC`, `HHI`, `SLA`, `Macro F1`, `ECE`) so beginners understand every KPI without cluttering the editorial layout.
 - **Accessible sticky scrollytelling (`Story`):** Pair a sticky Apache ECharts panel on desktop with scrolling plain-English story chapters tracked via `IntersectionObserver` (stacking cleanly on mobile). Use subtle once-only viewport reveals that disable completely under `@media (prefers-reduced-motion: reduce)`. Never add splash preloaders, scroll hijacking, or content that requires JavaScript animation to become readable.
 - **Tables:** Sticky header on scroll, right-aligned numeric columns (`ABC`, `Contract Cost`, `Variance %`, `Confidence`), left-aligned text columns, explicit sort arrows (`aria-sort`), visible row count ("Showing 1 to 25 of 9,855 projects"), and one-click filter reset.
@@ -110,4 +110,4 @@ The InfraPulse PH mark combines a three-column civic-ledger frame (Bronze, Silve
 | Light / Dark wordmark | `docs/assets/brand/logo-light.svg`, `logo-dark.svg` | Light and Dark documentation lockups |
 | README hero banner | `docs/assets/brand/repo-banner-light.svg`, `repo-banner-dark.svg` | GitHub README top banner |
 | GitHub social preview | `docs/assets/brand/social-preview.png` | GitHub repository social preview (`1280x640`) |
-| Web favicon & OG card | `web/public/favicon.svg`, `web/public/og-image.png` | Browser tabs, bookmarks, link previews (`1200x630`) |
+| Web favicon & OG card | `web/public/favicon.svg`, `web/public/og-image.png` | Browser tabs, bookmarks, link previews (`2400x1260`, shown at `1200x630`) |

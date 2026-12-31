@@ -10,7 +10,7 @@ The deterministic EDA engine (`src/infrapulse/eda.py`) exports verified statisti
 
 ## Raw data formats, missingness, and PSGC mismatches
 
-- **Systematic 3-format date mix:** In the latest Bronze batch (`batch-20261228T143344Z`, `9,855` rows; `29,565` rows across `3` historical batches), `start_date_raw` uses US `MM/DD/YYYY` on all `9,855` rows, `completion_date_original_raw` uses 13-digit Unix epoch milliseconds on `9,851` rows (`4` blank), and `completion_date_actual_raw` uses ISO `YYYY-MM-DD` on all `9,855` rows.
+- **Systematic 3-format date mix:** In the latest Bronze batch (`9,855` rows), `start_date_raw` uses US `MM/DD/YYYY` on all `9,855` rows, `completion_date_original_raw` uses 13-digit Unix epoch milliseconds on `9,851` rows (`4` blank), and `completion_date_actual_raw` uses ISO `YYYY-MM-DD` on all `9,855` rows.
 - **21-column Bronze missingness:** Only two raw columns carry missing or `N/A` values: `municipality` (`666` rows, `6.76%`) and `completion_date_original_raw` (`4` rows, `0.04%`).
 - **PSGC mismatch breakdown (`60` total):** `26` conflicts stem from BARMM provinces reported under `Region IX` (`13`) or `Region X` (`13`), while `33` are reported under `Region IV-B` pointing to provinces in other regions (including `Region XIII` `9`, `Region XI` `5`, `Region II` `4`, `Region IV-A` `4`), such as contract `24EE0036` (Roxas, Palawan tagged under `Province: ISABELA`).
 

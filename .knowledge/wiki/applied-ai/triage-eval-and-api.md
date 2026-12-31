@@ -6,7 +6,7 @@
 
 ## Overview
 
-The offline deterministic classifier resolves generic DPWH work-type descriptions into six structural categories at 0.9802 macro F1 (98.0% accuracy) across 150 stratified real projects, while escalating 43 of 150 records (28.67%) to human review. The FastAPI `/api/v1` service exposes the same warehouse KPIs, triage endpoint, and review queue with RFC 7807 error contracts.
+The offline deterministic classifier resolves generic DPWH work-type descriptions into six structural categories with 0.9802 macro F1 agreement against 150 rule-derived labels (not measured accuracy, see `ADR-0015`), while escalating 43 of 150 records (28.67%) to human review. The FastAPI `/api/v1` service exposes the same warehouse KPIs, triage endpoint, and review queue with RFC 7807 error contracts.
 
 ## Evaluation performance and calibration
 

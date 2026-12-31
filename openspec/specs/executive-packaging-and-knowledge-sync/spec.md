@@ -1,29 +1,29 @@
 # executive-packaging-and-knowledge-sync Specification
 
 ## Purpose
-Deliver stakeholder-ready executive documentation, Cloud-to-FOSS Rosetta Stone and FinOps TCO analysis, a timed 3-minute walkthrough script, updated interactive Archify HTML and light/dark SVG diagrams reflecting Phases 10 through 12 (`CAP-11` to `CAP-16`), and synchronized `.knowledge/` and `tech-resources` Obsidian/Tufte study materials while preserving all offline Tier 1 gates and privacy boundaries.
+Deliver stakeholder-ready executive documentation, Cloud-to-FOSS Rosetta Stone and FinOps TCO analysis, a local walkthrough, updated interactive Archify HTML and light/dark SVG diagrams reflecting Phases 10 through 12 (`CAP-11` to `CAP-16`), and synchronized `.knowledge/` and `tech-resources` Obsidian/Tufte study materials while preserving all offline Tier 1 gates and privacy boundaries.
 
 ## Requirements
 
 ### Requirement: Executive brief grounded in verified project receipts
-The system SHALL provide `docs/EXECUTIVE-BRIEF.md` summarizing the problem, Two-Tier 100% FOSS architecture, verified warehouse and AI evaluation metrics, and governance posture in a concise executive format backed exclusively by verified `.knowledge/raw/` receipts and passing code.
+The system SHALL provide `docs/FINDINGS.md` summarizing the problem, verified warehouse, statistical, and model findings in a concise format backed exclusively by verified `.knowledge/raw/` receipts and passing code.
 
 #### Scenario: Executive brief cites only verified metrics and passes doc checks
-- **WHEN** `bash tool/check_docs.sh` validates `docs/EXECUTIVE-BRIEF.md`
-- **THEN** all relative links resolve, zero banned phrases or dashes appear, and every quantitative figure (contract count, centavo reconciliation, dbt test count, triage macro F1, Hybrid Search `Recall@5`/`MRR`/`NDCG@5`, and Tier 1 cost) matches verified codebase and `.knowledge/raw/` receipts
+- **WHEN** `bash tool/check_docs.sh` validates `docs/FINDINGS.md`
+- **THEN** all relative links resolve, zero banned phrases or dashes appear, and every quantitative figure (contract count, centavo reconciliation, dbt test count, delay-model PR-AUC, and concentration index) matches verified codebase and `.knowledge/raw/` receipts
 
 ### Requirement: Cloud-to-FOSS Rosetta Stone and FinOps TCO comparison
-The system SHALL provide `docs/ROSETTA-STONE-FINOPS.md` mapping enterprise cloud data and AI platforms (Databricks, Snowflake, AWS, and GCP) to InfraPulse PH's Two-Tier 100% FOSS equivalents (Tier 1 embedded core and Tier 2 Docker Compose lakehouse and governance profiles) alongside a transparent monthly FinOps TCO breakdown.
+The system SHALL provide `docs/ARCHITECTURE.md` mapping enterprise cloud data and AI platforms (Databricks, Snowflake, AWS, and GCP) to InfraPulse PH's Two-Tier 100% FOSS equivalents (Tier 1 embedded core and Tier 2 Docker Compose lakehouse and observability profiles) alongside a transparent monthly FinOps TCO breakdown.
 
 #### Scenario: Rosetta Stone maps every architectural layer with explicit Tier 1 and Tier 2 equivalents
-- **WHEN** a reader inspects `docs/ROSETTA-STONE-FINOPS.md`
+- **WHEN** a reader inspects `docs/ARCHITECTURE.md`
 - **THEN** every layer from ingestion and lakehouse storage through orchestration, governance, OLTP/vector search, ML tracking, observability, and static BI delivery maps to concrete OSI-approved FOSS components with explicit trade-offs and `$0` Tier 1 vs local Tier 2 vs managed cloud cost assumptions
 
-### Requirement: Timed 3-minute walkthrough script
-The system SHALL provide `docs/LOOM-WALKTHROUGH.md` containing a structured 3-minute presenter walkthrough (`0:00` to `3:00`) with timeboxed segments, exact screen/visual cues, and copy-pasteable Tier 1 and Tier 2 verification commands.
+### Requirement: Local walkthrough
+The system SHALL provide `docs/GETTING-STARTED.md` containing a short local walkthrough with copy-pasteable setup and verification commands.
 
 #### Scenario: Walkthrough script commands match live CLI and Makefile entrypoints
-- **WHEN** a presenter follows `docs/LOOM-WALKTHROUGH.md`
+- **WHEN** a reader follows `docs/GETTING-STARTED.md`
 - **THEN** every referenced CLI command, `Makefile` target, API route, and static web app tab exists in the current repository and executes cleanly without paid API keys
 
 ### Requirement: Updated Archify HTML and light/dark SVG architecture diagrams with zero Mermaid

@@ -1,6 +1,6 @@
 # Design tradeoffs: InfraPulse PH
 
-This document records the core engineering tradeoffs, rejected alternatives, failure modes, and scale-out paths behind InfraPulse PH. Formal architectural decisions live in [docs/adr/README.md](adr/README.md) (`ADR-0001` through `ADR-0014`).
+This document records the core engineering tradeoffs, rejected alternatives, failure modes, and scale-out paths behind InfraPulse PH. Formal architectural decisions live in [docs/adr/README.md](adr/README.md) (`ADR-0001` through `ADR-0015`).
 
 ## 1. DuckDB + partitioned Parquet vs PostgreSQL, BigQuery, or Spark
 
@@ -18,10 +18,10 @@ This document records the core engineering tradeoffs, rejected alternatives, fai
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/dq-and-hitl-flow-dark.svg">
-  <img src="assets/diagrams/dq-and-hitl-flow-light.svg" alt="Decision flowchart showing the 6-rule Data Quality Gate routing blocking errors to quarantine and valid rows to Silver, followed by the 3-tier classification ladder, 4-trigger human-review queue, and Reverse ETL write-back into Gold.">
+  <img src="assets/diagrams/dq-and-hitl-flow-light.svg" alt="Decision flowchart showing the 7-rule Data Quality Gate routing blocking errors to quarantine and valid rows to Silver, followed by the 3-tier classification ladder, 4-trigger human-review queue, and Reverse ETL write-back into Gold.">
 </picture>
 
-- **Decision:** Isolate blocking arithmetic defects (`missing_global_id`, `duplicate_global_id`, `non_positive_money`, `inverted_dates`) into `quarantine_projects` with verbatim `raw_payload` JSON, while promoting real public-sector anomalies (`cost_exceeds_abc`, `has_psgc_region_mismatch`, `has_missing_municipality`) to Silver with explicit boolean flags and `dq_findings` audit rows (`ADR-0002`).
+- **Decision:** Isolate blocking arithmetic defects (`missing_primary_key`, `duplicate_global_id`, `invalid_cost`, `invalid_date_order`) into `quarantine_projects` with verbatim `raw_payload` JSON, while promoting real public-sector anomalies (`cost_exceeds_abc`, `has_psgc_region_mismatch`, `has_missing_municipality`) to Silver with explicit boolean flags and `dq_findings` audit rows (`ADR-0002`).
 - **Why:** Dropping `770` over-ABC contracts or `60` PSGC mismatches would erase billions of pesos from public scrutiny. Conversely, letting negative costs or duplicate IDs into Gold would silently corrupt totals.
 - **SLA guardrails:** `--enforce-sla` halts the build if `quarantine_rate_pct > 5.0%` or `silver_rows < 1`, preventing silent upstream breakage from overwriting Gold (protected by AWAP atomic staging swaps).
 
@@ -33,9 +33,9 @@ This document records the core engineering tradeoffs, rejected alternatives, fai
 ## 5. Honest separation of Heuristics, Classical Tabular ML, Supervised NLP, and LLMs
 
 - **Decision (`ADR-0014`):** Separate four distinct paradigms rather than labeling regex rules as "AI":
-  1. **Classical Tabular ML (`src/infrapulse/ml_risk.py`):** Calibrated `HistGradientBoostingClassifier` on strictly at-award features (chronological `<= 2023 -> 2024` split, automated leakage test) predicting severe schedule delay (`> 90 days late`), beating the region/work-type heuristic (`0.0721` -> `0.2429` PR-AUC) with additive feature drivers, economic threshold `tau* = 0.11`, and PSI/KS drift checks.
-  2. **Tier 0 Heuristic Rules (`triage.py`):** Deterministic regex baseline (`0.9802` macro F1 on 150 rows), explicitly labeled non-ML.
-  3. **Tier 1 Offline Supervised NLP (`triage.py`):** `scikit-learn` TF-IDF (word + char n-grams) + Calibrated Logistic Regression evaluated on 5-fold OOF (`0.8825` macro F1) and a 70/30 holdout (`0.8706` macro F1) with zero train-test overlap.
+  1. **Classical Tabular ML (`src/infrapulse/ml_risk.py`):** Calibrated `HistGradientBoostingClassifier` that uses only facts known at contract start to predict severe delay (`> 90 days late`). The threshold is chosen on 2023 and tested once on 2024: PR-AUC `0.2083` (95% interval `0.1304` to `0.3158`) vs `0.0907` baseline (`ADR-0015`).
+  2. **Tier 0 Heuristic Rules (`triage.py`):** Regex rules, labeled non-ML. The `0.9802` F1 is agreement with rule-derived labels, not accuracy. A blind check with AI-assigned labels gives `89.3%` accuracy (95% interval `83.4%` to `93.3%`).
+  3. **Tier 1 Offline Supervised NLP (`triage.py`):** `scikit-learn` TF-IDF (word + char n-grams) + Logistic Regression. It recovers the same rule-derived labels at `0.8825` (5-fold) and `0.8706` (70/30 holdout) F1.
   4. **Tier 2 Pluggable LLM Adapter (`triage.py`):** Optional `Ollama` / Gemini / Anthropic adapter scoped strictly to ambiguous or escalated contracts, guarded by prompt-injection sanitization.
 - **Closed-loop feedback:** Resolved `human_review_queue` labels sync back via `infrapulse sync-feedback` into `gold_verified_work_type_overrides` and `eval/feedback_labels.jsonl`.
 
@@ -50,6 +50,6 @@ This document records the core engineering tradeoffs, rejected alternatives, fai
 |---|---|---|
 | **Ingestion & contracts** | SHA-256 manifests, ODCS v3 YAML, Pydantic v2 `SchemaDriftError`, `dlt` incremental merge + DLQ | Managed CDC connectors, Confluent/Glue schema registry |
 | **Storage & semantic layer** | Exact `DECIMAL(18,2)` DuckDB, AWAP atomic swaps, `delta-rs` + `compact_and_vacuum()`, `dbt-duckdb` (`61/61` checks, OBT + SCD2 + cumulative) | Cloud object storage (S3/GCS), multi-writer MPP warehouse (Snowflake/ClickHouse/Trino) |
-| **Data quality & observability** | 6-rule DQ gate, quarantine DLQ, `meta_dq_runs` SLA enforcement, runtime OpenLineage v2, OTel spans, Prometheus `/metrics`, chaos tests | Managed alerting (PagerDuty/Slack), SLO burn-rate dashboards, distributed tracing collector |
+| **Data quality & observability** | 7-rule DQ gate, quarantine DLQ, `meta_dq_runs` SLA enforcement, runtime OpenLineage v2, OTel spans, Prometheus `/metrics`, chaos tests | Managed alerting (PagerDuty/Slack), SLO burn-rate dashboards, distributed tracing collector |
 | **Applied ML & AI governance** | Chronological out-of-time ML eval, automated leakage guard, subgroup slices, cost-matrix `tau*`, additive drivers, PSI/KS drift, 3-tier classification, Reverse ETL overrides, full-corpus search eval | Scheduled retraining triggers, shadow model routing, human-reviewer inter-annotator agreement tracking |
 | **Security & API** | Typed FastAPI `/api/v1`, RFC 7807 errors, OPA Rego RBAC/masking policies, prompt-injection guard, zero committed secrets | OAuth2/OIDC SSO, API gateway rate limiting and WAF, KMS secret rotation |

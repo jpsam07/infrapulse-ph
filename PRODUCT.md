@@ -39,9 +39,9 @@ Analysts, civic researchers, and engineers need a reproducible, 100% free open-s
 | PSGC mismatch rate (%) | Percentage of regional projects whose reported region conflicts with official PSA PSGC province mapping | `dbt` `mart_regional_summary` | Verified |
 | Contractor concentration | Cumulative national spend share and Herfindahl-Hirschman Index (`HHI = 28.99` nationally; 4 local markets `>= 2,500`) | `dbt` `mart_contractor_concentration` | Verified |
 | Rainfall vs spend | Annual regional precipitation (mm) and heavy rain days (`>= 50 mm`) joined to regional infrastructure year spend | `dbt` `mart_rainfall_vs_spend` | Verified |
-| Severe delay risk (Classical ML) | Leakage-free at-award calibrated `HistGradientBoostingClassifier` (`<= 2023 -> 2024`: `0.2429` PR-AUC vs `0.0721` heuristic, `0.8564` ROC-AUC, `tau* = 0.11`) | `src/infrapulse/ml_risk.py` | Verified |
-| 3-tier work-type classification | Tier 0 Heuristic (`0.9802` macro F1), Tier 1 Supervised NLP (`0.8825` 5-fold OOF / `0.8706` 70/30 holdout), Tier 2 LLM escalation + Reverse ETL overrides | `eval/` + `triage.py` + `gold_verified_work_type_overrides` | Verified |
-| Full-corpus hybrid search | Lexical BM25 (`Recall@5 = 1.00`), dense SVD-64 (`0.3333`), and Hybrid RRF `k = 60` (`0.7667`) across `9,698` contracts | `src/infrapulse/search.py` | Verified |
+| Severe delay risk (Classical ML) | PR-AUC `0.2083` (95% interval `0.1304` to `0.3158`) vs `0.0907` baseline, tested once on 2024 with `59` severe delays; `tau* = 0.04` chosen on 2023 | `src/infrapulse/ml_risk.py` | Verified |
+| 3-tier work-type classification | Agreement with rule-derived labels: Tier 0 `0.9802`, Tier 1 `0.8825` 5-fold / `0.8706` holdout. Blind AI-labeled check: Tier 0 `89.3%` accuracy (95% interval `83.4%` to `93.3%`) | `eval/` + `triage.py` + `gold_verified_work_type_overrides` | Human label check pending |
+| Full-corpus search | BM25 is the default (`Recall@5 = 1.00` on 15 queries); hybrid RRF (`0.7667`) and dense SVD-64 (`0.3333`) stay experimental | `src/infrapulse/search.py` | Verified |
 
 ## Non-goals
 

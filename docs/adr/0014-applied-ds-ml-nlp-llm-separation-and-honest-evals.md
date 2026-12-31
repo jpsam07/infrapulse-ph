@@ -1,5 +1,7 @@
 # 0014: Separate heuristics, classical tabular ML, supervised NLP, and LLM escalation with honest evals
 
+> [ADR-0015](0015-point-in-time-evaluation-and-bm25-default.md) replaces the evaluation split, threshold selection, and search default described here.
+
 In earlier milestones ([ADR-0003](0003-six-class-flood-taxonomy-and-hitl-escalation.md) and [ADR-0011](0011-sqlalchemy-postgres-pgvector-oltp-and-hybrid-search.md)), the default work-type classifier in `src/infrapulse/triage.py` used 30 hand-coded regex rules with fixed confidence arithmetic, `src/infrapulse/features.py` wrote Delta-pinned Parquet snapshots consumed by zero models, `src/infrapulse/search.py` evaluated retrieval over a 150-row subset instead of the full 9,855-contract corpus, and `src/infrapulse/eda.py` omitted formal inferential statistics. Calling regex rules an AI classifier or scoring retrieval on a tiny subset obscures real model quality and blurs engineering boundaries.
 
 We will enforce a strict separation across four analytical and modeling layers, all tested deterministically offline in Tier 1:
