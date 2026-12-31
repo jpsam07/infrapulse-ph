@@ -1,0 +1,88 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "region_key": "Region I", "name": "Ilocos Region", "island_group": "Luzon" },
+      "geometry": { "type": "Polygon", "coordinates": [[[119.75, 15.75], [120.75, 15.75], [120.95, 18.60], [120.45, 18.60], [120.30, 17.55], [119.80, 16.35], [119.75, 15.75]]] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "region_key": "CAR", "name": "Cordillera Administrative Region", "island_group": "Luzon" },
+      "geometry": { "type": "Polygon", "coordinates": [[[120.45, 16.20], [121.35, 16.20], [121.45, 18.45], [120.75, 18.45], [120.45, 16.20]]] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "region_key": "Region II", "name": "Cagayan Valley", "island_group": "Luzon" },
+      "geometry": { "type": "Polygon", "coordinates": [[[121.20, 16.05], [122.45, 16.05], [122.35, 18.65], [121.35, 18.55], [121.20, 16.05]]] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "region_key": "Region III", "name": "Central Luzon", "island_group": "Luzon" },
+      "geometry": { "type": "Polygon", "coordinates": [[[119.90, 14.40], [121.65, 14.75], [122.20, 16.15], [120.60, 16.15], [119.90, 15.75], [119.90, 14.40]]] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "region_key": "NCR", "name": "National Capital Region", "island_group": "Luzon" },
+      "geometry": { "type": "Polygon", "coordinates": [[[120.90, 14.35], [121.15, 14.35], [121.15, 14.78], [120.90, 14.78], [120.90, 14.35]]] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "region_key": "Region IV-A", "name": "CALABARZON", "island_group": "Luzon" },
+      "geometry": { "type": "Polygon", "coordinates": [[[120.60, 13.60], [122.60, 13.45], [122.45, 15.10], [121.15, 14.80], [121.15, 14.35], [120.60, 14.20], [120.60, 13.60]]] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "region_key": "Region IV-B", "name": "MIMAROPA", "island_group": "Luzon" },
+      "geometry": { "type": "MultiPolygon", "coordinates": [
+        [[[120.25, 12.20], [121.55, 12.20], [121.55, 13.55], [120.25, 13.55], [120.25, 12.20]]],
+        [[[117.10, 8.35], [119.95, 11.40], [119.45, 11.95], [116.80, 8.85], [117.10, 8.35]]]
+      ] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "region_key": "Region V", "name": "Bicol Region", "island_group": "Luzon" },
+      "geometry": { "type": "Polygon", "coordinates": [[[122.55, 12.15], [124.45, 12.50], [124.30, 14.20], [122.65, 14.30], [122.55, 12.15]]] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "region_key": "Region VI", "name": "Western Visayas", "island_group": "Visayas" },
+      "geometry": { "type": "Polygon", "coordinates": [[[121.85, 10.25], [123.35, 10.25], [123.30, 11.95], [121.90, 11.90], [121.85, 10.25]]] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "region_key": "Region VII", "name": "Central Visayas", "island_group": "Visayas" },
+      "geometry": { "type": "Polygon", "coordinates": [[[123.15, 9.05], [124.65, 9.55], [124.30, 11.30], [123.35, 11.20], [123.15, 9.05]]] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "region_key": "Region VIII", "name": "Eastern Visayas", "island_group": "Visayas" },
+      "geometry": { "type": "Polygon", "coordinates": [[[124.30, 9.95], [125.75, 10.80], [125.55, 12.60], [124.25, 12.55], [124.30, 9.95]]] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "region_key": "Region IX", "name": "Zamboanga Peninsula", "island_group": "Mindanao" },
+      "geometry": { "type": "Polygon", "coordinates": [[[121.95, 6.85], [123.60, 7.60], [123.60, 8.70], [122.40, 8.55], [121.95, 6.85]]] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "region_key": "Region X", "name": "Northern Mindanao", "island_group": "Mindanao" },
+      "geometry": { "type": "Polygon", "coordinates": [[[123.65, 7.45], [125.45, 7.55], [125.35, 9.25], [123.65, 8.85], [123.65, 7.45]]] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "region_key": "Region XI", "name": "Davao Region", "island_group": "Mindanao" },
+      "geometry": { "type": "Polygon", "coordinates": [[[125.10, 5.55], [126.60, 6.30], [126.55, 7.95], [125.25, 7.95], [125.10, 5.55]]] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "region_key": "Region XII", "name": "SOCCSKSARGEN", "island_group": "Mindanao" },
+      "geometry": { "type": "Polygon", "coordinates": [[[123.95, 5.65], [125.35, 5.75], [125.20, 7.45], [124.05, 7.35], [123.95, 5.65]]] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "region_key": "Region XIII", "name": "Caraga", "island_group": "Mindanao" },
+      "geometry": { "type": "Polygon", "coordinates": [[[125.35, 7.95], [126.55, 8.05], [126.40, 10.15], [125.40, 9.85], [125.35, 7.95]]] }
+    }
+  ]
+}

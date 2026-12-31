@@ -19,11 +19,14 @@ from opentelemetry.sdk.trace import TracerProvider
 from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Counter, Gauge, Histogram, generate_latest
 from pydantic import BaseModel
 
+from infrapulse.ml_risk import DEFAULT_ML_BASELINE_PATH, train_and_evaluate_delay_risk
 from infrapulse.search import (
     EmbeddingProvider,
     get_embedding_provider,
     load_documents_from_duckdb,
 )
+from infrapulse.semantic import resolve_serving_relations, sync_human_review_feedback
+from infrapulse.stats import compute_inferential_stats_report
 from infrapulse.stores import (
     ReviewStore,
     SearchStore,
@@ -221,9 +224,15 @@ def create_app(
     def ready() -> dict[str, Any]:
         con = _connect_read(resolved_db)
         try:
-            row = con.execute("SELECT COUNT(*) FROM v_kpi_regional_summary").fetchone()
+            relations = resolve_serving_relations(con)
+            row = con.execute(f"SELECT COUNT(*) FROM {relations['regional_summary']}").fetchone()
             regions = int(row[0]) if row else 0
-            return {"status": "ready", "db_path": str(resolved_db), "regions": regions}
+            return {
+                "status": "ready",
+                "db_path": str(resolved_db),
+                "semantic_source": relations["semantic_source"],
+                "regions": regions,
+            }
         finally:
             con.close()
 
@@ -244,9 +253,16 @@ def create_app(
         ]
         con = _connect_read(resolved_db)
         try:
-            rows = con.execute(f"SELECT {', '.join(cols)} FROM v_kpi_regional_summary").fetchall()
+            relations = resolve_serving_relations(con)
+            rows = con.execute(
+                f"SELECT {', '.join(cols)} FROM {relations['regional_summary']}"
+            ).fetchall()
             items = [dict(zip(cols, r, strict=True)) for r in rows]
-            return {"count": len(items), "items": items}
+            return {
+                "semantic_source": relations["semantic_source"],
+                "count": len(items),
+                "items": items,
+            }
         finally:
             con.close()
 
@@ -265,13 +281,19 @@ def create_app(
         ]
         con = _connect_read(resolved_db)
         try:
+            relations = resolve_serving_relations(con)
             rows = con.execute(
-                f"SELECT {', '.join(cols)} FROM v_kpi_contractor_concentration LIMIT ?",
+                f"SELECT {', '.join(cols)} FROM {relations['contractor_concentration']} LIMIT ?",
                 [limit],
             ).fetchall()
             items = [dict(zip(cols, r, strict=True)) for r in rows]
             national_hhi = float(items[0]["national_hhi"]) if items else 0.0
-            return {"count": len(items), "national_hhi": national_hhi, "items": items}
+            return {
+                "semantic_source": relations["semantic_source"],
+                "count": len(items),
+                "national_hhi": national_hhi,
+                "items": items,
+            }
         finally:
             con.close()
 
@@ -287,9 +309,16 @@ def create_app(
         ]
         con = _connect_read(resolved_db)
         try:
-            rows = con.execute(f"SELECT {', '.join(cols)} FROM v_kpi_rainfall_vs_spend").fetchall()
+            relations = resolve_serving_relations(con)
+            rows = con.execute(
+                f"SELECT {', '.join(cols)} FROM {relations['rainfall_vs_spend']}"
+            ).fetchall()
             items = [dict(zip(cols, r, strict=True)) for r in rows]
-            return {"count": len(items), "items": items}
+            return {
+                "semantic_source": relations["semantic_source"],
+                "count": len(items),
+                "items": items,
+            }
         finally:
             con.close()
 
@@ -326,36 +355,47 @@ def create_app(
             params.extend([like, like, like])
 
         where_sql = f"WHERE {' AND '.join(where)}" if where else ""
-        cols = [
-            "global_id",
-            "contract_id",
-            "infra_year",
-            "region_key",
-            "province_reported",
-            "psgc_expected_region_key",
-            "municipality_clean",
-            "project_description",
-            "type_of_work",
-            "contractor_clean",
-            "abc_php",
-            "contract_cost_php",
-            "budget_variance_pct",
-            "has_psgc_region_mismatch",
-            "has_missing_municipality",
-        ]
         con = _connect_read(resolved_db)
         try:
+            relations = resolve_serving_relations(con)
+            proj_rel = relations["projects_serving"]
+            using_dbt_obt = relations["semantic_source"] == "dbt_gold_marts"
+            cols = [
+                "global_id",
+                "contract_id",
+                "infra_year",
+                "region_key",
+                "province_reported",
+                "psgc_expected_region_key",
+                "municipality_clean",
+                "project_description",
+                "type_of_work",
+                "contractor_clean",
+                "abc_php",
+                "contract_cost_php",
+                "budget_variance_pct",
+                "has_psgc_region_mismatch",
+                "has_missing_municipality",
+            ]
+            if using_dbt_obt:
+                cols.extend(["verified_work_type", "effective_work_type", "has_human_override"])
             total_row = con.execute(
-                f"SELECT COUNT(*) FROM silver_flood_projects {where_sql}", params
+                f"SELECT COUNT(*) FROM {proj_rel} {where_sql}", params
             ).fetchone()
             total = int(total_row[0]) if total_row else 0
             rows = con.execute(
-                f"SELECT {', '.join(cols)} FROM silver_flood_projects {where_sql} "
+                f"SELECT {', '.join(cols)} FROM {proj_rel} {where_sql} "
                 "ORDER BY contract_cost_php DESC LIMIT ? OFFSET ?",
                 [*params, limit, offset],
             ).fetchall()
             items = [dict(zip(cols, r, strict=True)) for r in rows]
-            return {"total": total, "limit": limit, "offset": offset, "items": items}
+            return {
+                "semantic_source": relations["semantic_source"],
+                "total": total,
+                "limit": limit,
+                "offset": offset,
+                "items": items,
+            }
         finally:
             con.close()
 
@@ -457,12 +497,42 @@ def create_app(
         }
 
     @app.post("/api/v1/triage", response_model=TriageResult, tags=["AI Triage"])
-    def post_triage(payload: TriageInput) -> TriageResult:
-        result = triage_project(payload)
+    def post_triage(
+        payload: TriageInput,
+        provider: str | None = Query(
+            default=None,
+            description="Optional classifier tier: heuristic_rules, supervised_nlp, or LLM adapter",
+        ),
+    ) -> TriageResult:
+        result = triage_project(payload, provider=provider)
         if payload.enqueue_if_needed and result.needs_human_review:
             review_id = active_review_store.enqueue(payload, result)
             result = result.model_copy(update={"review_id": review_id})
         return result
+
+    @app.get("/api/v1/ml/delay-risk", tags=["Classical ML"])
+    def get_ml_delay_risk(live: bool = Query(default=False)) -> dict[str, Any]:
+        if not live and DEFAULT_ML_BASELINE_PATH.is_file():
+            return dict(json.loads(DEFAULT_ML_BASELINE_PATH.read_text(encoding="utf-8")))
+        if not resolved_db.is_file():
+            raise HTTPException(
+                status_code=503,
+                detail=f"DuckDB warehouse not found at {resolved_db}. Run `infrapulse build` first.",
+            )
+        return train_and_evaluate_delay_risk(db_path=resolved_db).model_dump()
+
+    @app.get("/api/v1/ml/stats", tags=["Inferential Statistics"])
+    def get_inferential_stats() -> dict[str, Any]:
+        if not resolved_db.is_file():
+            raise HTTPException(
+                status_code=503,
+                detail=f"DuckDB warehouse not found at {resolved_db}. Run `infrapulse build` first.",
+            )
+        return compute_inferential_stats_report(
+            resolved_db,
+            n_bootstrap=400,
+            n_permutations=200,
+        ).model_dump()
 
     @app.get("/api/v1/review-queue", tags=["Human Review"])
     def get_review_queue(
@@ -490,6 +560,15 @@ def create_app(
                 detail=f"Review queue item '{review_id}' was not found.",
             )
         return updated
+
+    @app.post("/api/v1/review-queue/sync-feedback", tags=["Human Review"])
+    def post_sync_feedback() -> dict[str, Any]:
+        if not resolved_db.is_file():
+            raise HTTPException(
+                status_code=503,
+                detail=f"DuckDB warehouse not found at {resolved_db}. Run `infrapulse build` first.",
+            )
+        return sync_human_review_feedback(resolved_db, review_store=active_review_store)
 
     return app
 

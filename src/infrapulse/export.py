@@ -13,6 +13,9 @@ import duckdb
 
 from infrapulse.eda import compute_eda_report
 from infrapulse.lineage import write_lineage_manifest
+from infrapulse.ml_risk import DEFAULT_ML_BASELINE_PATH, train_and_evaluate_delay_risk
+from infrapulse.semantic import resolve_serving_relations
+from infrapulse.stats import compute_inferential_stats_report
 
 
 def _sql_quote(path: Path) -> str:
@@ -31,6 +34,8 @@ def export_bi_artifacts(
     db_path: Path,
     export_dir: Path,
     raw_dir: Path | None = None,
+    *,
+    require_dbt: bool = False,
 ) -> dict[str, Any]:
     """Export partitioned Parquet, BI CSVs, column lineage, and compact Gold web JSON."""
     export_dir.mkdir(parents=True, exist_ok=True)
@@ -45,6 +50,13 @@ def export_bi_artifacts(
 
     con = duckdb.connect(str(db_path), read_only=True)
     try:
+        relations = resolve_serving_relations(con, require_dbt=require_dbt)
+        semantic_source = relations["semantic_source"]
+        reg_rel = relations["regional_summary"]
+        con_rel = relations["contractor_concentration"]
+        rain_rel = relations["rainfall_vs_spend"]
+        proj_rel = relations["projects_serving"]
+        using_dbt_obt = semantic_source == "dbt_gold_marts"
         # 1. Bronze Parquet
         bronze_proj_pq = bronze_dir / "bronze_flood_projects.parquet"
         con.execute(
@@ -82,21 +94,27 @@ def export_bi_artifacts(
             out_pq = gold_dir / f"{tbl}.parquet"
             con.execute(f"COPY {tbl} TO {_sql_quote(out_pq)} (FORMAT PARQUET)")
 
-        # 4. BI CSV exports
+        obt_pq_path: str | None = None
+        if using_dbt_obt:
+            obt_pq = gold_dir / "obt_flood_control_serving.parquet"
+            con.execute(f"COPY {proj_rel} TO {_sql_quote(obt_pq)} (FORMAT PARQUET)")
+            obt_pq_path = str(obt_pq)
+
+        # 4. BI CSV exports (backed by governed dbt Gold marts when materialized)
         csv_targets = (
-            "v_kpi_regional_summary",
-            "v_kpi_contractor_concentration",
-            "v_kpi_rainfall_vs_spend",
-            "meta_dq_runs",
-            "quarantine_projects",
+            ("v_kpi_regional_summary", reg_rel),
+            ("v_kpi_contractor_concentration", con_rel),
+            ("v_kpi_rainfall_vs_spend", rain_rel),
+            ("meta_dq_runs", "meta_dq_runs"),
+            ("quarantine_projects", "quarantine_projects"),
         )
-        for view_name in csv_targets:
-            out_csv = csv_dir / f"{view_name}.csv"
+        for csv_stem, relation_name in csv_targets:
+            out_csv = csv_dir / f"{csv_stem}.csv"
             con.execute(
-                f"COPY {view_name} TO {_sql_quote(out_csv)} (HEADER, DELIMITER ',')"
+                f"COPY {relation_name} TO {_sql_quote(out_csv)} (HEADER, DELIMITER ',')"
             )
 
-        # 5. Compact Gold JSON snapshot for Phase 5 static web app
+        # 5. Compact Gold JSON snapshot for static web app
         regional_cols = [
             "region_key",
             "project_count",
@@ -113,7 +131,7 @@ def export_bi_artifacts(
         regional_rows = [
             dict(zip(regional_cols, row, strict=True))
             for row in con.execute(
-                f"SELECT {', '.join(regional_cols)} FROM v_kpi_regional_summary"
+                f"SELECT {', '.join(regional_cols)} FROM {reg_rel}"
             ).fetchall()
         ]
 
@@ -129,7 +147,7 @@ def export_bi_artifacts(
         contractor_rows = [
             dict(zip(contractor_cols, row, strict=True))
             for row in con.execute(
-                f"SELECT {', '.join(contractor_cols)} FROM v_kpi_contractor_concentration LIMIT 50"
+                f"SELECT {', '.join(contractor_cols)} FROM {con_rel} LIMIT 50"
             ).fetchall()
         ]
 
@@ -144,12 +162,12 @@ def export_bi_artifacts(
         rainfall_rows = [
             dict(zip(rainfall_cols, row, strict=True))
             for row in con.execute(
-                f"SELECT {', '.join(rainfall_cols)} FROM v_kpi_rainfall_vs_spend"
+                f"SELECT {', '.join(rainfall_cols)} FROM {rain_rel}"
             ).fetchall()
         ]
 
         top_region_contract_rows = con.execute(
-            """
+            f"""
             SELECT
                 region_key,
                 contract_id,
@@ -173,7 +191,7 @@ def export_bi_artifacts(
                         PARTITION BY region_key
                         ORDER BY contract_cost_php DESC, contract_id ASC
                     ) AS rn
-                FROM silver_flood_projects
+                FROM {proj_rel}
             )
             WHERE rn <= 5
             ORDER BY region_key, rn
@@ -195,7 +213,7 @@ def export_bi_artifacts(
             )
 
         totals_row = con.execute(
-            """
+            f"""
             SELECT
                 COUNT(*) AS project_count,
                 ROUND(COALESCE(SUM(contract_cost_php), 0), 2) AS total_contract_cost_php,
@@ -204,7 +222,7 @@ def export_bi_artifacts(
                 SUM(CASE WHEN contract_cost_php > abc_php THEN 1 ELSE 0 END) AS cost_exceeds_abc_count,
                 MIN(infra_year) AS min_year,
                 MAX(infra_year) AS max_year
-            FROM silver_flood_projects
+            FROM {proj_rel}
             """
         ).fetchone()
         assert totals_row is not None
@@ -216,6 +234,7 @@ def export_bi_artifacts(
 
         summary_payload = {
             "exported_at_utc": dt.datetime.now(dt.UTC).isoformat(),
+            "semantic_source": semantic_source,
             "totals": {
                 "project_count": int(totals_row[0]),
                 "total_contract_cost_php": float(totals_row[1]),
@@ -255,9 +274,10 @@ def export_bi_artifacts(
             "has_missing_municipality",
         ]
         proj_rows = con.execute(
-            f"SELECT {', '.join(proj_cols)} FROM silver_flood_projects ORDER BY contract_cost_php DESC"
+            f"SELECT {', '.join(proj_cols)} FROM {proj_rel} ORDER BY contract_cost_php DESC"
         ).fetchall()
         projects_payload = {
+            "semantic_source": semantic_source,
             "columns": proj_cols,
             "rows": [list(r) for r in proj_rows],
         }
@@ -329,10 +349,34 @@ def export_bi_artifacts(
             encoding="utf-8",
         )
 
+        # 6b. Deterministic inferential statistics bundle (stats.json)
+        stats_report = compute_inferential_stats_report(
+            db_path,
+            n_bootstrap=400,
+            n_permutations=200,
+        )
+        stats_json_path = web_dir / "stats.json"
+        stats_json_path.write_text(
+            stats_report.model_dump_json(indent=2),
+            encoding="utf-8",
+        )
+
+        # 6c. Classical Tabular ML Severe Delay Risk bundle (ml_risk.json)
+        ml_json_path = web_dir / "ml_risk.json"
+        if len(proj_rows) >= 50:
+            try:
+                ml_report = train_and_evaluate_delay_risk(db_path=db_path)
+                ml_json_path.write_text(ml_report.model_dump_json(indent=2), encoding="utf-8")
+            except Exception:
+                if DEFAULT_ML_BASELINE_PATH.is_file():
+                    shutil.copy2(DEFAULT_ML_BASELINE_PATH, ml_json_path)
+        elif DEFAULT_ML_BASELINE_PATH.is_file():
+            shutil.copy2(DEFAULT_ML_BASELINE_PATH, ml_json_path)
+
         # 7. Column-level lineage manifest
         lineage_path = write_lineage_manifest(export_dir / "lineage_manifest.json")
 
-        # 8. Phase 12 Hybrid Search IR eval + governance receipts for static $0 web app
+        # 8. Hybrid Search IR eval + governance receipts for static $0 web app
         search_baseline_path = Path("eval/search_baseline.json")
         ir_eval_data: dict[str, Any] = {}
         if search_baseline_path.is_file():
@@ -340,13 +384,15 @@ def export_bi_artifacts(
         search_eval_payload = {
             "exported_at_utc": dt.datetime.now(dt.UTC).isoformat(),
             "ir_eval": {
-                "provider": ir_eval_data.get("provider", "offline_hash_128"),
+                "provider": ir_eval_data.get("provider", "offline_tfidf_svd_64"),
+                "corpus_source": ir_eval_data.get("corpus_source", "duckdb_full_corpus"),
                 "corpus_size": ir_eval_data.get("corpus_size", 0),
                 "query_count": ir_eval_data.get("query_count", 0),
                 "rrf_k": ir_eval_data.get("rrf_k", 60),
                 "recall_at_5": ir_eval_data.get("recall_at_5", 0.0),
                 "mrr": ir_eval_data.get("mrr", 0.0),
                 "ndcg_at_5": ir_eval_data.get("ndcg_at_5", 0.0),
+                "comparison": ir_eval_data.get("comparison", {}),
                 "sample_queries": ir_eval_data.get("per_query", [])[:6],
             },
             "governance": {
@@ -368,12 +414,16 @@ def export_bi_artifacts(
 
         return {
             "export_dir": str(export_dir),
+            "semantic_source": semantic_source,
             "parquet_bronze": str(bronze_proj_pq),
             "parquet_silver_dir": str(silver_part_dir),
             "parquet_gold_fact_dir": str(fact_part_dir),
+            "parquet_gold_obt": obt_pq_path,
             "csv_count": len(csv_targets),
             "web_projects_exported": len(proj_rows),
             "web_eda_json": str(eda_json_path),
+            "web_stats_json": str(stats_json_path),
+            "web_ml_risk_json": str(ml_json_path) if ml_json_path.is_file() else None,
             "web_search_eval_json": str(search_eval_path),
             "lineage_manifest": str(lineage_path),
         }

@@ -7,6 +7,7 @@ import type { ChartPalette } from '../hooks/useTheme';
 import type {
   EvalReport,
   HybridSearchHit,
+  MlRiskReport,
   ProjectRecord,
   SearchEvalBundle,
   TriageOutput,
@@ -16,6 +17,7 @@ import { runClientHybridSearch } from '../utils/hybridSearch';
 
 interface AiTriageViewProps {
   evalReport: EvalReport;
+  mlRisk?: MlRiskReport | null;
   projects: ProjectRecord[];
   searchEval: SearchEvalBundle | null;
   liveApiBaseUrl: string;
@@ -24,6 +26,7 @@ interface AiTriageViewProps {
 
 export function AiTriageView({
   evalReport,
+  mlRisk,
   projects,
   searchEval,
   liveApiBaseUrl,
@@ -185,14 +188,221 @@ export function AiTriageView({
           id="ai-heading"
           className="font-editorial text-2xl sm:text-3xl font-semibold text-ink-primary"
         >
-          AI evaluation and human-in-the-loop triage lab
+          ML &amp; AI Lab: Classical tabular risk, 3-tier classification, and full-corpus search
         </h1>
         <p className="text-sm text-ink-secondary">
-          Nearly two-thirds of raw DPWH rows share one generic label. This classifier sorts project
-          descriptions into 6 physical flood-control structures and routes risky or uncertain rows
-          to human reviewers ({evalReport.total_samples} real test projects).
+          Clear engineering separation across three modeling surfaces: (1) leakage-free Classical
+          Tabular ML for severe schedule delay risk, (2) a 3-tier work-type classification ladder
+          (Heuristic vs Supervised NLP vs LLM escalation), and (3) full-corpus Hybrid Search.
         </p>
       </div>
+
+      {mlRisk && (
+        <article className="ledger-card p-5 space-y-4" aria-labelledby="ml-delay-heading">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 id="ml-delay-heading" className="text-sm font-semibold text-ink-primary">
+                1. Classical Tabular ML: Severe schedule delay risk (&gt; 90 days late) beats
+                heuristic baseline by +{(mlRisk.pr_auc_lift * 100).toFixed(1)} PR-AUC points
+              </h2>
+              <p className="text-xs text-ink-secondary mt-0.5">
+                Trained strictly on at-award features (chronological split: &lt;= 2023 train [
+                {mlRisk.train_size.toLocaleString()}] to 2024 out-of-time test [
+                {mlRisk.test_size.toLocaleString()}], automated temporal leakage guard).
+              </p>
+            </div>
+            <span className="px-2.5 py-1 rounded-full text-[11px] font-mono-tabular bg-ok-bg text-ok-ink font-semibold">
+              PR-AUC {(mlRisk.classical_ml.pr_auc * 100).toFixed(2)}% vs Heuristic{' '}
+              {(mlRisk.heuristic_baseline.pr_auc * 100).toFixed(2)}%
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="p-3.5 rounded bg-canvas border border-hairline">
+              <div className="text-[11px] uppercase tracking-wider text-ink-muted">
+                ML PR-AUC / ROC-AUC
+              </div>
+              <div className="font-mono-tabular text-lg font-semibold text-ok-ink mt-0.5">
+                {mlRisk.classical_ml.pr_auc.toFixed(4)} / {mlRisk.classical_ml.roc_auc.toFixed(4)}
+              </div>
+              <div className="text-[11px] text-ink-secondary">
+                Brier {mlRisk.classical_ml.brier_score.toFixed(4)} · ECE{' '}
+                {mlRisk.classical_ml.expected_calibration_error.toFixed(4)}
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded bg-canvas border border-hairline">
+              <div className="text-[11px] uppercase tracking-wider text-ink-muted">
+                Heuristic baseline PR-AUC
+              </div>
+              <div className="font-mono-tabular text-lg font-semibold text-ink-primary mt-0.5">
+                {mlRisk.heuristic_baseline.pr_auc.toFixed(4)}
+              </div>
+              <div className="text-[11px] text-ink-secondary">
+                Region + work-type historical rate
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded bg-canvas border border-hairline">
+              <div className="text-[11px] uppercase tracking-wider text-ink-muted">
+                Cost-matrix threshold (tau*)
+              </div>
+              <div className="font-mono-tabular text-lg font-semibold text-spend mt-0.5">
+                {mlRisk.cost_matrix_threshold.tau_star.toFixed(2)}
+              </div>
+              <div className="text-[11px] text-ink-secondary">
+                Flags {mlRisk.cost_matrix_threshold.flagged_count} contracts (
+                {mlRisk.cost_matrix_threshold.flagged_rate_pct.toFixed(1)}%) · Recall{' '}
+                {(mlRisk.cost_matrix_threshold.recall_at_tau * 100).toFixed(1)}%
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded bg-canvas border border-hairline">
+              <div className="text-[11px] uppercase tracking-wider text-ink-muted">
+                Covariate &amp; prediction drift
+              </div>
+              <div className="font-mono-tabular text-lg font-semibold text-ink-primary mt-0.5">
+                PSI{' '}
+                {Math.max(...mlRisk.drift_report.map((d) => d.psi)).toFixed(3)} max
+              </div>
+              <div className="text-[11px] text-ink-secondary">
+                {mlRisk.drift_report.filter((d) => d.psi_status === 'stable').length}/
+                {mlRisk.drift_report.length} features stable (&lt;=2023 vs 2024)
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div
+              className="overflow-x-auto"
+              tabIndex={0}
+              role="region"
+              aria-label="Top high-risk contracts with additive feature drivers"
+            >
+              <table className="w-full text-left border-collapse text-xs">
+                <thead className="bg-subtle text-ink-secondary border-b border-hairline">
+                  <tr>
+                    <th scope="col" className="py-2 px-3 font-semibold">Contract (2024)</th>
+                    <th scope="col" className="py-2 px-3 font-semibold text-right">Risk</th>
+                    <th scope="col" className="py-2 px-3 font-semibold">Top additive drivers</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-hairline">
+                  {mlRisk.top_risk_explanations.slice(0, 5).map((exp) => (
+                    <tr key={exp.contract_id}>
+                      <td className="py-2 px-3 font-mono-tabular font-medium text-ink-primary">
+                        {exp.contract_id}
+                        <div className="text-[11px] text-ink-muted font-sans">
+                          {exp.region_key} · PHP {exp.contract_cost_php_m.toFixed(1)}M
+                        </div>
+                      </td>
+                      <td className="py-2 px-3 text-right font-mono-tabular font-semibold text-danger-ink">
+                        {(exp.predicted_delay_prob * 100).toFixed(1)}%
+                      </td>
+                      <td className="py-2 px-3 text-ink-secondary">
+                        {exp.top_drivers
+                          .slice(0, 2)
+                          .map(
+                            (d) =>
+                              `${d.feature} (${d.contribution >= 0 ? '+' : ''}${(d.contribution * 100).toFixed(1)}pp)`
+                          )
+                          .join(', ')}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div
+              className="overflow-x-auto"
+              tabIndex={0}
+              role="region"
+              aria-label="Covariate and prediction drift monitor"
+            >
+              <table className="w-full text-left border-collapse text-xs">
+                <thead className="bg-subtle text-ink-secondary border-b border-hairline">
+                  <tr>
+                    <th scope="col" className="py-2 px-3 font-semibold">Monitored feature</th>
+                    <th scope="col" className="py-2 px-3 font-semibold text-right">PSI</th>
+                    <th scope="col" className="py-2 px-3 font-semibold text-right">KS stat</th>
+                    <th scope="col" className="py-2 px-3 font-semibold">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-hairline">
+                  {mlRisk.drift_report.map((d) => (
+                    <tr key={d.feature}>
+                      <td className="py-2 px-3 font-mono-tabular text-ink-primary">{d.feature}</td>
+                      <td className="py-2 px-3 text-right font-mono-tabular">{d.psi.toFixed(4)}</td>
+                      <td className="py-2 px-3 text-right font-mono-tabular">
+                        {d.ks_statistic.toFixed(4)}
+                      </td>
+                      <td className="py-2 px-3">
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${
+                            d.psi_status === 'stable'
+                              ? 'bg-ok-bg text-ok-ink'
+                              : 'bg-warn-bg text-warn-ink'
+                          }`}
+                        >
+                          {d.psi_status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </article>
+      )}
+
+      {evalReport.three_tier_ladder && (
+        <article className="ledger-card p-5 space-y-3" aria-labelledby="three-tier-heading">
+          <h2 id="three-tier-heading" className="text-sm font-semibold text-ink-primary">
+            2. Honest 3-tier work-type classification ladder (150 real labeled DPWH contracts)
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="p-3.5 rounded bg-canvas border border-hairline space-y-1">
+              <div className="text-xs font-semibold text-ink-primary">
+                Tier 0: Rule-Based Heuristic (Non-ML)
+              </div>
+              <div className="font-mono-tabular text-lg font-semibold text-spend">
+                Macro F1 {(evalReport.three_tier_ladder.tier_0_heuristic_rules.macro_f1 * 100).toFixed(2)}%
+              </div>
+              <p className="text-[11px] text-ink-secondary">
+                Deterministic regex patterns over DPWH naming rules; fast baseline, not a learned
+                model.
+              </p>
+            </div>
+            <div className="p-3.5 rounded bg-canvas border border-hairline space-y-1">
+              <div className="text-xs font-semibold text-ink-primary">
+                Tier 1: Offline Supervised NLP (ML)
+              </div>
+              <div className="font-mono-tabular text-lg font-semibold text-ok-ink">
+                OOF F1 {(evalReport.three_tier_ladder.tier_1_supervised_nlp_ml.out_of_fold_metrics.macro_f1 * 100).toFixed(2)}%
+              </div>
+              <p className="text-[11px] text-ink-secondary">
+                TF-IDF word+char n-grams + Logistic Regression. 70/30 holdout F1{' '}
+                {(evalReport.three_tier_ladder.tier_1_supervised_nlp_ml.holdout_split.macro_f1 * 100).toFixed(2)}%
+                (zero ContractID overlap verified).
+              </p>
+            </div>
+            <div className="p-3.5 rounded bg-canvas border border-hairline space-y-1">
+              <div className="text-xs font-semibold text-ink-primary">
+                Tier 2: Pluggable LLM Escalation
+              </div>
+              <div className="font-mono-tabular text-lg font-semibold text-warn-ink">
+                {evalReport.three_tier_ladder.tier_2_llm_escalation.escalated_from_tier1_pct.toFixed(1)}% scoped
+              </div>
+              <p className="text-[11px] text-ink-secondary">
+                Optional Ollama/Gemini/Anthropic adapter strictly for ambiguous/low-confidence rows,
+                guarded by taxonomy whitelisting.
+              </p>
+            </div>
+          </div>
+        </article>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="ledger-card p-5">
@@ -431,23 +641,29 @@ export function AiTriageView({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 id="hybrid-search-heading" className="text-sm font-semibold text-ink-primary">
-              Hybrid Semantic Search (BM25 + dense embeddings + RRF)
+              3. Full-corpus Hybrid Semantic Search (BM25 + dense embeddings + RRF)
             </h2>
             <p className="text-xs text-ink-secondary mt-0.5">
-              Fuses exact lexical matching (ContractID, barangay, river) with conceptual domain
-              similarity via Reciprocal Rank Fusion (<code className="font-mono-tabular">k = 60</code>).
+              Benchmarked over{' '}
+              <strong className="font-mono-tabular">
+                {(searchEval?.ir_eval.corpus_size ?? projects.length).toLocaleString()}
+              </strong>{' '}
+              real DPWH contracts via Reciprocal Rank Fusion (
+              <code className="font-mono-tabular">k = 60</code>).
             </p>
           </div>
           {searchEval && (
-            <div className="flex flex-wrap gap-3 text-xs font-mono-tabular">
-              <span className="px-2.5 py-1 rounded bg-ok-bg text-ok-ink font-semibold">
-                Recall@5 {(searchEval.ir_eval.recall_at_5 * 100).toFixed(1)}%
+            <div className="flex flex-wrap gap-2 text-xs font-mono-tabular">
+              <span className="px-2.5 py-1 rounded bg-subtle text-ink-primary font-semibold">
+                BM25 R@5{' '}
+                {((searchEval.ir_eval.comparison?.bm25_only.recall_at_5 ?? searchEval.ir_eval.recall_at_5) * 100).toFixed(1)}%
+              </span>
+              <span className="px-2.5 py-1 rounded bg-subtle text-ink-primary font-semibold">
+                Dense SVD R@5{' '}
+                {((searchEval.ir_eval.comparison?.dense_only.recall_at_5 ?? 0) * 100).toFixed(1)}%
               </span>
               <span className="px-2.5 py-1 rounded bg-ok-bg text-ok-ink font-semibold">
-                MRR {(searchEval.ir_eval.mrr * 100).toFixed(1)}%
-              </span>
-              <span className="px-2.5 py-1 rounded bg-ok-bg text-ok-ink font-semibold">
-                NDCG@5 {(searchEval.ir_eval.ndcg_at_5 * 100).toFixed(1)}%
+                Hybrid RRF R@5 {(searchEval.ir_eval.recall_at_5 * 100).toFixed(1)}%
               </span>
             </div>
           )}

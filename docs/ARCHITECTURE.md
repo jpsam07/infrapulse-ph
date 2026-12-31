@@ -1,50 +1,86 @@
 # System architecture: InfraPulse PH
 
-InfraPulse PH implements a Two-Tier 100% FOSS medallion lakehouse (`CAP-01` to `CAP-16`), ODCS v3 data contracts, exact `DECIMAL(18,2)` financial reconciliation, zero-JVM Delta Lake + Iceberg export, `dbt-duckdb` SCD2 and cumulative marts, evaluated AI triage, Hybrid Semantic Search (`BM25` + dense + RRF), SQLAlchemy 2.0 + Alembic `PostgreSQL + pgvector` OLTP stores, runtime OpenLineage/OPA/OpenTofu governance, and a static interactive civic-ledger web app.
+InfraPulse PH is a Two-Tier, 100% free open-source data platform covering the full five-stage Data Engineering Lifecycle (Generation, Ingestion, Storage, Transformation, and Serving with Reverse ETL feedback) alongside an evaluated Data Science, Classical ML, Supervised NLP, and Hybrid Search stack.
 
-For a 1-page executive summary, see [docs/EXECUTIVE-BRIEF.md](EXECUTIVE-BRIEF.md). For the full Cloud-to-FOSS Rosetta Stone and monthly FinOps TCO comparison, see [docs/ROSETTA-STONE-FINOPS.md](ROSETTA-STONE-FINOPS.md). For a plain-English beginner walkthrough of these layers, see [docs/START-HERE.md](START-HERE.md). For deep architectural tradeoffs, rejected alternatives, failure modes, and interview preparation, see [docs/WHY-AND-HOW.md](WHY-AND-HOW.md) and [docs/INTERVIEW-PLAYBOOK.md](INTERVIEW-PLAYBOOK.md).
+For a 5-minute plain-English tutorial, see [docs/GETTING-STARTED.md](GETTING-STARTED.md). For engineering tradeoffs and rejected options, see [docs/DESIGN-TRADEOFFS.md](DESIGN-TRADEOFFS.md). For statistical, ML, and geospatial methodology, see [docs/METHODOLOGY.md](METHODOLOGY.md).
 
 ## End-to-end architecture
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/end-to-end-architecture-dark.svg">
-  <img src="assets/diagrams/end-to-end-architecture-light.svg" alt="Five-stage open-source data engineering and applied-AI architecture from Philippine public datasets through Pydantic v2 contracts, 6-rule DQ gate, DuckDB medallion and dbt-duckdb models, to Parquet exports, FastAPI, and static React ECharts civic ledger.">
+  <img src="assets/diagrams/end-to-end-architecture-light.svg" alt="Five-stage open-source data engineering and applied ML/AI architecture from Philippine public datasets through ODCS/Pydantic contracts, DuckDB and dbt-duckdb Gold marts, statistical and ML evaluation, to Reverse ETL, FastAPI, Superset, and static React/Leaflet/ECharts civic ledger.">
 </picture>
 
-Data moves left to right across five verifiable stages: public acquisition (`fetch.py` with SHA-256 digests), schema-drift and 6-rule DQ enforcement (isolating blocking defects to `quarantine_projects` before Silver promotion), idempotent DuckDB Silver/Gold modeling plus `dbt-duckdb` tests, applied-AI evaluation and multi-format exports, and zero-cost serving via GitHub Pages and FastAPI. For an interactive browser explorer with pan, zoom, and dark/light controls, open [end-to-end-dataflow.html](../web/public/diagrams/end-to-end-dataflow.html).
+For an interactive browser explorer with pan, zoom, and theme switching, open [end-to-end-dataflow.html](../web/public/diagrams/end-to-end-dataflow.html) or [warehouse-erd.html](../web/public/diagrams/warehouse-erd.html).
+
+## Five-stage data engineering lifecycle and closed-loop serving
+
+1. **Generation & Acquisition (`src/infrapulse/fetch.py`, `src/infrapulse/ingest_dlt.py`):** Pulls BetterGov.PH DPWH CSV (`9,855` rows), PSA PSGC JSON (`17` regions, `81` provinces), and Open-Meteo daily archive JSON (`11,688` rows) with SHA-256 `manifest.json`, plus `dlt` incremental merge ingestion (`--use-dlt`) with bounded 429 backoff and JSONL DLQ. Every pipeline record standardizes four lifecycle timestamps (`event_time`, `ingestion_time`, `process_time`, `processing_time`).
+2. **Contracts & Governance (`contracts/*.odcs.yaml`, `src/infrapulse/contracts.py`, `lineage.py`, `openlineage_emitter.py`, `policies/opa/`, `infra/opentofu/`):** Enforces ODCS v3 YAML contracts (`SchemaDriftError`), ADR-0002 DQ SLA gates, runtime OpenLineage v2 events (`START`/`COMPLETE`/`FAIL`), OPA Rego RBAC/masking policies, and OpenTofu HCL for `SeaweedFS`.
+3. **Storage & Medallion Lakehouse (`src/infrapulse/warehouse.py`, `lakehouse.py`, `templates/`, `spark_runner.py`):** Executes exact `DECIMAL(18,2)` Bronze/Silver/Gold builds (`0.00 PHP` centavo drift), 6-rule DQ quarantine isolation, AWAP atomic staging swaps, zero-JVM `delta-rs` Delta Lake with `compact_and_vacuum()` housekeeping and zero-duplication Iceberg v2 metadata export, config-driven medallion ETL templates, and bounded local PySpark batch + Structured Streaming parity (`pytest -m spark`).
+4. **Transformation & Semantic Truth (`dbt/`, `orchestration/dagster/`, `src/infrapulse/semantic.py`):** `dbt-duckdb` builds governed staging and mart models (`61/61` checks passing), including `dim_project_status_scd2`, `dim_contractor_scd2`, `cum_contractor_annual_awards`, `gold_verified_work_type_overrides`, and `obt_flood_control_serving`. `semantic.py` ensures `export.py`, `api.py`, `ml_risk.py`, and BI exports all query the exact same `dbt` Gold marts (`semantic_source: "dbt_gold_marts"`).
+5. **Serving, Applied ML/AI, and Reverse ETL (`src/infrapulse/export.py`, `stats.py`, `ml_risk.py`, `triage.py`, `eval.py`, `search.py`, `features.py`, `api.py`, `stores/`, `web/`, `notebooks/`):**
+   - **BI & Civic Serving:** Exports partitioned Parquet/CSV (`obt_flood_control_serving.parquet`), static Gold JSON (`summary.json`, `eda.json`, `stats.json`, `ml_risk.json`, `search_eval.json`, `projects.json`, `dq.json`, `eval.json`, `lineage.json`), FastAPI `/api/v1` with OpenTelemetry + Prometheus `/metrics`, Tier 2 `Apache Superset`, and the dual-theme React/Leaflet/ECharts app + Marimo WASM `/notebook/`.
+   - **Closed-Loop Reverse ETL (`infrapulse sync-feedback`):** Resolved human-review decisions persisted in SQLAlchemy 2.0 + Alembic (`human_review_queue` + append-only `review_audit_log`) flow back into `dbt` Gold (`gold_verified_work_type_overrides`) and `eval/feedback_labels.jsonl` without mutating Bronze or Silver.
 
 ## Layer boundaries
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/layer-boundaries-dark.svg">
-  <img src="assets/diagrams/layer-boundaries-light.svg" alt="Six-layer architectural stack showing strict module ownership and I/O trust contracts from public dataset acquisition and Pydantic contracts through DuckDB medallion storage, dbt-duckdb marts, applied-AI evaluation, and FastAPI plus static web serving.">
+  <img src="assets/diagrams/layer-boundaries-light.svg" alt="Six-layer architectural stack showing strict module ownership from public acquisition and ODCS/Pydantic contracts through DuckDB and Delta lakehouse storage, dbt-duckdb Gold semantic marts, statistical/ML/NLP/search evaluation, and FastAPI, Superset, and static web serving.">
 </picture>
 
-1. **Acquisition (`src/infrapulse/fetch.py`, `src/infrapulse/ingest_dlt.py`):** Downloads BetterGov.PH DPWH CSV, PSA PSGC regions/provinces JSON, and Open-Meteo daily archive JSON with SHA-256 `manifest.json`, plus `dlt` incremental merge ingestion with bounded 429 backoff and JSONL DLQ.
-2. **Contracts, governance, and IaC (`contracts/*.odcs.yaml`, `src/infrapulse/contracts.py`, `lineage.py`, `openlineage_emitter.py`, `policies/opa/`, `infra/opentofu/`):** Enforces ODCS v3 YAML contracts (`SchemaDriftError`), ADR-0002 DQ SLA gates, runtime OpenLineage v2 events (`START`/`COMPLETE`/`FAIL`), OPA Rego RBAC/masking policies, and OpenTofu HCL for SeaweedFS.
-3. **Medallion lakehouse (`src/infrapulse/warehouse.py`, `lakehouse.py`, `templates/`, `spark_runner.py`):** Executes exact `DECIMAL(18,2)` Bronze/Silver/Gold builds (`0.00` PHP drift), 6-rule DQ quarantine, AWAP atomic staging swaps, zero-JVM `delta-rs` Delta Lake + zero-duplication Iceberg v2 export, config-driven medallion ETL templates, and bounded local PySpark batch + Structured Streaming parity (`pytest -m spark`).
-4. **Analytics engineering (`dbt/`, `orchestration/dagster/`) and exports (`src/infrapulse/export.py`):** Runs modular `dbt-duckdb` staging and mart SQL models (`46/46` checks including `dim_project_status_scd2`, `dim_contractor_scd2`, and `cum_contractor_annual_awards`), Tier 2 Dagster `2018` to `2025` partitioned assets, and partitioned Parquet/CSV/Gold JSON exports.
-5. **Applied AI, Hybrid Search, and feature store (`src/infrapulse/triage.py`, `eval.py`, `search.py`, `features.py`, `stores/`, `alembic/`):** Resolves the 64.5% generic DPWH work-type skew (`0.9802` macro F1), persists HITL reviews and append-only audit logs via SQLAlchemy 2.0 + Alembic (WAL SQLite in Tier 1, `PostgreSQL 17 + pgvector` HNSW in Tier 2), serves Hybrid Semantic Search (`Recall@5`/`MRR`/`NDCG@5` = `1.0`), and exports Delta-pinned Parquet feature snapshots logged to `MLflow OSS`.
-6. **Serving and observability (`src/infrapulse/api.py`, `web/`, `notebooks/`):** Exposes versioned FastAPI `/api/v1` (`v0.6.0`) with RFC 7807 errors, OpenTelemetry spans, and Prometheus `/metrics`, alongside the dual-theme static React + ECharts app and browser-executed Marimo WASM `/notebook/`.
+## Two-Tier Execution Contract
 
-## Cloud-to-OSS equivalence matrix
+| Tier | Goal | Services and compute | Runtime and cost |
+|---|---|---|---|
+| **Tier 1 (Default, embedded)** | Deterministic offline CI, zero-login public transparency portal, local development | `DuckDB`, `dbt-duckdb`, `dlt`, `delta-rs`, `SciPy`/`statsmodels`/`scikit-learn`, `FastAPI`, WAL SQLite (`SQLAlchemy` + `Alembic`), `React`/`Leaflet`/`ECharts`, `Marimo WASM` | `< 15s` CI, `$0/month` on GitHub Pages |
+| **Tier 2 (`--profile lakehouse`)** | Multi-user OLTP concurrency, vector HNSW search, visual orchestration, experiment tracking, BI SQL | `SeaweedFS`, `PostgreSQL 17 + pgvector`, `Dagster`, `MLflow OSS`, `Apache Superset`, `FastAPI` | Single laptop or `$25` to `$60/month` VPS |
+| **Tier 2 (`--profile observability`)** | Live lineage browsing, policy-as-code checks, and metrics scraping | `Marquez` (OpenLineage), `OPA`, `Prometheus` | Opt-in Docker Compose profile |
+| **Scale Parity (`pytest -m spark`)** | Distributed batch `MERGE INTO` and Structured Streaming checkpoint parity | Bounded local `PySpark` | Opt-in local or CI parity job |
+
+## Cloud equivalence and operating cost
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/cloud-to-oss-equivalence-dark.svg">
-  <img src="assets/diagrams/cloud-to-oss-equivalence-light.svg" alt="Visual 1-to-1 mapping of eight enterprise cloud data platform capabilities across AWS, GCP, and Azure to InfraPulse PH zero-cost open-source implementations.">
+  <img src="assets/diagrams/cloud-to-oss-equivalence-light.svg" alt="One-to-one mapping of enterprise cloud data platform layers across AWS, GCP, and Databricks/Snowflake to InfraPulse PH open-source Tier 1 and Tier 2 components.">
 </picture>
 
-Every enterprise cloud pattern maps 1-to-1 to a free open-source component used in InfraPulse PH:
+Every managed cloud layer maps 1-to-1 to an OSI-approved open-source component using open wire protocols (S3 HTTP, Delta/Iceberg, ANSI SQL, OpenLineage v2, OTLP, OpenAPI 3.1):
 
-| Architectural capability | AWS equivalent | GCP equivalent | Azure equivalent | InfraPulse PH ($0 OSS implementation) |
+| Layer | Managed cloud (AWS / GCP / Databricks) | InfraPulse PH Tier 1 (`$0`) | InfraPulse PH Tier 2 (Docker Compose) | Wire protocol |
 |---|---|---|---|---|
-| Raw object lakehouse storage | Amazon S3 (Bronze/Silver/Gold Parquet) | Google Cloud Storage | Azure Data Lake Storage Gen2 | Local filesystem + partitioned Parquet under `data/exports/{bronze,silver,gold}/` |
-| Analytical MPP warehouse | Amazon Redshift / Athena | BigQuery | Azure Synapse / Fabric | Embedded DuckDB (`data/warehouse/infrapulse.duckdb`) |
-| SQL transformation & lineage | AWS Glue / dbt Cloud | Dataform / dbt Cloud | Azure Data Factory / dbt Cloud | Local `dbt-duckdb` (`dbt/models/{staging,marts}/`) + `lineage_manifest.json` |
-| Pipeline orchestration | Amazon MWAA (Airflow) / Step Functions | Cloud Composer / Workflows | Azure Data Factory | GitHub Actions scheduled workflows + CLI `infrapulse build` |
-| Data contracts & DQ monitoring | AWS Glue Data Quality / Deequ | Dataplex Data Quality | Microsoft Purview | Pydantic v2 contracts + DuckDB SQL assertions + `meta_dq_runs` SLA gates |
-| Dead-letter / quarantine store | S3 quarantine prefix / SQS DLQ | GCS quarantine bucket / Pub/Sub DLQ | ADLS quarantine zone | DuckDB `quarantine_records` / `quarantine_projects` with raw JSON payload |
-| REST API & OpenAPI service | API Gateway + AWS Lambda / ECS | Cloud Run | Azure Container Apps | FastAPI `/api/v1` with RFC 7807 errors + `docs/openapi.json` |
-| Applied AI & model evaluation | Amazon Bedrock + Model Eval | Vertex AI + GenAI Eval | Azure AI Foundry | Deterministic zero-key baseline + pluggable Gemini/Ollama/Claude adapter + `eval/` |
-| Static BI & portfolio web app | CloudFront + S3 / QuickSight | Cloud CDN / Looker Studio | Azure Static Web Apps / Power BI | GitHub Pages static React + TypeScript + Apache ECharts over compact Gold JSON |
-| Containerized reproducibility | Amazon ECR + ECS | Artifact Registry | Azure Container Registry | Multi-stage `Dockerfile` + `docker-compose.yml` |
+| Object storage | S3 / GCS | Local filesystem (`data/exports/`) | `SeaweedFS` (`Apache-2.0`) | S3 HTTP API |
+| Open table format | Delta Lake / BigLake Iceberg | `delta-rs` + Iceberg v2 + `compact_and_vacuum()` | `delta-rs` + `PySpark` parity | Delta Log / Iceberg v2 |
+| Ingestion & CDC | Fivetran / AWS DMS | `dlt` merge + 429 backoff + DLQ | `dlt` + `Dagster` assets | JSON / Parquet / HTTP |
+| Analytical compute | Snowflake / BigQuery / Redshift | Embedded `DuckDB` (`DECIMAL(18,2)`) | `DuckDB` + bounded `PySpark` | ANSI SQL / Arrow |
+| Semantic transformations | dbt Cloud / Dataform | `dbt-duckdb` (`61/61` checks, OBT + SCD2) | `dbt-duckdb` via `Dagster` | SQL + YAML |
+| Orchestration | MWAA / Cloud Composer | GitHub Actions + CLI templates | `Dagster` (`2018-2025` partitions) | Python asset DAG |
+| Contracts & DQ | Glue DQ / Dataplex DQ | ODCS v3 YAML + Pydantic v2 + 6-rule gate | ODCS v3 + `meta_dq_runs` SLA + chaos tests | ODCS v3 / SQL |
+| Lineage & policy | Purview / Lake Formation | Runtime OpenLineage v2 JSONL + OPA Rego | `Marquez` + `OPA` (`--profile observability`) | OpenLineage v2 / Rego |
+| Infrastructure as Code | CloudFormation / Terraform BSL | `OpenTofu` HCL (`infra/opentofu/`) | `OpenTofu` provisioning `SeaweedFS` | HCL / S3 API |
+| OLTP & vector store | RDS Postgres + Pinecone | SQLAlchemy + Alembic WAL SQLite + `search.py` | `PostgreSQL 17 + pgvector` HNSW | SQL / `pgvector` |
+| Classical ML & MLOps | SageMaker / Vertex AI + MLflow | `scikit-learn` + Delta snapshots + MLflow file store | `MLflow OSS` (`Apache-2.0`) | Parquet / MLflow REST |
+| API & telemetry | API Gateway + Datadog | `FastAPI` `/api/v1` + OTel + `/metrics` | `FastAPI` + `Prometheus` | OpenAPI 3.1 / OTLP |
+| BI & interactive EDA | Tableau / Power BI / QuickSight | Static React + Leaflet + ECharts + Marimo WASM | `Apache Superset` + static web bundle | JSON / SQL / WASM |
+
+### Monthly operating cost comparison
+
+For a small production footprint (`10k` to `1M` contracts, daily batch refreshes, HITL review API, vector search, lineage UI, and public dashboard):
+
+| Cost category | Managed cloud estimate | Tier 2 (Self-hosted 8 GB VPS) | Tier 1 (Embedded + GitHub Pages) |
+|---|---|---|---|
+| Analytical warehouse & SQL compute | \$300 to \$900 | \$0 (`DuckDB` + `dbt-duckdb`) | \$0 (GitHub Actions) |
+| Orchestration (Airflow / Dagster Cloud) | \$250 to \$600 | \$0 (`Dagster` container) | \$0 (GitHub Actions) |
+| OLTP + Vector database | \$180 to \$650 | \$0 (`PostgreSQL 17 + pgvector`) | \$0 (WAL SQLite + offline SVD) |
+| Governance, lineage & observability | \$250 to \$1,100 | \$0 (`Marquez` + `OPA` + `Prometheus`) | \$0 (OpenLineage JSONL + Rego) |
+| MLflow / Feature store / API hosting | \$150 to \$500 | \$0 (`MLflow OSS` + `FastAPI`) | \$0 (Delta Parquet + offline evals) |
+| BI hosting & viewer seats | \$120 to \$450 | \$0 (`Apache Superset` + static web) | \$0 (GitHub Pages) |
+| VM & object storage | \$100 to \$250 | \$25 to \$60 (4 vCPU / 8 GB NVMe VPS) | \$0 (public APIs + repo fixtures) |
+| **Estimated monthly total** | **\$1,350 to \$4,450 / month** | **\$25 to \$60 / month** | **\$0 / month** |
+
+### When to move between tiers
+
+- **Stay on Tier 1 (`$0/month`):** Datasets under ~50M rows, daily batch refresh, offline CI verification, and zero-login public transparency portals.
+- **Upgrade to Tier 2 (`$25` to `$60/month`):** Multiple concurrent reviewers writing to `human_review_queue`, `pgvector` HNSW search over 100k+ contracts, visual `Dagster` backfills, `MLflow OSS` UI, and `Apache Superset` SQL dashboards.
+- **Move to managed cloud (`$1,350+/month`):** Multi-terabyte tables exceeding single-node memory, strict multi-AZ failover/KMS compliance, or 20+ concurrent ad-hoc SQL analysts. Open wire protocols keep cloud migration a configuration swap rather than a rewrite.

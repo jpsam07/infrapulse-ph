@@ -96,3 +96,44 @@ models:
       - name: active_years_bitmask
         data_tests:
           - not_null
+
+  - name: gold_verified_work_type_overrides
+    description: "Reverse ETL Gold reconciliation table of latest analyst-verified work-type overrides from human_review_queue."
+    columns:
+      - name: review_id
+        data_tests:
+          - unique
+          - not_null
+      - name: verified_work_type
+        data_tests:
+          - not_null
+
+  - name: obt_flood_control_serving
+    description: "Curated One Big Table (OBT) serving mart joining flood-control projects, PSGC geography, regional rainfall, and verified human-review overrides."
+    columns:
+      - name: global_id
+        data_tests:
+          - unique
+          - not_null
+      - name: contract_id
+        data_tests:
+          - not_null
+      - name: region_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('mart_regional_summary')
+                field: region_key
+      - name: effective_work_type
+        data_tests:
+          - not_null
+      - name: ingestion_time
+        data_tests:
+          - not_null
+      - name: process_time
+        data_tests:
+          - not_null
+      - name: processing_time
+        data_tests:
+          - not_null

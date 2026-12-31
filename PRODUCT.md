@@ -32,14 +32,16 @@ Analysts, civic researchers, and engineers need a reproducible, 100% free open-s
 
 | KPI | Definition | Source view / layer | Status |
 |---|---|---|---|
-| Regional total contract cost | Sum of `contract_cost_php` across valid Silver projects per normalized `region_key` | `v_kpi_regional_summary` | Verified (M1) |
-| National spend share (%) | Regional contract cost divided by total national contract cost across all regions | `v_kpi_regional_summary` | Verified (M1) |
-| Budget variance (%) | `((contract_cost_php - abc_php) / abc_php) * 100` | `fact_flood_projects` | Verified (M1) |
-| Schedule variance (days) | `completion_date_actual - completion_date_original` in calendar days | `fact_flood_projects` | Verified (M1) |
-| PSGC mismatch rate (%) | Percentage of regional projects whose reported region conflicts with official PSA PSGC province mapping | `v_kpi_regional_summary` | Verified (M1) |
-| Contractor concentration | Cumulative national spend share and Herfindahl-Hirschman Index (HHI) across normalized contractors | `v_kpi_contractor_concentration` | Verified (Phase 3) |
-| Rainfall vs spend | Annual regional precipitation (mm) and heavy rain days (`>= 50 mm`) joined to regional infrastructure year spend | `v_kpi_rainfall_vs_spend` | Verified (M1) |
-| AI triage quality | Macro F1 (`0.9802`), weighted F1, per-class precision/recall, ECE, and human-review escalation rate (`28.67%`) on a 150-row stratified real dataset | `eval/` + `triage.py` | Verified (Phase 4) |
+| Regional total contract cost | Sum of `DECIMAL(18,2)` `contract_cost_php` across valid Silver projects per normalized `region_key` (`0.00 PHP` drift) | `dbt` `mart_regional_summary` / `obt_flood_control_serving` | Verified |
+| National spend share (%) | Regional contract cost divided by total national contract cost across all regions | `dbt` `mart_regional_summary` | Verified |
+| Budget variance (%) | `((contract_cost_php - abc_php) / abc_php) * 100` | `dbt` `obt_flood_control_serving` | Verified |
+| Schedule variance (days) | `completion_date_actual - completion_date_original` in calendar days | `dbt` `obt_flood_control_serving` | Verified |
+| PSGC mismatch rate (%) | Percentage of regional projects whose reported region conflicts with official PSA PSGC province mapping | `dbt` `mart_regional_summary` | Verified |
+| Contractor concentration | Cumulative national spend share and Herfindahl-Hirschman Index (`HHI = 28.99` nationally; 4 local markets `>= 2,500`) | `dbt` `mart_contractor_concentration` | Verified |
+| Rainfall vs spend | Annual regional precipitation (mm) and heavy rain days (`>= 50 mm`) joined to regional infrastructure year spend | `dbt` `mart_rainfall_vs_spend` | Verified |
+| Severe delay risk (Classical ML) | Leakage-free at-award calibrated `HistGradientBoostingClassifier` (`<= 2023 -> 2024`: `0.2429` PR-AUC vs `0.0721` heuristic, `0.8564` ROC-AUC, `tau* = 0.11`) | `src/infrapulse/ml_risk.py` | Verified |
+| 3-tier work-type classification | Tier 0 Heuristic (`0.9802` macro F1), Tier 1 Supervised NLP (`0.8825` 5-fold OOF / `0.8706` 70/30 holdout), Tier 2 LLM escalation + Reverse ETL overrides | `eval/` + `triage.py` + `gold_verified_work_type_overrides` | Verified |
+| Full-corpus hybrid search | Lexical BM25 (`Recall@5 = 1.00`), dense SVD-64 (`0.3333`), and Hybrid RRF `k = 60` (`0.7667`) across `9,698` contracts | `src/infrapulse/search.py` | Verified |
 
 ## Non-goals
 

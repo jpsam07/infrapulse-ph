@@ -1,18 +1,20 @@
 import { useMemo } from 'react';
 import type * as echarts from 'echarts';
 import { EChartBox } from '../components/EChartBox';
+import { PhilippinesRegionalMap } from '../components/PhilippinesRegionalMap';
 import { StartHereBanner } from '../components/StartHereBanner';
 import { TermExplainer } from '../components/TermExplainer';
 import type { ChartPalette } from '../hooks/useTheme';
-import type { SummaryData } from '../types';
+import type { InferentialStatsReport, SummaryData } from '../types';
 import { formatPhpCompact } from '../utils/format';
 
 interface OverviewViewProps {
   summary: SummaryData;
+  statsReport?: InferentialStatsReport | null;
   chartPalette: ChartPalette;
 }
 
-export function OverviewView({ summary, chartPalette }: OverviewViewProps) {
+export function OverviewView({ summary, statsReport, chartPalette }: OverviewViewProps) {
   const { totals, regional_summary, top_contractors, rainfall_vs_spend } = summary;
 
   const regionalChartOption = useMemo<echarts.EChartsOption>(() => {
@@ -133,6 +135,18 @@ export function OverviewView({ summary, chartPalette }: OverviewViewProps) {
           symbolSize: (val: number[]) => Math.max(10, Math.min(28, (val[2] || 5) * 1.4)),
           data: points,
           itemStyle: { color: chartPalette.signalRain, opacity: 0.85 },
+          label: {
+            show: true,
+            position: 'top',
+            fontSize: 10,
+            color: chartPalette.inkPrimary,
+            formatter: (params: unknown) => {
+              const p = params as { value: [number, number, number, string] };
+              const [rain, spend, , label] = p.value;
+              if (spend >= 25 || rain >= 3300) return label;
+              return '';
+            },
+          },
         },
       ],
     };
@@ -151,7 +165,11 @@ export function OverviewView({ summary, chartPalette }: OverviewViewProps) {
         </h1>
         <p className="text-sm text-ink-secondary max-w-3xl">
           Verified Philippine DPWH flood-control contracts ({totals.min_year ?? 'N/A'} to{' '}
-          {totals.max_year ?? 'N/A'}), checked against official PSA geographic codes and paired with
+          {totals.max_year ?? 'N/A'}), served from governed{' '}
+          <code className="font-mono-tabular">
+            {summary.semantic_source ?? 'dbt_gold_marts'}
+          </code>{' '}
+          (snapshot {summary.exported_at_utc.slice(0, 10)}) and paired with PSA geographic codes and
           Open-Meteo daily rainfall.
         </p>
       </div>
@@ -221,14 +239,17 @@ export function OverviewView({ summary, chartPalette }: OverviewViewProps) {
         </div>
       </div>
 
+      <PhilippinesRegionalMap regionalSummary={regional_summary} chartPalette={chartPalette} />
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <article className="ledger-card p-5">
           <h2 className="text-sm font-semibold text-ink-primary">
-            Top 10 regions by flood-control contract spend
+            Three Luzon regions absorb over one-third of all national flood-control spend
           </h2>
           <p className="text-xs text-ink-secondary mt-0.5 mb-3">
-            Region III, NCR, and Region V together account for more than one-third of all national
-            flood-control funding.
+            <strong>So what:</strong> Region III, NCR, and Region V lead total contract value;
+            audit capacity should prioritize high-exposure Luzon river basins alongside per-project
+            outliers.
           </p>
           <EChartBox
             option={regionalChartOption}
@@ -238,13 +259,18 @@ export function OverviewView({ summary, chartPalette }: OverviewViewProps) {
         </article>
 
         <article className="ledger-card p-5">
-          <h2 className="text-sm font-semibold text-ink-primary">
-            Annual rainfall vs regional flood-control spend
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-ink-primary">
+              Higher annual rainfall does not mechanically predict higher regional funding
+            </h2>
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-subtle text-ink-secondary">
+              Observational · Non-causal
+            </span>
+          </div>
           <p className="text-xs text-ink-secondary mt-0.5 mb-3">
-            Wettest hub Region XI (3,666 mm/yr) received ~5x less funding than Region III (2,282
-            mm/yr, major low-lying basins). Circle size marks days &gt;= 50 mm (PAGASA Yellow
-            Advisory).
+            <strong>Now what:</strong> Wettest hub Region XI (3,666 mm/yr) received ~5x less
+            funding than Region III (2,282 mm/yr). Direct labels call out top-spend and peak-rain
+            region-years; circle size shows days &gt;= 50 mm (PAGASA Yellow Advisory).
           </p>
           <EChartBox
             option={rainfallChartOption}
@@ -254,14 +280,47 @@ export function OverviewView({ summary, chartPalette }: OverviewViewProps) {
         </article>
       </div>
 
+      {statsReport && statsReport.cost_mix_rate_by_jv && (
+        <article className="ledger-card p-5 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-ink-primary">
+              Inferential check: 2023-2024 mean contract cost rose PHP{' '}
+              {statsReport.cost_mix_rate_by_jv.total_delta.toFixed(2)}M, driven primarily by
+              within-group rate shifts rather than JV mix alone
+            </h2>
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-mono-tabular bg-subtle text-ink-secondary">
+              Mix-rate decomposition + Bootstrap 95% CI
+            </span>
+          </div>
+          <p className="text-xs text-ink-secondary">
+            Rate effect:{' '}
+            <strong className="font-mono-tabular text-ink-primary">
+              {statsReport.cost_mix_rate_by_jv.rate_effect >= 0 ? '+' : ''}
+              {statsReport.cost_mix_rate_by_jv.rate_effect.toFixed(2)}M
+            </strong>{' '}
+            · Mix effect:{' '}
+            <strong className="font-mono-tabular text-ink-primary">
+              {statsReport.cost_mix_rate_by_jv.mix_effect >= 0 ? '+' : ''}
+              {statsReport.cost_mix_rate_by_jv.mix_effect.toFixed(2)}M
+            </strong>{' '}
+            · Interaction:{' '}
+            <strong className="font-mono-tabular text-ink-primary">
+              {statsReport.cost_mix_rate_by_jv.interaction_effect >= 0 ? '+' : ''}
+              {statsReport.cost_mix_rate_by_jv.interaction_effect.toFixed(2)}M
+            </strong>
+            . {statsReport.causal_framing.guidance}
+          </p>
+        </article>
+      )}
+
       <article className="ledger-card overflow-hidden">
         <div className="p-5 border-b border-hairline">
           <h2 className="text-sm font-semibold text-ink-primary">
             Top 12 contractors by awarded contract value
           </h2>
           <p className="text-xs text-ink-secondary mt-0.5">
-            Cumulative national spend share and joint-venture indicators from Gold{' '}
-            <code className="font-mono-tabular">v_kpi_contractor_concentration</code>.
+            Cumulative national spend share and joint-venture indicators from governed dbt Gold{' '}
+            <code className="font-mono-tabular">mart_contractor_concentration</code>.
           </p>
         </div>
         <div

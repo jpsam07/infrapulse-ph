@@ -231,3 +231,37 @@ def export_lakehouse_delta_and_iceberg(
     finally:
         con.close()
     return results
+
+
+def compact_and_vacuum(
+    delta_path: Path,
+    *,
+    retention_hours: int = 168,
+    enforce_retention_duration: bool = True,
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    """Compact small Parquet files and vacuum obsolete snapshots on a Delta Lake table."""
+    dt_table = DeltaTable(str(delta_path))
+    version_before = dt_table.version()
+    files_before = len(dt_table.file_uris())
+
+    compact_metrics = dt_table.optimize.compact()
+    deleted_files = dt_table.vacuum(
+        retention_hours=retention_hours,
+        enforce_retention_duration=enforce_retention_duration,
+        dry_run=dry_run,
+    )
+
+    dt_after = DeltaTable(str(delta_path))
+    return {
+        "table": delta_path.name,
+        "path": str(delta_path),
+        "version_before": version_before,
+        "version_after": dt_after.version(),
+        "files_before": files_before,
+        "files_after": len(dt_after.file_uris()),
+        "compact_metrics": compact_metrics,
+        "vacuum_deleted_count": len(deleted_files),
+        "vacuum_dry_run": dry_run,
+        "retention_hours": retention_hours,
+    }

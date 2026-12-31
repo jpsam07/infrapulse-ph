@@ -484,15 +484,35 @@
         ],
         "summary": "Post Triage",
         "operationId": "post_triage_api_v1_triage_post",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional classifier tier: heuristic_rules, supervised_nlp, or LLM adapter",
+              "title": "Provider"
+            },
+            "description": "Optional classifier tier: heuristic_rules, supervised_nlp, or LLM adapter"
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/TriageInput"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -511,6 +531,74 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ml/delay-risk": {
+      "get": {
+        "tags": [
+          "Classical ML"
+        ],
+        "summary": "Get Ml Delay Risk",
+        "operationId": "get_ml_delay_risk_api_v1_ml_delay_risk_get",
+        "parameters": [
+          {
+            "name": "live",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Live"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Ml Delay Risk Api V1 Ml Delay Risk Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ml/stats": {
+      "get": {
+        "tags": [
+          "Inferential Statistics"
+        ],
+        "summary": "Get Inferential Stats",
+        "operationId": "get_inferential_stats_api_v1_ml_stats_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Inferential Stats Api V1 Ml Stats Get"
                 }
               }
             }
@@ -681,6 +769,29 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/review-queue/sync-feedback": {
+      "post": {
+        "tags": [
+          "Human Review"
+        ],
+        "summary": "Post Sync Feedback",
+        "operationId": "post_sync_feedback_api_v1_review_queue_sync_feedback_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Post Sync Feedback Api V1 Review Queue Sync Feedback Post"
                 }
               }
             }
@@ -992,6 +1103,16 @@
           "provider": {
             "type": "string",
             "title": "Provider"
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "tier_0_heuristic_rules",
+              "tier_1_supervised_nlp_ml",
+              "tier_2_llm_escalation"
+            ],
+            "title": "Tier",
+            "default": "tier_0_heuristic_rules"
           },
           "rationale": {
             "type": "string",

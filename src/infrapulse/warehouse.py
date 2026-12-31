@@ -284,7 +284,27 @@ def _init_schema(con: duckdb.DuckDBPyConnection) -> None:
             completion_date_actual DATE,
             schedule_variance_days INTEGER,
             latitude DOUBLE,
-            longitude DOUBLE
+            longitude DOUBLE,
+            event_time TIMESTAMP,
+            ingestion_time TIMESTAMP,
+            process_time TIMESTAMP,
+            processing_time TIMESTAMP
+        );
+
+        ALTER TABLE silver_flood_projects ADD COLUMN IF NOT EXISTS event_time TIMESTAMP;
+        ALTER TABLE silver_flood_projects ADD COLUMN IF NOT EXISTS ingestion_time TIMESTAMP;
+        ALTER TABLE silver_flood_projects ADD COLUMN IF NOT EXISTS process_time TIMESTAMP;
+        ALTER TABLE silver_flood_projects ADD COLUMN IF NOT EXISTS processing_time TIMESTAMP;
+
+        CREATE TABLE IF NOT EXISTS human_review_overrides (
+            review_id VARCHAR PRIMARY KEY,
+            global_id VARCHAR,
+            contract_id VARCHAR,
+            predicted_class VARCHAR,
+            resolved_class VARCHAR,
+            reviewer_note VARCHAR,
+            resolved_at TIMESTAMP,
+            synced_at TIMESTAMP
         );
 
         CREATE TABLE IF NOT EXISTS silver_project_snapshots (
@@ -374,7 +394,11 @@ def _build_gold_layer_awap(
             s.completion_date_actual,
             s.schedule_variance_days,
             s.has_psgc_region_mismatch,
-            s.has_missing_municipality
+            s.has_missing_municipality,
+            s.event_time,
+            s.ingestion_time,
+            s.process_time,
+            CURRENT_TIMESTAMP AS processing_time
         FROM silver_flood_projects s
         LEFT JOIN gold_staging.dim_contractor c ON s.contractor_clean = c.contractor_clean;
 
@@ -546,6 +570,7 @@ def build_warehouse(
     sla_thresholds: DQSlaThresholds | None = None,
     ingestion_ts: dt.datetime | None = None,
     openlineage_path: Path | None = None,
+    use_dlt: bool = False,
 ) -> dict[str, Any]:
     """Ingest real raw files into DuckDB Bronze, apply DQ Gate + DECIMAL(18,2) reconciliation + AWAP Gold."""
     db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -553,6 +578,12 @@ def build_warehouse(
     run_batch = batch_id or dt.datetime.now(dt.UTC).strftime("batch-%Y%m%dT%H%M%SZ")
     now_ts = (ingestion_ts or dt.datetime.now(dt.UTC)).replace(tzinfo=None)
     run_id = f"{run_batch}-{dt.datetime.now(dt.UTC).strftime('%H%M%S%f')}"
+
+    dlt_receipt: dict[str, Any] | None = None
+    if use_dlt:
+        from infrapulse.ingest_dlt import ingest_raw_batch_dlt
+
+        dlt_receipt = ingest_raw_batch_dlt(raw_dir, db_path, batch_id=run_batch)
 
     ol_emitter = OpenLineageEmitter(output_path=openlineage_path) if openlineage_path is not None else None
     ol_inputs, ol_outputs = build_default_warehouse_datasets() if ol_emitter is not None else ([], [])
@@ -789,6 +820,8 @@ def build_warehouse(
             infra_yr = int(r["InfraYear"]) if (r.get("InfraYear") or "").strip().isdigit() else None
             fund_yr = int(r["FundingYear"]) if (r.get("FundingYear") or "").strip().isdigit() else None
             type_of_work = (r.get("TypeofWork") or "").strip()
+            event_ts = dt.datetime.combine(start_d, dt.time.min) if start_d is not None else None
+            process_ts = dt.datetime.now(dt.UTC).replace(tzinfo=None)
 
             silver_rows.append(
                 (
@@ -820,6 +853,10 @@ def build_warehouse(
                     sched_var,
                     parse_float(r.get("Latitude")),
                     parse_float(r.get("Longitude")),
+                    event_ts,
+                    now_ts,
+                    process_ts,
+                    process_ts,
                 )
             )
 
@@ -923,7 +960,7 @@ def build_warehouse(
             if silver_rows:
                 con.execute("CREATE TEMP TABLE tmp_silver AS SELECT * FROM silver_flood_projects LIMIT 0")
                 con.executemany(
-                    "INSERT INTO tmp_silver VALUES (" + ",".join(["?"] * 28) + ")",
+                    "INSERT INTO tmp_silver VALUES (" + ",".join(["?"] * 32) + ")",
                     silver_rows,
                 )
                 con.execute(
@@ -1053,6 +1090,7 @@ def build_warehouse(
             "financial_reconciliation": reconciliation.to_json_dict(),
             "awap": awap_receipt,
             "sql_assertions": sql_assertions,
+            "dlt_ingestion": dlt_receipt,
         }
         return summary
     finally:

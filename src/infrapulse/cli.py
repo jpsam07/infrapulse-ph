@@ -20,7 +20,12 @@ from infrapulse.export import export_bi_artifacts
 from infrapulse.features import export_feature_snapshot
 from infrapulse.fetch import fetch_all
 from infrapulse.ingest_dlt import ingest_raw_batch_dlt
-from infrapulse.lakehouse import export_lakehouse_delta_and_iceberg
+from infrapulse.lakehouse import compact_and_vacuum, export_lakehouse_delta_and_iceberg
+from infrapulse.ml_risk import (
+    DEFAULT_ML_BASELINE_PATH,
+    check_ml_regression,
+    train_and_evaluate_delay_risk,
+)
 from infrapulse.notebook_export import (
     DEFAULT_EVAL_BASELINE,
     DEFAULT_GOLD_WEB_DIR,
@@ -38,6 +43,11 @@ from infrapulse.search import (
     get_embedding_provider,
     load_documents_from_duckdb,
     run_search_evaluation,
+)
+from infrapulse.semantic import (
+    DEFAULT_FEEDBACK_JSONL_PATH,
+    resolve_serving_relations,
+    sync_human_review_feedback,
 )
 from infrapulse.templates import run_medallion_template
 from infrapulse.triage import TriageInput, triage_project
@@ -70,12 +80,13 @@ def cmd_report(db_path: Path) -> None:
         ).fetchall():
             print(f"  {row[0]} | Reported {row[1]} / {row[2]} (PSGC: {row[3]}) | {row[4]}")
 
-        print("\n=== TOP 5 REGIONS BY FLOOD CONTROL SPEND ===")
+        relations = resolve_serving_relations(con)
+        print(f"\n=== TOP 5 REGIONS BY FLOOD CONTROL SPEND ({relations['semantic_source']}) ===")
         for row in con.execute(
-            """
+            f"""
             SELECT spend_rank, region_key, project_count, total_contract_cost_php,
                    national_spend_share_pct, psgc_mismatch_count
-            FROM v_kpi_regional_summary
+            FROM {relations['regional_summary']}
             LIMIT 5
             """
         ).fetchall():
@@ -105,6 +116,11 @@ def main() -> None:
         default=None,
         help="Optional JSONL path for runtime OpenLineage v2 events",
     )
+    p_build.add_argument(
+        "--use-dlt",
+        action="store_true",
+        help="Run dlt incremental merge ingestion before warehouse build",
+    )
 
     p_tpl = sub.add_parser(
         "run-template",
@@ -128,6 +144,26 @@ def main() -> None:
     p_exp.add_argument("--db-path", type=Path, default=DEFAULT_DB_PATH)
     p_exp.add_argument("--export-dir", type=Path, default=DEFAULT_EXPORT_DIR)
     p_exp.add_argument("--raw-dir", type=Path, default=DEFAULT_RAW_DIR)
+    p_exp.add_argument(
+        "--require-dbt",
+        action="store_true",
+        help="Fail if governed dbt Gold marts are not materialized",
+    )
+
+    p_sync = sub.add_parser(
+        "sync-feedback",
+        help="Reverse ETL resolved human-review labels into DuckDB Gold overrides and eval/feedback_labels.jsonl",
+    )
+    p_sync.add_argument("--db-path", type=Path, default=DEFAULT_DB_PATH)
+    p_sync.add_argument("--feedback-jsonl", type=Path, default=DEFAULT_FEEDBACK_JSONL_PATH)
+
+    p_cmp = sub.add_parser(
+        "compact-lakehouse",
+        help="Compact small Parquet files and vacuum obsolete snapshots on a Delta Lake table",
+    )
+    p_cmp.add_argument("--delta-table", type=Path, required=True)
+    p_cmp.add_argument("--retention-hours", type=int, default=168)
+    p_cmp.add_argument("--dry-run", action="store_true")
 
     p_dlt = sub.add_parser("ingest-dlt", help="Ingest raw BetterGov CSV via dlt incremental merge state")
     p_dlt.add_argument("--raw-dir", type=Path, default=DEFAULT_RAW_DIR)
@@ -156,9 +192,19 @@ def main() -> None:
     p_es = sub.add_parser("eval-search", help="Run offline Hybrid Semantic Search IR eval (Recall@5, MRR, NDCG@5)")
     p_es.add_argument("--queries", type=Path, default=DEFAULT_SEARCH_QUERIES_PATH)
     p_es.add_argument("--corpus", type=Path, default=DEFAULT_EVAL_CORPUS_PATH)
+    p_es.add_argument("--db-path", type=Path, default=None, help="Optional DuckDB path for full-corpus IR eval")
     p_es.add_argument("--provider", default="offline")
     p_es.add_argument("--write-baseline", type=Path, default=None)
     p_es.add_argument("--check-baseline", type=Path, default=None)
+
+    p_eml = sub.add_parser(
+        "eval-ml",
+        help="Train and evaluate leakage-free Classical Tabular ML Severe Delay Risk model",
+    )
+    p_eml.add_argument("--db-path", type=Path, default=DEFAULT_DB_PATH)
+    p_eml.add_argument("--feature-parquet", type=Path, default=None)
+    p_eml.add_argument("--write-baseline", type=Path, default=None)
+    p_eml.add_argument("--check-baseline", type=Path, default=None)
 
     p_srch = sub.add_parser("search", help="Run Hybrid Semantic Search (BM25 + dense + RRF) over DuckDB projects")
     p_srch.add_argument("--q", required=True)
@@ -197,6 +243,7 @@ def main() -> None:
             batch_id=args.batch_id,
             enforce_sla=args.enforce_sla,
             openlineage_path=args.openlineage_path,
+            use_dlt=args.use_dlt,
         )
         print(json.dumps(summary, indent=2))
     elif args.cmd == "run-template":
@@ -212,7 +259,25 @@ def main() -> None:
     elif args.cmd == "report":
         cmd_report(args.db_path)
     elif args.cmd == "export-bi":
-        result = export_bi_artifacts(args.db_path, args.export_dir, raw_dir=args.raw_dir)
+        result = export_bi_artifacts(
+            args.db_path,
+            args.export_dir,
+            raw_dir=args.raw_dir,
+            require_dbt=args.require_dbt,
+        )
+        print(json.dumps(result, indent=2))
+    elif args.cmd == "sync-feedback":
+        result = sync_human_review_feedback(
+            args.db_path,
+            feedback_jsonl_path=args.feedback_jsonl,
+        )
+        print(json.dumps(result, indent=2))
+    elif args.cmd == "compact-lakehouse":
+        result = compact_and_vacuum(
+            args.delta_table,
+            retention_hours=args.retention_hours,
+            dry_run=args.dry_run,
+        )
         print(json.dumps(result, indent=2))
     elif args.cmd == "ingest-dlt":
         result = ingest_raw_batch_dlt(args.raw_dir, args.db_path, batch_id=args.batch_id)
@@ -242,6 +307,7 @@ def main() -> None:
         report = run_search_evaluation(
             queries_path=args.queries,
             corpus_path=args.corpus,
+            db_path=args.db_path,
             provider=args.provider,
         )
         if args.write_baseline:
@@ -251,6 +317,20 @@ def main() -> None:
             bpath = args.check_baseline or DEFAULT_SEARCH_BASELINE_PATH
             report["regression_check"] = check_search_regression(report, baseline_path=bpath)
         print(json.dumps(report, indent=2))
+    elif args.cmd == "eval-ml":
+        ml_report = train_and_evaluate_delay_risk(
+            db_path=None if args.feature_parquet else args.db_path,
+            feature_parquet_path=args.feature_parquet,
+        )
+        payload = ml_report.model_dump()
+        if args.write_baseline:
+            args.write_baseline.parent.mkdir(parents=True, exist_ok=True)
+            args.write_baseline.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        if args.check_baseline or DEFAULT_ML_BASELINE_PATH.is_file():
+            bpath = args.check_baseline or DEFAULT_ML_BASELINE_PATH
+            if bpath.is_file():
+                payload["regression_check"] = check_ml_regression(ml_report, baseline_path=bpath)
+        print(json.dumps(payload, indent=2))
     elif args.cmd == "search":
         docs = load_documents_from_duckdb(args.db_path)
         if args.region_key:

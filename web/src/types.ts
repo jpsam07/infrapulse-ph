@@ -42,6 +42,7 @@ export interface ProvenanceSource {
 
 export interface SummaryData {
   exported_at_utc: string;
+  semantic_source?: string;
   totals: {
     project_count: number;
     total_contract_cost_php: number;
@@ -148,6 +149,45 @@ export interface EvalReport {
     project_description: string;
     rationale: string;
   }[];
+  three_tier_ladder?: {
+    tier_0_heuristic_rules: {
+      label: string;
+      total_samples: number;
+      accuracy: number;
+      macro_f1: number;
+      weighted_f1: number;
+      expected_calibration_error: number;
+    };
+    tier_1_supervised_nlp_ml: {
+      label: string;
+      cv_folds: number;
+      zero_train_test_overlap_verified: boolean;
+      out_of_fold_metrics: {
+        total_samples: number;
+        accuracy: number;
+        macro_f1: number;
+        weighted_f1: number;
+        expected_calibration_error: number;
+      };
+      holdout_split: {
+        train_size: number;
+        test_size: number;
+        disjoint_contract_ids: boolean;
+        accuracy: number;
+        macro_f1: number;
+        weighted_f1: number;
+        expected_calibration_error: number;
+      };
+      top_predictive_terms: Record<string, string[]>;
+    };
+    tier_2_llm_escalation: {
+      label: string;
+      routing_rule: string;
+      escalated_from_tier1_count: number;
+      escalated_from_tier1_pct: number;
+      prompt_injection_guard: string;
+    };
+  };
 }
 
 export interface LineageManifest {
@@ -446,12 +486,17 @@ export interface SearchEvalBundle {
   exported_at_utc: string;
   ir_eval: {
     provider: string;
+    corpus_source?: string;
     corpus_size: number;
     query_count: number;
     rrf_k: number;
     recall_at_5: number;
     mrr: number;
     ndcg_at_5: number;
+    comparison?: Record<
+      'bm25_only' | 'dense_only' | 'hybrid_rrf',
+      { recall_at_5: number; mrr: number; ndcg_at_5: number }
+    >;
     sample_queries: {
       query_id: string;
       query_type: string;
@@ -470,6 +515,106 @@ export interface SearchEvalBundle {
     iac_provider: string;
     oltp_vector_store: string;
     ml_tracking: string;
+  };
+}
+
+export interface MlRiskReport {
+  evaluated_at_utc: string;
+  target_definition: string;
+  feature_source: string;
+  split_strategy: string;
+  train_years: number[];
+  test_years: number[];
+  train_size: number;
+  test_size: number;
+  train_positive_rate: number;
+  test_positive_rate: number;
+  feature_columns: string[];
+  heuristic_baseline: {
+    model_name: string;
+    pr_auc: number;
+    roc_auc: number;
+    brier_score: number;
+    expected_calibration_error: number;
+  };
+  classical_ml: {
+    model_name: string;
+    pr_auc: number;
+    roc_auc: number;
+    brier_score: number;
+    expected_calibration_error: number;
+  };
+  pr_auc_lift: number;
+  beats_heuristic_on_pr_auc: boolean;
+  subgroup_slices: {
+    dimension: string;
+    slice_value: string;
+    support: number;
+    positive_count: number;
+    positive_rate: number;
+    pr_auc: number | null;
+    brier_score: number;
+  }[];
+  cost_matrix_threshold: {
+    tau_star: number;
+    flagged_count: number;
+    flagged_rate_pct: number;
+    precision_at_tau: number;
+    recall_at_tau: number;
+    expected_net_value_php: number;
+  };
+  top_risk_explanations: {
+    contract_id: string;
+    region_key: string;
+    infra_year: number;
+    contract_cost_php_m: number;
+    predicted_delay_prob: number;
+    base_value: number;
+    actual_severely_delayed: boolean;
+    attribution_sum_error: number;
+    top_drivers: { feature: string; value: unknown; contribution: number }[];
+  }[];
+  drift_report: {
+    feature: string;
+    psi: number;
+    psi_status: string;
+    ks_statistic: number;
+    ks_p_value: number;
+    reference_mean: number;
+    scoring_mean: number;
+  }[];
+  mlflow_run_id: string;
+  mlflow_mode: string;
+}
+
+export interface InferentialStatsReport {
+  computed_at_utc: string;
+  semantic_source: string;
+  seed: number;
+  total_projects: number;
+  cost_mix_rate_by_jv: {
+    metric_name: string;
+    period_t0_label: string;
+    period_t1_label: string;
+    aggregate_t0: number;
+    aggregate_t1: number;
+    total_delta: number;
+    rate_effect: number;
+    mix_effect: number;
+    interaction_effect: number;
+    simpson_reversal_detected: boolean;
+  } | null;
+  bootstrap_cis: {
+    metric_name: string;
+    n: number;
+    point_estimate: number;
+    ci_low: number;
+    ci_high: number;
+  }[];
+  causal_framing: {
+    problem_class: string;
+    causal_claim_allowed: boolean;
+    guidance: string;
   };
 }
 

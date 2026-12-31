@@ -19,3 +19,5 @@ sources:
         description: "Per-batch DQ SLA scorecard history."
       - name: quarantine_projects
         description: "Isolated records rejected by blocking DQ rules."
+      - name: human_review_overrides
+        description: "Resolved human-in-the-loop work-type classifications synced from SQLAlchemy OLTP via Reverse ETL."

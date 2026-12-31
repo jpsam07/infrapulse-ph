@@ -22,7 +22,7 @@ Accepted architecture decision records (ADRs) and six-layer system boundaries.
 
 | Article | Summary | Updated |
 |---|---|---|
-| [Accepted architecture decisions and layers](architecture/accepted-decisions-and-layers.md) | ADRs 0001 to 0012, Two-Tier Execution Contract, Delta/XTable, DECIMAL(18,2) AWAP/SCD2, and six layers | 2026-12-31 |
+| [Accepted architecture decisions and layers](architecture/accepted-decisions-and-layers.md) | ADRs 0001 to 0014, Two-Tier Execution Contract, dbt Gold semantic serving, Reverse ETL, ML/NLP/LLM separation | 2026-12-31 |
 | [Phase 11 orchestration, governance, IaC, and PySpark parity](architecture/phase-11-orchestration-governance-and-spark.md) | Dagster assets, medallion ETL template, PySpark parity, OpenLineage, OPA, OpenTofu, OTel/Prometheus, Docker Compose profiles, chaos suite | 2026-12-31 |
 
 ## warehouse
@@ -43,6 +43,7 @@ Verified 6-class AI triage evaluation metrics, Hybrid Semantic Search IR benchma
 |---|---|---|
 | [AI triage evaluation and FastAPI](applied-ai/triage-eval-and-api.md) | 0.9802 macro F1, 0.1364 ECE, 28.67% escalation, 3 misclassified rows, and `/api/v1` endpoints | 2026-12-28 |
 | [Phase 12 Hybrid Semantic Search, pgvector OLTP, and Delta feature store](applied-ai/phase-12-hybrid-search-pgvector-and-features.md) | SQLAlchemy 2.0 + Alembic stores, BM25 + dense + RRF (`Recall@5`/`MRR`/`NDCG@5` = 1.0), Delta-pinned features + MLflow, `/api/v1/search/hybrid`, and web receipts | 2026-12-31 |
+| [Production ML, inferential statistics, 3-tier NLP, and full-corpus search](applied-ai/production-ml-nlp-and-search.md) | Mix-rate decomposition, leakage-free delay ML (`0.2429` PR-AUC, `tau* = 0.11`, drift), 3-tier NLP, full-corpus `9,698` search | 2026-12-31 |
 
 ## eda
 
@@ -58,5 +59,5 @@ Verified civic-ledger web app views, dual-theme accessibility, and visual archit
 
 | Article | Summary | Updated |
 |---|---|---|
-| [Civic-ledger web application](product/civic-ledger-web-app.md) | Static React/ECharts 5-view app with Story tab, live `/notebook/` Marimo WASM (`run --show-code` + 9 interactive ECharts charts), WCAG 2.2 AA axe checks, and diagrams | 2026-12-29 |
+| [Civic-ledger web application](product/civic-ledger-web-app.md) | Static React/Leaflet/ECharts 5-view app (`Story`, `Overview` + choropleth, `Projects`, `DQ`, `ML & AI Lab`), Marimo WASM, WCAG 2.2 AA | 2026-12-31 |
 | [Phase 13 executive packaging, Archify diagrams, and vault sync](product/phase-13-executive-packaging-diagrams-and-vault.md) | Executive brief, Cloud-to-FOSS Rosetta Stone and FinOps TCO, 3-minute walkthrough, regenerated Archify HTML + 12 light/dark SVGs (zero Mermaid), and `tech-resources` Obsidian/Tufte sync | 2026-12-31 |
