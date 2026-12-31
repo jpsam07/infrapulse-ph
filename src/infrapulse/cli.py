@@ -17,7 +17,10 @@ from infrapulse.eval import (
     write_eval_report,
 )
 from infrapulse.export import export_bi_artifacts
+from infrapulse.features import export_feature_snapshot
 from infrapulse.fetch import fetch_all
+from infrapulse.ingest_dlt import ingest_raw_batch_dlt
+from infrapulse.lakehouse import export_lakehouse_delta_and_iceberg
 from infrapulse.notebook_export import (
     DEFAULT_EVAL_BASELINE,
     DEFAULT_GOLD_WEB_DIR,
@@ -26,12 +29,24 @@ from infrapulse.notebook_export import (
     DEFAULT_WASM_OUTPUT_DIR,
     export_wasm_notebook,
 )
+from infrapulse.search import (
+    DEFAULT_EVAL_CORPUS_PATH,
+    DEFAULT_SEARCH_BASELINE_PATH,
+    DEFAULT_SEARCH_QUERIES_PATH,
+    check_search_regression,
+    fuse_hybrid_rankings,
+    get_embedding_provider,
+    load_documents_from_duckdb,
+    run_search_evaluation,
+)
+from infrapulse.templates import run_medallion_template
 from infrapulse.triage import TriageInput, triage_project
 from infrapulse.warehouse import build_warehouse
 
 DEFAULT_RAW_DIR = Path("data/raw")
 DEFAULT_DB_PATH = Path("data/warehouse/infrapulse.duckdb")
 DEFAULT_EXPORT_DIR = Path("data/exports")
+DEFAULT_LAKEHOUSE_DIR = Path("data/lakehouse")
 
 
 def cmd_report(db_path: Path) -> None:
@@ -84,6 +99,27 @@ def main() -> None:
     p_build.add_argument("--db-path", type=Path, default=DEFAULT_DB_PATH)
     p_build.add_argument("--batch-id", default=None)
     p_build.add_argument("--enforce-sla", action="store_true", help="Fail build on blocking DQ SLA violations")
+    p_build.add_argument(
+        "--openlineage-path",
+        type=Path,
+        default=None,
+        help="Optional JSONL path for runtime OpenLineage v2 events",
+    )
+
+    p_tpl = sub.add_parser(
+        "run-template",
+        help="Execute a config-driven reusable medallion ETL template YAML specification",
+    )
+    p_tpl.add_argument(
+        "--spec",
+        type=Path,
+        default=Path("contracts/pipelines/flood_control_medallion.yaml"),
+    )
+    p_tpl.add_argument("--raw-dir", type=Path, default=DEFAULT_RAW_DIR)
+    p_tpl.add_argument("--db-path", type=Path, default=DEFAULT_DB_PATH)
+    p_tpl.add_argument("--lakehouse-dir", type=Path, default=None)
+    p_tpl.add_argument("--openlineage-path", type=Path, default=None)
+    p_tpl.add_argument("--batch-id", default=None)
 
     p_rep = sub.add_parser("report", help="Print Data Quality and Regional KPI summary")
     p_rep.add_argument("--db-path", type=Path, default=DEFAULT_DB_PATH)
@@ -92,6 +128,19 @@ def main() -> None:
     p_exp.add_argument("--db-path", type=Path, default=DEFAULT_DB_PATH)
     p_exp.add_argument("--export-dir", type=Path, default=DEFAULT_EXPORT_DIR)
     p_exp.add_argument("--raw-dir", type=Path, default=DEFAULT_RAW_DIR)
+
+    p_dlt = sub.add_parser("ingest-dlt", help="Ingest raw BetterGov CSV via dlt incremental merge state")
+    p_dlt.add_argument("--raw-dir", type=Path, default=DEFAULT_RAW_DIR)
+    p_dlt.add_argument("--db-path", type=Path, default=DEFAULT_DB_PATH)
+    p_dlt.add_argument("--batch-id", default=None)
+
+    p_lh = sub.add_parser(
+        "export-lakehouse",
+        help="Export Bronze, Silver, and Gold tables to zero-JVM Delta Lake (delta-rs) + Iceberg metadata",
+    )
+    p_lh.add_argument("--db-path", type=Path, default=DEFAULT_DB_PATH)
+    p_lh.add_argument("--lakehouse-dir", type=Path, default=DEFAULT_LAKEHOUSE_DIR)
+    p_lh.add_argument("--no-iceberg", action="store_true", help="Skip Iceberg metadata export")
 
     p_tri = sub.add_parser("triage", help="Classify a project description and evaluate HITL escalation")
     p_tri.add_argument("--description", required=True)
@@ -103,6 +152,26 @@ def main() -> None:
     p_eval.add_argument("--provider", default="offline")
     p_eval.add_argument("--write-baseline", type=Path, default=None)
     p_eval.add_argument("--check-baseline", type=Path, default=None)
+
+    p_es = sub.add_parser("eval-search", help="Run offline Hybrid Semantic Search IR eval (Recall@5, MRR, NDCG@5)")
+    p_es.add_argument("--queries", type=Path, default=DEFAULT_SEARCH_QUERIES_PATH)
+    p_es.add_argument("--corpus", type=Path, default=DEFAULT_EVAL_CORPUS_PATH)
+    p_es.add_argument("--provider", default="offline")
+    p_es.add_argument("--write-baseline", type=Path, default=None)
+    p_es.add_argument("--check-baseline", type=Path, default=None)
+
+    p_srch = sub.add_parser("search", help="Run Hybrid Semantic Search (BM25 + dense + RRF) over DuckDB projects")
+    p_srch.add_argument("--q", required=True)
+    p_srch.add_argument("--db-path", type=Path, default=DEFAULT_DB_PATH)
+    p_srch.add_argument("--region-key", default=None)
+    p_srch.add_argument("--limit", type=int, default=10)
+    p_srch.add_argument("--provider", default="offline")
+
+    p_feat = sub.add_parser("export-features", help="Export Delta-pinned ML feature snapshot with MLflow logging")
+    p_feat.add_argument("--delta-table", type=Path, default=DEFAULT_LAKEHOUSE_DIR / "gold" / "fact_flood_projects")
+    p_feat.add_argument("--out-dir", type=Path, default=Path("data/features"))
+    p_feat.add_argument("--delta-version", type=int, default=None)
+    p_feat.add_argument("--mlflow-receipt-path", type=Path, default=None)
 
     p_oas = sub.add_parser("export-openapi", help="Write FastAPI OpenAPI JSON schema")
     p_oas.add_argument("--out", type=Path, default=Path("docs/openapi.json"))
@@ -127,12 +196,33 @@ def main() -> None:
             args.db_path,
             batch_id=args.batch_id,
             enforce_sla=args.enforce_sla,
+            openlineage_path=args.openlineage_path,
         )
         print(json.dumps(summary, indent=2))
+    elif args.cmd == "run-template":
+        result = run_medallion_template(
+            args.spec,
+            args.raw_dir,
+            args.db_path,
+            lakehouse_dir=args.lakehouse_dir,
+            batch_id=args.batch_id,
+            openlineage_path=args.openlineage_path,
+        )
+        print(json.dumps(result, indent=2))
     elif args.cmd == "report":
         cmd_report(args.db_path)
     elif args.cmd == "export-bi":
         result = export_bi_artifacts(args.db_path, args.export_dir, raw_dir=args.raw_dir)
+        print(json.dumps(result, indent=2))
+    elif args.cmd == "ingest-dlt":
+        result = ingest_raw_batch_dlt(args.raw_dir, args.db_path, batch_id=args.batch_id)
+        print(json.dumps(result, indent=2))
+    elif args.cmd == "export-lakehouse":
+        result = export_lakehouse_delta_and_iceberg(
+            args.db_path,
+            args.lakehouse_dir,
+            export_iceberg=not args.no_iceberg,
+        )
         print(json.dumps(result, indent=2))
     elif args.cmd == "triage":
         res = triage_project(
@@ -148,6 +238,35 @@ def main() -> None:
             bpath = args.check_baseline or DEFAULT_BASELINE_PATH
             report["regression_check"] = check_eval_regression(report, baseline_path=bpath)
         print(json.dumps(report, indent=2))
+    elif args.cmd == "eval-search":
+        report = run_search_evaluation(
+            queries_path=args.queries,
+            corpus_path=args.corpus,
+            provider=args.provider,
+        )
+        if args.write_baseline:
+            args.write_baseline.parent.mkdir(parents=True, exist_ok=True)
+            args.write_baseline.write_text(json.dumps(report, indent=2), encoding="utf-8")
+        if args.check_baseline or DEFAULT_SEARCH_BASELINE_PATH.is_file():
+            bpath = args.check_baseline or DEFAULT_SEARCH_BASELINE_PATH
+            report["regression_check"] = check_search_regression(report, baseline_path=bpath)
+        print(json.dumps(report, indent=2))
+    elif args.cmd == "search":
+        docs = load_documents_from_duckdb(args.db_path)
+        if args.region_key:
+            docs = [d for d in docs if d.region_key == args.region_key]
+        embedder = get_embedding_provider(args.provider)
+        doc_embs = embedder.embed_batch([d.searchable_text() for d in docs])
+        hits = fuse_hybrid_rankings(args.q, docs, doc_embs, embedder.embed(args.q), limit=args.limit)
+        print(json.dumps({"query": args.q, "count": len(hits), "items": [h.model_dump() for h in hits]}, indent=2))
+    elif args.cmd == "export-features":
+        receipt = export_feature_snapshot(
+            args.delta_table,
+            args.out_dir,
+            delta_version=args.delta_version,
+            mlflow_receipt_path=args.mlflow_receipt_path,
+        )
+        print(receipt.model_dump_json(indent=2))
     elif args.cmd == "export-openapi":
         out = export_openapi_schema(args.out)
         print(json.dumps({"openapi_path": str(out)}, indent=2))

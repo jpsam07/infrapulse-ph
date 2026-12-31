@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import shutil
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +17,14 @@ from infrapulse.lineage import write_lineage_manifest
 
 def _sql_quote(path: Path) -> str:
     return "'" + str(path.resolve()).replace("'", "''") + "'"
+
+
+def _json_default(obj: Any) -> Any:
+    if isinstance(obj, Decimal):
+        return float(obj)
+    if hasattr(obj, "isoformat"):
+        return obj.isoformat()
+    raise TypeError(f"Object of type {type(obj).__name__} is not JSON serializable")
 
 
 def export_bi_artifacts(
@@ -224,7 +233,7 @@ def export_bi_artifacts(
             "provenance": manifest_data,
         }
         (web_dir / "summary.json").write_text(
-            json.dumps(summary_payload, separators=(",", ":")), encoding="utf-8"
+            json.dumps(summary_payload, separators=(",", ":"), default=_json_default), encoding="utf-8"
         )
 
         # Compact project records for client-side explorer
@@ -253,7 +262,7 @@ def export_bi_artifacts(
             "rows": [list(r) for r in proj_rows],
         }
         (web_dir / "projects.json").write_text(
-            json.dumps(projects_payload, separators=(",", ":")), encoding="utf-8"
+            json.dumps(projects_payload, separators=(",", ":"), default=_json_default), encoding="utf-8"
         )
 
         # DQ runs + findings summary for Data Quality Monitor
@@ -307,6 +316,7 @@ def export_bi_artifacts(
                     "quarantine_sample": quarantine_sample,
                 },
                 indent=2,
+                default=_json_default,
             ),
             encoding="utf-8",
         )
@@ -322,6 +332,40 @@ def export_bi_artifacts(
         # 7. Column-level lineage manifest
         lineage_path = write_lineage_manifest(export_dir / "lineage_manifest.json")
 
+        # 8. Phase 12 Hybrid Search IR eval + governance receipts for static $0 web app
+        search_baseline_path = Path("eval/search_baseline.json")
+        ir_eval_data: dict[str, Any] = {}
+        if search_baseline_path.is_file():
+            ir_eval_data = json.loads(search_baseline_path.read_text(encoding="utf-8"))
+        search_eval_payload = {
+            "exported_at_utc": dt.datetime.now(dt.UTC).isoformat(),
+            "ir_eval": {
+                "provider": ir_eval_data.get("provider", "offline_hash_128"),
+                "corpus_size": ir_eval_data.get("corpus_size", 0),
+                "query_count": ir_eval_data.get("query_count", 0),
+                "rrf_k": ir_eval_data.get("rrf_k", 60),
+                "recall_at_5": ir_eval_data.get("recall_at_5", 0.0),
+                "mrr": ir_eval_data.get("mrr", 0.0),
+                "ndcg_at_5": ir_eval_data.get("ndcg_at_5", 0.0),
+                "sample_queries": ir_eval_data.get("per_query", [])[:6],
+            },
+            "governance": {
+                "odcs_contract": "contracts/bettergov_flood_control.odcs.yaml",
+                "monetary_precision": "DECIMAL(18, 2) with 0.00 PHP centavo reconciliation",
+                "lakehouse_formats": ["Delta Lake (delta-rs)", "Apache Iceberg v2 metadata (zero-copy)"],
+                "openlineage_spec": "OpenLineage v2 START/COMPLETE/FAIL with schema + columnLineage facets",
+                "opa_policy": "policies/opa/lakehouse_access.rego (public_viewer, auditor, platform_admin)",
+                "iac_provider": "infra/opentofu/ (MPL-2.0 OpenTofu for SeaweedFS S3 buckets)",
+                "oltp_vector_store": "SQLAlchemy 2.0 + Alembic (SQLite Tier 1 / PostgreSQL 17 + pgvector HNSW Tier 2)",
+                "ml_tracking": "Delta-pinned Parquet feature snapshots + MLflow OSS",
+            },
+        }
+        search_eval_path = web_dir / "search_eval.json"
+        search_eval_path.write_text(
+            json.dumps(search_eval_payload, indent=2, default=_json_default),
+            encoding="utf-8",
+        )
+
         return {
             "export_dir": str(export_dir),
             "parquet_bronze": str(bronze_proj_pq),
@@ -330,6 +374,7 @@ def export_bi_artifacts(
             "csv_count": len(csv_targets),
             "web_projects_exported": len(proj_rows),
             "web_eda_json": str(eda_json_path),
+            "web_search_eval_json": str(search_eval_path),
             "lineage_manifest": str(lineage_path),
         }
     finally:

@@ -425,4 +425,52 @@ export interface ProjectDeepLinkFilter {
   nonce?: number;
 }
 
+export interface HybridSearchHit {
+  contract_id: string;
+  region_key: string;
+  province_reported: string;
+  municipality_clean: string;
+  project_description: string;
+  type_of_work: string;
+  contractor_clean: string;
+  infra_year: number | null;
+  contract_cost_php: number;
+  rrf_score: number;
+  bm25_score: number;
+  bm25_rank: number | null;
+  dense_score: number;
+  dense_rank: number | null;
+}
+
+export interface SearchEvalBundle {
+  exported_at_utc: string;
+  ir_eval: {
+    provider: string;
+    corpus_size: number;
+    query_count: number;
+    rrf_k: number;
+    recall_at_5: number;
+    mrr: number;
+    ndcg_at_5: number;
+    sample_queries: {
+      query_id: string;
+      query_type: string;
+      query: string;
+      recall_at_5: number;
+      mrr: number;
+      ndcg_at_5: number;
+    }[];
+  };
+  governance: {
+    odcs_contract: string;
+    monetary_precision: string;
+    lakehouse_formats: string[];
+    openlineage_spec: string;
+    opa_policy: string;
+    iac_provider: string;
+    oltp_vector_store: string;
+    ml_tracking: string;
+  };
+}
+
 export type ActiveTab = 'story' | 'overview' | 'projects' | 'dq' | 'ai';

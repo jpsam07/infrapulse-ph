@@ -61,3 +61,30 @@
 - Updated: Civic-ledger web application
 - Updated: Accepted architecture decisions and layers
 - Updated: Flood-control EDA data story
+
+## [2026-12-31] ingest | Phase 10 lakehouse core, ODCS YAML, DECIMAL(18,2) AWAP, dlt, delta-rs + Iceberg, SCD2, and cumulative marts
+- Disposition: New
+- Raw: raw/warehouse/2026-12-31-phase10-lakehouse-and-financial-integrity.md
+- Raw: raw/architecture/phase10-foss-deps-receipt.json
+- Raw: raw/architecture/2026-12-31-adrs-0008-to-0012-summary.md
+- Created: Phase 10 lakehouse core and financial integrity
+- Updated: Accepted architecture decisions and layers
+
+## [2026-12-31] ingest | Phase 11 orchestration, governance, IaC, and PySpark parity
+- Disposition: New
+- Raw: raw/architecture/2026-12-31-phase11-orchestration-governance-and-spark.md
+- Raw: raw/architecture/phase11-foss-deps-receipt.json
+- Updated: index.md
+
+## [2026-12-31] ingest | Phase 12 Hybrid Semantic Search, pgvector OLTP, and Delta feature store
+- Disposition: New
+- Raw: raw/applied-ai/2026-12-31-phase12-applied-ai-search-and-pgvector.md
+- Raw: raw/architecture/phase12-foss-deps-receipt.json
+- Created: Phase 12 Hybrid Semantic Search, pgvector OLTP, and Delta feature store
+- Updated: index.md
+
+## [2026-12-31] ingest | Phase 13 executive packaging, Archify diagrams, and vault sync
+- Disposition: New
+- Raw: raw/product/2026-12-31-phase13-executive-packaging-and-vault-sync.md
+- Created: Phase 13 executive packaging, Archify diagrams, and vault sync
+- Updated: index.md

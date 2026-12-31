@@ -1,0 +1,36 @@
+{
+  "captured_at_utc": "2026-12-31T08:26:00Z",
+  "purpose": "Phase 12 OSI-approved FOSS Python dependency verification receipt",
+  "packages": {
+    "sqlalchemy": {
+      "version": "2.1.10",
+      "license": "MIT",
+      "role": "SQLAlchemy 2.0 ORM and transactional engine for ReviewStore and SearchStore (SQLite Tier 1, PostgreSQL Tier 2)"
+    },
+    "alembic": {
+      "version": "1.20.1",
+      "license": "MIT",
+      "role": "Versioned schema migrations for human_review_queue, review_audit_log, and project_embeddings"
+    },
+    "psycopg": {
+      "version": "3.3.11 (optional dependency-group postgres)",
+      "license": "LGPL-3.0-only",
+      "role": "PostgreSQL 17 DBAPI driver for Tier 2 --profile lakehouse"
+    },
+    "pgvector": {
+      "version": "0.5.1 (optional dependency-group postgres)",
+      "license": "MIT",
+      "role": "pgvector SQLAlchemy VECTOR column type and HNSW cosine index support in Tier 2 PostgreSQL"
+    },
+    "mlflow-skinny": {
+      "version": "3.19.0 (optional dependency-group ml)",
+      "license": "Apache-2.0",
+      "role": "Optional Tier 2 MLflow OSS tracking client (Tier 1 uses zero-daemon JSONL + httpx REST)"
+    },
+    "sentence-transformers": {
+      "version": "6.3.0 (optional dependency-group ml)",
+      "license": "Apache-2.0",
+      "role": "Optional Tier 2 dense embedding encoder for Hybrid Semantic Search"
+    }
+  }
+}

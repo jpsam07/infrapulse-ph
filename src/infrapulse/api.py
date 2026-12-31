@@ -1,34 +1,44 @@
-"""FastAPI /api/v1 service with RFC 7807 errors and DuckDB read/write separation (ADR-0004)."""
+"""FastAPI /api/v1 service with RFC 7807 errors, SQLAlchemy OLTP stores, and Hybrid Search (ADR-0004, ADR-0011)."""
 
 from __future__ import annotations
 
 import json
 import os
-import threading
+import time
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
 
 import duckdb
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from opentelemetry import trace
+from opentelemetry.sdk.trace import TracerProvider
+from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Counter, Gauge, Histogram, generate_latest
 from pydantic import BaseModel
 
+from infrapulse.search import (
+    EmbeddingProvider,
+    get_embedding_provider,
+    load_documents_from_duckdb,
+)
+from infrapulse.stores import (
+    ReviewStore,
+    SearchStore,
+    build_review_store,
+    build_search_store,
+)
 from infrapulse.triage import (
     ReviewQueueItem,
     ReviewResolutionRequest,
     TriageInput,
     TriageResult,
-    enqueue_review_item,
-    ensure_review_queue_table,
-    list_review_queue,
-    resolve_review_item,
     triage_project,
 )
 
 DEFAULT_DB_PATH = Path("data/warehouse/infrapulse.duckdb")
-_WRITE_LOCK = threading.Lock()
 
 
 class ProblemDetail(BaseModel):
@@ -72,16 +82,54 @@ def _connect_read(db_path: Path) -> duckdb.DuckDBPyConnection:
     return duckdb.connect(str(db_path), read_only=True)
 
 
-def create_app(db_path: Path | None = None) -> FastAPI:
-    """Create a configured FastAPI application bound to a DuckDB warehouse path."""
+def create_app(
+    db_path: Path | None = None,
+    tracer_provider: TracerProvider | None = None,
+    review_store: ReviewStore | None = None,
+    search_store: SearchStore | None = None,
+    embedding_provider: EmbeddingProvider | None = None,
+) -> FastAPI:
+    """Create a configured FastAPI application bound to a DuckDB warehouse and OLTP stores."""
     resolved_db = db_path or Path(os.getenv("INFRAPULSE_DB_PATH", str(DEFAULT_DB_PATH)))
+    active_review_store = review_store or build_review_store(resolved_db)
+    active_search_store = search_store or build_search_store(resolved_db)
+    active_embedder = embedding_provider or get_embedding_provider()
+    registry = CollectorRegistry()
+    http_requests_total = Counter(
+        "infrapulse_http_requests_total",
+        "Total HTTP requests handled by InfraPulse PH API",
+        ["method", "path", "status"],
+        registry=registry,
+    )
+    http_request_duration = Histogram(
+        "infrapulse_http_request_duration_seconds",
+        "HTTP request latency in seconds",
+        ["method", "path"],
+        registry=registry,
+    )
+    dq_quarantine_gauge = Gauge(
+        "infrapulse_dq_quarantine_rows",
+        "Current quarantined row count in DuckDB warehouse",
+        registry=registry,
+    )
+    review_queue_pending_gauge = Gauge(
+        "infrapulse_review_queue_pending",
+        "Current pending human-in-the-loop review items",
+        registry=registry,
+    )
+    tracer = (
+        tracer_provider.get_tracer("infrapulse.api")
+        if tracer_provider is not None
+        else trace.get_tracer("infrapulse.api")
+    )
 
     app = FastAPI(
         title="InfraPulse PH API",
-        version="0.4.0",
+        version="0.6.0",
         description=(
             "Philippine public flood-control infrastructure warehouse, data-quality audit, "
-            "evaluated AI work-type triage, and human-in-the-loop review API."
+            "evaluated AI work-type triage, transactional human-in-the-loop review, "
+            "Hybrid Semantic Search (BM25 + dense + RRF), and observability API."
         ),
     )
 
@@ -92,6 +140,27 @@ def create_app(db_path: Path | None = None) -> FastAPI:
         allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
         allow_headers=["*"],
     )
+
+    @app.middleware("http")
+    async def telemetry_middleware(
+        request: Request,
+        call_next: Callable[[Request], Awaitable[Response]],
+    ) -> Response:
+        started = time.perf_counter()
+        route_path = request.url.path
+        with tracer.start_as_current_span(f"{request.method} {route_path}") as span:
+            span.set_attribute("http.method", request.method)
+            span.set_attribute("http.route", route_path)
+            response = await call_next(request)
+            elapsed = time.perf_counter() - started
+            span.set_attribute("http.status_code", response.status_code)
+            http_requests_total.labels(
+                method=request.method,
+                path=route_path,
+                status=str(response.status_code),
+            ).inc()
+            http_request_duration.labels(method=request.method, path=route_path).observe(elapsed)
+            return response
 
     @app.exception_handler(HTTPException)
     async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
@@ -128,6 +197,25 @@ def create_app(db_path: Path | None = None) -> FastAPI:
     @app.get("/health", tags=["Health"])
     def health() -> dict[str, str]:
         return {"status": "ok", "service": "infrapulse-ph"}
+
+    @app.get("/metrics", tags=["Observability"], include_in_schema=False)
+    def metrics() -> Response:
+        if resolved_db.is_file():
+            try:
+                con = duckdb.connect(str(resolved_db), read_only=True)
+                try:
+                    q_row = con.execute("SELECT COUNT(*) FROM quarantine_projects").fetchone()
+                    if q_row:
+                        dq_quarantine_gauge.set(float(q_row[0]))
+                finally:
+                    con.close()
+            except Exception:
+                pass
+        try:
+            review_queue_pending_gauge.set(float(active_review_store.pending_count()))
+        except Exception:
+            pass
+        return Response(content=generate_latest(registry), media_type=CONTENT_TYPE_LATEST)
 
     @app.get("/ready", tags=["Health"])
     def ready() -> dict[str, Any]:
@@ -330,18 +418,50 @@ def create_app(db_path: Path | None = None) -> FastAPI:
         finally:
             con.close()
 
+    @app.get("/api/v1/search/hybrid", tags=["Hybrid Search"])
+    def search_hybrid(
+        q: str = Query(..., min_length=1, description="Contract ID, location, or flood-control search query"),
+        region_key: str | None = Query(default=None),
+        limit: int = Query(default=10, ge=1, le=50),
+        rrf_k: int = Query(default=60, ge=1, le=200),
+    ) -> dict[str, Any]:
+        if active_search_store.count_documents() == 0:
+            if not resolved_db.is_file():
+                raise HTTPException(
+                    status_code=503,
+                    detail=f"DuckDB warehouse not found at {resolved_db}. Run `infrapulse build` first.",
+                )
+            docs = load_documents_from_duckdb(resolved_db)
+            if docs:
+                embeddings = active_embedder.embed_batch([d.searchable_text() for d in docs])
+                active_search_store.upsert_documents(
+                    docs,
+                    embeddings,
+                    provider=active_embedder.provider_name,
+                )
+
+        query_embedding = active_embedder.embed(q)
+        hits = active_search_store.hybrid_search(
+            q,
+            query_embedding,
+            region_key=region_key,
+            limit=limit,
+            rrf_k=rrf_k,
+        )
+        return {
+            "query": q,
+            "provider": active_embedder.provider_name,
+            "rrf_k": rrf_k,
+            "count": len(hits),
+            "items": [h.model_dump() for h in hits],
+        }
+
     @app.post("/api/v1/triage", response_model=TriageResult, tags=["AI Triage"])
     def post_triage(payload: TriageInput) -> TriageResult:
         result = triage_project(payload)
         if payload.enqueue_if_needed and result.needs_human_review:
-            with _WRITE_LOCK:
-                resolved_db.parent.mkdir(parents=True, exist_ok=True)
-                con = duckdb.connect(str(resolved_db))
-                try:
-                    review_id = enqueue_review_item(con, payload, result)
-                    result = result.model_copy(update={"review_id": review_id})
-                finally:
-                    con.close()
+            review_id = active_review_store.enqueue(payload, result)
+            result = result.model_copy(update={"review_id": review_id})
         return result
 
     @app.get("/api/v1/review-queue", tags=["Human Review"])
@@ -350,28 +470,20 @@ def create_app(db_path: Path | None = None) -> FastAPI:
         limit: int = Query(default=50, ge=1, le=200),
         offset: int = Query(default=0, ge=0),
     ) -> dict[str, Any]:
-        with _WRITE_LOCK:
-            resolved_db.parent.mkdir(parents=True, exist_ok=True)
-            con = duckdb.connect(str(resolved_db))
-            try:
-                ensure_review_queue_table(con)
-                items = list_review_queue(con, status=status, limit=limit, offset=offset)
-            finally:
-                con.close()
+        items = active_review_store.list_items(status=status, limit=limit, offset=offset)
         return {"count": len(items), "items": [i.model_dump() for i in items]}
+
+    @app.get("/api/v1/review-queue/{review_id}/audit", tags=["Human Review"])
+    def get_review_audit(review_id: str) -> dict[str, Any]:
+        events = active_review_store.list_audit_events(review_id=review_id)
+        return {"review_id": review_id, "count": len(events), "events": [e.model_dump() for e in events]}
 
     @app.patch("/api/v1/review-queue/{review_id}", response_model=ReviewQueueItem, tags=["Human Review"])
     def patch_review_queue(
         review_id: str,
         resolution: ReviewResolutionRequest,
     ) -> ReviewQueueItem:
-        with _WRITE_LOCK:
-            resolved_db.parent.mkdir(parents=True, exist_ok=True)
-            con = duckdb.connect(str(resolved_db))
-            try:
-                updated = resolve_review_item(con, review_id, resolution)
-            finally:
-                con.close()
+        updated = active_review_store.resolve(review_id, resolution)
         if not updated:
             raise HTTPException(
                 status_code=404,

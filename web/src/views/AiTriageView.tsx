@@ -4,16 +4,36 @@ import { CurrencyInput } from '../components/CurrencyInput';
 import { EChartBox } from '../components/EChartBox';
 import { TermExplainer } from '../components/TermExplainer';
 import type { ChartPalette } from '../hooks/useTheme';
-import type { EvalReport, TriageOutput } from '../types';
-import { formatClassLabel, runOfflineTriageClient } from '../utils/format';
+import type {
+  EvalReport,
+  HybridSearchHit,
+  ProjectRecord,
+  SearchEvalBundle,
+  TriageOutput,
+} from '../types';
+import { formatClassLabel, formatPhpCompact, runOfflineTriageClient } from '../utils/format';
+import { runClientHybridSearch } from '../utils/hybridSearch';
 
 interface AiTriageViewProps {
   evalReport: EvalReport;
+  projects: ProjectRecord[];
+  searchEval: SearchEvalBundle | null;
   liveApiBaseUrl: string;
   chartPalette: ChartPalette;
 }
 
-export function AiTriageView({ evalReport, liveApiBaseUrl, chartPalette }: AiTriageViewProps) {
+export function AiTriageView({
+  evalReport,
+  projects,
+  searchEval,
+  liveApiBaseUrl,
+  chartPalette,
+}: AiTriageViewProps) {
+  const [searchQuery, setSearchQuery] = useState('riverbank slope stabilization Taguig');
+  const [searchHits, setSearchHits] = useState<HybridSearchHit[]>(() =>
+    runClientHybridSearch('riverbank slope stabilization Taguig', projects, 6)
+  );
+  const [searchLoading, setSearchLoading] = useState(false);
   const [description, setDescription] = useState(
     'Construction of Flood Mitigation Structure with Desilting along Bulacao River, Cebu City'
   );
@@ -132,6 +152,30 @@ export function AiTriageView({ evalReport, liveApiBaseUrl, chartPalette }: AiTri
 
     setResult(runOfflineTriageClient(payload));
     setSubmitting(false);
+  };
+
+  const handleHybridSearch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    if (!q) return;
+    setSearchLoading(true);
+    if (liveApiBaseUrl.trim()) {
+      try {
+        const resp = await fetch(
+          `${liveApiBaseUrl.replace(/\/$/, '')}/api/v1/search/hybrid?q=${encodeURIComponent(q)}&limit=6`
+        );
+        if (resp.ok) {
+          const data = (await resp.json()) as { items: HybridSearchHit[] };
+          setSearchHits(data.items);
+          setSearchLoading(false);
+          return;
+        }
+      } catch {
+        // Fall back to zero-backend client-side hybrid search.
+      }
+    }
+    setSearchHits(runClientHybridSearch(q, projects, 6));
+    setSearchLoading(false);
   };
 
   return (
@@ -378,6 +422,92 @@ export function AiTriageView({ evalReport, liveApiBaseUrl, chartPalette }: AiTri
                   <td className="py-2.5 px-4 text-right font-mono-tabular">{m.support}</td>
                 </tr>
               ))}
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <article className="ledger-card p-5 space-y-4" aria-labelledby="hybrid-search-heading">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 id="hybrid-search-heading" className="text-sm font-semibold text-ink-primary">
+              Hybrid Semantic Search (BM25 + dense embeddings + RRF)
+            </h2>
+            <p className="text-xs text-ink-secondary mt-0.5">
+              Fuses exact lexical matching (ContractID, barangay, river) with conceptual domain
+              similarity via Reciprocal Rank Fusion (<code className="font-mono-tabular">k = 60</code>).
+            </p>
+          </div>
+          {searchEval && (
+            <div className="flex flex-wrap gap-3 text-xs font-mono-tabular">
+              <span className="px-2.5 py-1 rounded bg-ok-bg text-ok-ink font-semibold">
+                Recall@5 {(searchEval.ir_eval.recall_at_5 * 100).toFixed(1)}%
+              </span>
+              <span className="px-2.5 py-1 rounded bg-ok-bg text-ok-ink font-semibold">
+                MRR {(searchEval.ir_eval.mrr * 100).toFixed(1)}%
+              </span>
+              <span className="px-2.5 py-1 rounded bg-ok-bg text-ok-ink font-semibold">
+                NDCG@5 {(searchEval.ir_eval.ndcg_at_5 * 100).toFixed(1)}%
+              </span>
+            </div>
+          )}
+        </div>
+
+        <form onSubmit={handleHybridSearch} className="flex flex-wrap gap-2">
+          <label htmlFor="hybrid-search-input" className="sr-only">
+            Search Philippine flood-control contracts
+          </label>
+          <input
+            id="hybrid-search-input"
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Try a ContractID (22PL0026) or concept (pumping station Navotas)"
+            className="flex-1 min-w-[240px] min-h-[44px] px-3 rounded border border-hairline bg-canvas text-sm text-ink-primary"
+          />
+          <button
+            type="submit"
+            disabled={searchLoading}
+            className="min-h-[44px] px-4 rounded bg-spend text-white text-sm font-medium hover:opacity-95 disabled:opacity-60"
+          >
+            {searchLoading ? 'Searching...' : 'Search contracts'}
+          </button>
+        </form>
+
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Hybrid search results">
+          <table className="w-full text-left border-collapse text-[13px]">
+            <thead className="bg-subtle text-ink-secondary border-b border-hairline">
+              <tr>
+                <th scope="col" className="py-2 px-3 font-semibold">Contract ID</th>
+                <th scope="col" className="py-2 px-3 font-semibold">Region</th>
+                <th scope="col" className="py-2 px-3 font-semibold">Project description</th>
+                <th scope="col" className="py-2 px-3 font-semibold text-right">Cost</th>
+                <th scope="col" className="py-2 px-3 font-semibold text-right">RRF</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-hairline">
+              {searchHits.map((hit) => (
+                <tr key={hit.contract_id} className="align-top">
+                  <td className="py-2 px-3 font-mono-tabular font-medium text-ink-primary">
+                    {hit.contract_id}
+                  </td>
+                  <td className="py-2 px-3 text-ink-secondary">{hit.region_key}</td>
+                  <td className="py-2 px-3 text-ink-primary">{hit.project_description}</td>
+                  <td className="py-2 px-3 text-right font-mono-tabular text-ink-secondary">
+                    {formatPhpCompact(hit.contract_cost_php)}
+                  </td>
+                  <td className="py-2 px-3 text-right font-mono-tabular text-spend">
+                    {hit.rrf_score.toFixed(4)}
+                  </td>
+                </tr>
+              ))}
+              {searchHits.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="py-4 px-3 text-center text-ink-muted">
+                    Enter a contract ID, river, barangay, or flood-control concept to search.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

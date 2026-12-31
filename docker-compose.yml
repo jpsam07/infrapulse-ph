@@ -1,13 +1,188 @@
 services:
+  # ---------------------------------------------------------------------------
+  # Tier 2 --profile lakehouse (~2.0 to 2.5 GB RAM):
+  # SeaweedFS (S3, Apache-2.0) + PostgreSQL+pgvector + Dagster + FastAPI + MLflow OSS
+  # ---------------------------------------------------------------------------
+  seaweedfs:
+    image: chrislusf/seaweedfs:3.79
+    profiles: ["lakehouse"]
+    command: "server -s3 -s3.port=8333 -master.volumeSizeLimitMB=256"
+    ports:
+      - "8333:8333"
+      - "9333:9333"
+    volumes:
+      - seaweedfs_data:/data
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:9333/cluster/status || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  postgres:
+    image: pgvector/pgvector:pg17
+    profiles: ["lakehouse"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-infrapulse}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-infrapulse_local_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-infrapulse}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-infrapulse} -d ${POSTGRES_DB:-infrapulse}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
   api:
     build:
       context: .
       dockerfile: Dockerfile
+    profiles: ["lakehouse"]
     ports:
       - "8000:8000"
     environment:
       INFRAPULSE_DB_PATH: /app/data/warehouse/infrapulse.duckdb
       INFRAPULSE_LLM_PROVIDER: ${INFRAPULSE_LLM_PROVIDER:-offline}
+      INFRAPULSE_POSTGRES_DSN: postgresql+psycopg://${POSTGRES_USER:-infrapulse}:${POSTGRES_PASSWORD:-infrapulse_local_dev}@postgres:5432/${POSTGRES_DB:-infrapulse}
+      OPENLINEAGE_URL: ${OPENLINEAGE_URL:-http://marquez:5000}
     volumes:
       - ./data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health')\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
     restart: unless-stopped
+
+  dagster:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    profiles: ["lakehouse"]
+    command: ["sh", "-c", "uv sync --group orchestration && uv run dagster dev -h 0.0.0.0 -p 3000 -m orchestration.dagster.definitions"]
+    ports:
+      - "3000:3000"
+    environment:
+      INFRAPULSE_RAW_DIR: /app/data/raw
+      INFRAPULSE_DB_PATH: /app/data/warehouse/infrapulse.duckdb
+      INFRAPULSE_LAKEHOUSE_DIR: /app/data/lakehouse
+      OPENLINEAGE_URL: ${OPENLINEAGE_URL:-http://marquez:5000}
+    volumes:
+      - ./data:/app/data
+      - ./orchestration:/app/orchestration
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:3000/server_info')\""]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.19.0
+    profiles: ["lakehouse"]
+    command:
+      - mlflow
+      - server
+      - --host=0.0.0.0
+      - --port=5001
+      - --backend-store-uri=sqlite:///mlflow/mlflow.db
+      - --default-artifact-root=/mlflow/artifacts
+    ports:
+      - "5001:5001"
+    volumes:
+      - mlflow_data:/mlflow
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:5001/health')\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Tier 2 --profile governance (opt-in add-on):
+  # Unity Catalog OSS (Apache-2.0) + Marquez (OpenLineage) + OPA + Prometheus
+  # ---------------------------------------------------------------------------
+  unity-catalog:
+    image: unitycatalog/unitycatalog:v0.2.1
+    profiles: ["governance"]
+    ports:
+      - "8080:8080"
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/api/2.1/unity-catalog/catalogs || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  marquez:
+    image: marquezproject/marquez:0.50.0
+    profiles: ["governance"]
+    environment:
+      MARQUEZ_PORT: 5000
+      MARQUEZ_ADMIN_PORT: 5001
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-infrapulse}
+      POSTGRES_USER: ${POSTGRES_USER:-infrapulse}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-infrapulse_local_dev}
+    ports:
+      - "5000:5000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:5001/healthcheck || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  opa:
+    image: openpolicyagent/opa:1.0.0
+    profiles: ["governance"]
+    command: ["run", "--server", "--addr=0.0.0.0:8181", "/policies"]
+    ports:
+      - "8181:8181"
+    volumes:
+      - ./policies/opa:/policies:ro
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8181/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    profiles: ["governance"]
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:9090/-/healthy || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  seaweedfs_data:
+  postgres_data:
+  mlflow_data:

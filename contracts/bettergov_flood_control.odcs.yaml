@@ -1,0 +1,122 @@
+apiVersion: v3.0.2
+kind: DataContract
+id: infrapulse-bettergov-flood-control
+version: 1.0.0
+status: active
+name: BetterGov PH DPWH Flood-Control Projects
+domain: public-works-flood-control
+description:
+  purpose: >-
+    Versioned ODCS data contract for BetterGov.PH DPWH flood-control procurement
+    records ingested into InfraPulse PH Bronze, Silver, Quarantine, and Gold layers.
+  limitations: >-
+    Real public government records only (MIT license). No synthetic rows permitted.
+  usage: >-
+    Loaded at runtime by infrapulse.contracts and verified offline in Tier 1 CI.
+schema:
+  - name: bettergov_flood_control
+    physicalType: csv
+    description: Raw landing CSV from BetterGov.PH DPWH flood-control repository.
+    properties:
+      - name: GlobalID
+        logicalType: string
+        physicalType: VARCHAR
+        required: true
+        primaryKey: true
+      - name: InfraYear
+        logicalType: integer
+        physicalType: INTEGER
+        required: true
+      - name: Region
+        logicalType: string
+        physicalType: VARCHAR
+        required: true
+      - name: Province
+        logicalType: string
+        physicalType: VARCHAR
+        required: true
+      - name: Municipality
+        logicalType: string
+        physicalType: VARCHAR
+        required: true
+      - name: ImplementingOffice
+        logicalType: string
+        physicalType: VARCHAR
+        required: true
+      - name: ProjectID
+        logicalType: string
+        physicalType: VARCHAR
+        required: true
+      - name: ProjectDescription
+        logicalType: string
+        physicalType: VARCHAR
+        required: true
+      - name: TypeofWork
+        logicalType: string
+        physicalType: VARCHAR
+        required: true
+      - name: Longitude
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+      - name: Latitude
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+      - name: ContractID
+        logicalType: string
+        physicalType: VARCHAR
+        required: true
+      - name: ABC
+        logicalType: decimal
+        physicalType: DECIMAL(18,2)
+        required: true
+      - name: ContractCost
+        logicalType: decimal
+        physicalType: DECIMAL(18,2)
+        required: true
+      - name: CompletionDateOriginal
+        logicalType: date
+        physicalType: DATE
+        required: true
+      - name: CompletionDateActual
+        logicalType: date
+        physicalType: DATE
+        required: true
+      - name: StartDate
+        logicalType: date
+        physicalType: DATE
+        required: true
+      - name: Contractor
+        logicalType: string
+        physicalType: VARCHAR
+        required: true
+      - name: FundingYear
+        logicalType: integer
+        physicalType: INTEGER
+        required: true
+      - name: LegislativeDistrict
+        logicalType: string
+        physicalType: VARCHAR
+        required: true
+      - name: DistrictEngineeringOffice
+        logicalType: string
+        physicalType: VARCHAR
+        required: true
+slaProperties:
+  max_quarantine_rate_pct: 5.0
+  min_silver_rows: 1
+  warn_psgc_mismatch_pct: 2.0
+  warn_cost_exceeds_abc_pct: 10.0
+  financial_reconciliation_tolerance_php: "0.00"
+quality:
+  - name: centavo_exact_reconciliation
+    type: reconciliation
+    description: >-
+      SUM(bronze_parseable_php) MUST equal SUM(silver_valid_php) + SUM(quarantine_parseable_php)
+      to exact 0.00 PHP in DECIMAL(18,2).
+    mustBe: "0.00"
+  - name: positive_silver_monetary_amounts
+    type: sql
+    description: Every Silver project must have abc_php > 0 and contract_cost_php > 0 in DECIMAL(18,2).
+    mustBe: 0

@@ -70,6 +70,14 @@ _Avoid_: Hill cover
 
 ## Data engineering and quality
 
+**Apache XTable**:
+An open-source omni-directional metadata translator that reads a **Delta Lake transaction log** and generates Apache Iceberg or Apache Hudi metadata pointers over the same underlying Parquet data files without duplicating storage bytes.
+_Avoid_: Format copy, data duplication
+
+**Audit-Write-Audit-Publish (AWAP)**:
+A transactional table-publishing pattern that audits incoming records, writes candidate outputs to an isolated staging table, runs post-write quality and financial reconciliation checks, and atomically swaps or publishes to production only if every check passes.
+_Avoid_: Overwrite in place
+
 **Bronze layer**:
 The raw landing zone that preserves source records exactly as received, tagged with batch metadata and verified against a SHA-256 **Provenance manifest**.
 _Avoid_: Staging dump, raw folder
@@ -78,9 +86,21 @@ _Avoid_: Staging dump, raw folder
 A machine-readable map tracing how each target column in the **Silver layer** and **Gold layer** derives from upstream source fields and transformation rules.
 _Avoid_: Field notes
 
+**Cumulative dimensional table**:
+A dimensional table built sequentially across time partitions (such as `infra_year` from `2018` to `2025`) by outer-joining the previous period's accumulated state with the current period's activity into compact arrays or bitmasks, allowing historical trend and retention queries without full-history self-joins.
+_Avoid_: Wide summary dump
+
 **Data contract**:
 An explicit, versioned agreement specifying required columns, types, and quality rules between a data producer and downstream consumers.
 _Avoid_: Informal schema
+
+**Datelist bitmask**:
+A compact integer or boolean-array representation inside a **Cumulative dimensional table** encoding which consecutive time periods an entity (such as a contractor) was active, enabling constant-time streak and activity-count calculations.
+_Avoid_: Flag string
+
+**Delta Lake transaction log**:
+An append-only directory of ordered JSON commit entries (`_delta_log/`) and periodic checkpoints that gives Parquet files ACID transactions, optimistic concurrency control, schema enforcement, and historical time travel.
+_Avoid_: File log
 
 **DQ gate (Data Quality Gate)**:
 The deterministic rule checkpoint between the **Bronze layer** and the **Silver layer** that isolates blocking defects into **Quarantine** and logs non-blocking hygiene findings.
@@ -106,6 +126,18 @@ _Avoid_: Duplicate join bug
 A three-stage warehouse pattern separating raw receipts (**Bronze layer**), cleaned and checked records (**Silver layer**), and summary analytics tables (**Gold layer**).
 _Avoid_: Three-folder setup
 
+**Open Data Contract Standard (ODCS)**:
+A vendor-neutral YAML specification hosted by the Linux Foundation Bitol project for declaring dataset schemas, data types, quality rules, and service-level agreements as versioned code validated at runtime and in CI.
+_Avoid_: Informal config YAML
+
+**OpenLineage**:
+An open standard for emitting runtime `START`, `COMPLETE`, and `FAIL` job events with input/output dataset schemas and **Column lineage** facets to catalogs and lineage backends such as Marquez.
+_Avoid_: Static lineage dict
+
+**Policy-as-code (OPA)**:
+Expressing access control, role-based permissions, and column-masking rules as declarative, unit-tested Rego policies evaluated by Open Policy Agent rather than scattering authorization conditionals across application code.
+_Avoid_: Hardcoded role checks
+
 **Provenance manifest**:
 A machine-readable record capturing each downloaded source's URL, license, SHA-256 fingerprint, byte size, record count, and UTC timestamp.
 _Avoid_: Download log
@@ -113,6 +145,10 @@ _Avoid_: Download log
 **Quarantine**:
 The isolated table holding source records rejected by blocking **DQ gate** rules so mathematically broken data never enters the **Silver layer** or **Gold layer**.
 _Avoid_: Trash table, error log
+
+**Reconciliation vs. validation**:
+Validation checks individual rows against format, range, or business rules (such as non-negative cost), whereas reconciliation proves cross-layer conservation of totals (such as exact centavo `DECIMAL(18,2)` equality between **Bronze layer** spend and the sum of **Silver layer** plus **Quarantine** spend).
+_Avoid_: Row checking only
 
 **RFC 7807 problem detail**:
 A standardized HTTP error response format (`application/problem+json`) carrying machine-readable error type, title, status code, and plain-English explanation.
@@ -126,6 +162,10 @@ _Avoid_: Column surprise
 The cleaned, deduplicated, type-normalized, and **PSGC**-checked project table promoted from the **Bronze layer**.
 _Avoid_: Clean CSV
 
+**Slowly Changing Dimension Type 2 (SCD2)**:
+A historical tracking pattern that preserves full attribute history by closing an existing versioned row (`valid_to`, `is_current = false`) and inserting a new active version (`valid_from`, `is_current = true`) whenever a tracked field changes across ingestion batches.
+_Avoid_: History overwrite
+
 **SLA gate**:
 A numeric quality threshold evaluated during a pipeline run that warns or stops the build when anomaly or quarantine rates cross an agreed limit.
 _Avoid_: Soft alert
@@ -137,6 +177,14 @@ _Avoid_: Flat table
 **Static Gold snapshot**:
 A compact, pre-exported JSON bundle derived from the **Gold layer** so the portfolio web app runs interactively on static hosting without a live backend server.
 _Avoid_: Mock JSON
+
+**Two-Tier Execution Contract**:
+An architectural operating model that keeps Tier 1 (embedded DuckDB, `dbt-duckdb`, zero-JVM `delta-rs`, offline AI/IR evals, static GitHub Pages) `$0`, zero-daemon, and fast for CI and public demos while offering an opt-in Tier 2 Docker Compose stack (`--profile lakehouse` and `--profile governance`) for production cloud parity.
+_Avoid_: Local-only hack
+
+**Unity Catalog OSS**:
+An open-source (Apache-2.0) multimodal data and AI catalog providing a three-level namespace (`catalog.schema.table`), table metadata discovery, and centralized governance parity with Databricks Unity Catalog.
+_Avoid_: Folder listing
 
 ## Applied AI and evaluation
 
@@ -155,6 +203,10 @@ _Avoid_: Error score
 **Human-review queue**:
 A persistent triage queue for **Flood-control project** records routed to a human analyst due to low model confidence, high contract value, cost exceeding **ABC**, or **PSGC region mismatch**.
 _Avoid_: Manual bucket
+
+**Hybrid search (Reciprocal Rank Fusion)**:
+A retrieval strategy that combines exact lexical search (BM25 keyword matching) with semantic vector search (dense embeddings) and merges both ranked lists via Reciprocal Rank Fusion (`1 / (k + rank)`) so neither exact identifiers nor conceptual queries are missed.
+_Avoid_: Keyword-only search
 
 **Macro F1**:
 The unweighted average of per-class F1 scores across all **Work-type taxonomy** categories, giving rare categories equal weight with common ones.

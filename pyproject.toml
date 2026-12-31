@@ -5,11 +5,19 @@ description = "Philippine public flood-control infrastructure warehouse, data qu
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "alembic>=1.14.0",
     "dbt-duckdb>=1.12.0",
+    "deltalake>=1.7.0",
+    "dlt>=1.34.0",
     "duckdb>=1.1.0",
     "fastapi>=0.169.1",
     "httpx>=0.27.0",
+    "opentelemetry-api>=1.46.2",
+    "opentelemetry-sdk>=1.46.2",
+    "prometheus-client>=0.27.0",
     "pydantic>=2.14.4",
+    "pyyaml>=6.0.5",
+    "sqlalchemy>=2.0.0",
     "uvicorn>=0.58.0",
 ]
 
@@ -20,11 +28,32 @@ infrapulse = "infrapulse.cli:main"
 notebook = [
     "marimo>=0.13.0",
 ]
+spark = [
+    "pyspark>=3.5.0",
+]
+orchestration = [
+    "dagster>=1.9.0",
+    "dagster-webserver>=1.9.0",
+]
+postgres = [
+    "pgvector>=0.3.0",
+    "psycopg[binary]>=3.2.0",
+]
+ml = [
+    "mlflow-skinny>=2.19.0",
+    "sentence-transformers>=3.0.0",
+]
 dev = [
     { include-group = "notebook" },
     "mypy>=2.5.0",
     "pytest>=8.3.0",
     "ruff>=0.8.0",
+]
+
+[tool.pytest.ini_options]
+addopts = "-m 'not spark'"
+markers = [
+    "spark: bounded local PySpark batch MERGE INTO and Structured Streaming parity tests (Tier 2 / opt-in CI)",
 ]
 
 [build-system]

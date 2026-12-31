@@ -22,7 +22,8 @@ Accepted architecture decision records (ADRs) and six-layer system boundaries.
 
 | Article | Summary | Updated |
 |---|---|---|
-| [Accepted architecture decisions and layers](architecture/accepted-decisions-and-layers.md) | ADRs 0001 to 0007, SLA thresholds, 4-trigger HITL, scrollytelling, browser-executed Marimo WASM, and six layers | 2026-12-29 |
+| [Accepted architecture decisions and layers](architecture/accepted-decisions-and-layers.md) | ADRs 0001 to 0012, Two-Tier Execution Contract, Delta/XTable, DECIMAL(18,2) AWAP/SCD2, and six layers | 2026-12-31 |
+| [Phase 11 orchestration, governance, IaC, and PySpark parity](architecture/phase-11-orchestration-governance-and-spark.md) | Dagster assets, medallion ETL template, PySpark parity, OpenLineage, OPA, OpenTofu, OTel/Prometheus, Docker Compose profiles, chaos suite | 2026-12-31 |
 
 ## warehouse
 
@@ -32,14 +33,16 @@ Verified DuckDB warehouse metrics, data-quality findings, dbt models, and KPI re
 |---|---|---|
 | [Milestone 1 DQ baseline](warehouse/milestone-1-dq-baseline.md) | Live table counts, 1,496 DQ findings, regional spend leaders, and TypeofWork skew | 2026-12-28 |
 | [Phase 3 contracts, dbt, and KPIs](warehouse/phase-3-contracts-dbt-and-kpis.md) | Contractor HHI (28.99), 8-hub rainfall vs spend, dbt 6 models/21 tests, and real trace contracts | 2026-12-28 |
+| [Phase 10 lakehouse core and financial integrity](warehouse/phase-10-lakehouse-and-financial-integrity.md) | ODCS YAML, DECIMAL(18,2) 0.00 PHP reconciliation, AWAP swap, dlt, delta-rs + Iceberg, SCD2, cumulative mart (46/46 dbt) | 2026-12-31 |
 
 ## applied-ai
 
-Verified 6-class AI triage evaluation metrics, error analysis, and FastAPI v1 surface.
+Verified 6-class AI triage evaluation metrics, Hybrid Semantic Search IR benchmarks, and FastAPI v1 surface.
 
 | Article | Summary | Updated |
 |---|---|---|
 | [AI triage evaluation and FastAPI](applied-ai/triage-eval-and-api.md) | 0.9802 macro F1, 0.1364 ECE, 28.67% escalation, 3 misclassified rows, and `/api/v1` endpoints | 2026-12-28 |
+| [Phase 12 Hybrid Semantic Search, pgvector OLTP, and Delta feature store](applied-ai/phase-12-hybrid-search-pgvector-and-features.md) | SQLAlchemy 2.0 + Alembic stores, BM25 + dense + RRF (`Recall@5`/`MRR`/`NDCG@5` = 1.0), Delta-pinned features + MLflow, `/api/v1/search/hybrid`, and web receipts | 2026-12-31 |
 
 ## eda
 
@@ -56,3 +59,4 @@ Verified civic-ledger web app views, dual-theme accessibility, and visual archit
 | Article | Summary | Updated |
 |---|---|---|
 | [Civic-ledger web application](product/civic-ledger-web-app.md) | Static React/ECharts 5-view app with Story tab, live `/notebook/` Marimo WASM (`run --show-code` + 9 interactive ECharts charts), WCAG 2.2 AA axe checks, and diagrams | 2026-12-29 |
+| [Phase 13 executive packaging, Archify diagrams, and vault sync](product/phase-13-executive-packaging-diagrams-and-vault.md) | Executive brief, Cloud-to-FOSS Rosetta Stone and FinOps TCO, 3-minute walkthrough, regenerated Archify HTML + 12 light/dark SVGs (zero Mermaid), and `tech-resources` Obsidian/Tufte sync | 2026-12-31 |

@@ -46,3 +46,53 @@ models:
       - name: infra_year
         data_tests:
           - not_null
+
+  - name: dim_project_status_scd2
+    description: "Real-data Slowly Changing Dimension Type 2 history of flood-control project attributes across ingestion batches."
+    columns:
+      - name: project_scd_key
+        data_tests:
+          - unique
+          - not_null
+      - name: global_id
+        data_tests:
+          - not_null
+      - name: record_hash
+        data_tests:
+          - not_null
+      - name: is_current
+        data_tests:
+          - not_null
+
+  - name: dim_contractor_scd2
+    description: "Real-data Slowly Changing Dimension Type 2 history of contractor attributes across ingestion batches."
+    columns:
+      - name: contractor_scd_key
+        data_tests:
+          - unique
+          - not_null
+      - name: contractor_clean
+        data_tests:
+          - not_null
+      - name: record_hash
+        data_tests:
+          - not_null
+      - name: is_current
+        data_tests:
+          - not_null
+
+  - name: cum_contractor_annual_awards
+    description: "Sequential 2018-2025 cumulative contractor awards mart with annual history arrays and datelist bitmask."
+    columns:
+      - name: contractor_clean
+        data_tests:
+          - not_null
+      - name: infra_year
+        data_tests:
+          - not_null
+      - name: cumulative_contract_cost_php
+        data_tests:
+          - not_null
+      - name: active_years_bitmask
+        data_tests:
+          - not_null
