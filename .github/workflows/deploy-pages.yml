@@ -3,17 +3,17 @@ name: Deploy Static Portfolio App (GitHub Pages)
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main] # Build and browser-test a release before it is merged. Does not deploy.
   schedule:
     - cron: "0 2 * * 1" # Weekly Monday 02:00 UTC refresh
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -67,15 +67,26 @@ jobs:
         run: npx playwright install --with-deps chromium && npm run test:e2e
 
       - uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'pull_request'
         with:
           path: web/dist
 
   deploy:
     needs: build-and-export
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+      - name: Check the live site
+        run: |
+          for path in "" notebook/ data/summary.json data/projects.json; do
+            curl -fsS --retry 5 --retry-delay 5 --retry-all-errors -o /dev/null "${{ steps.deployment.outputs.page_url }}$path"
+          done

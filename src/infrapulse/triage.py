@@ -39,13 +39,19 @@ CONFIDENCE_THRESHOLD = 0.80
 HIGH_VALUE_PHP_THRESHOLD = 100_000_000.0
 
 
+LOCAL_PROVIDERS = frozenset(
+    {"offline", "heuristic_rules", "tier0", "supervised_nlp", "supervised_nlp_ml", "tier1"}
+)
+LLM_PROVIDERS = frozenset({"ollama", "gemini", "anthropic"})
+
+
 class TriageInput(BaseModel):
     """Input payload for classifying and auditing a flood-control project."""
 
     global_id: str | None = None
     contract_id: str | None = None
-    project_description: str = Field(min_length=3)
-    type_of_work: str = ""
+    project_description: str = Field(min_length=3, max_length=5000)
+    type_of_work: str = Field(default="", max_length=500)
     region_key: str = "UNKNOWN"
     abc_php: float | None = Field(default=None, gt=0)
     contract_cost_php: float | None = Field(default=None, gt=0)
@@ -434,7 +440,7 @@ def _classify_with_llm(
             model = os.getenv("GEMINI_MODEL", "gemini-2.0-flash")
             resp = client.post(
                 f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                params={"key": api_key},
+                headers={"x-goog-api-key": api_key},  # Not a URL parameter: URLs end up in logs and errors
                 json={
                     "contents": [{"parts": [{"text": f"{system_prompt}\nDATA:\n{user_payload}"}]}],
                     "generationConfig": {"responseMimeType": "application/json"},

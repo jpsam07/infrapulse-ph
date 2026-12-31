@@ -55,3 +55,9 @@ test_platform_admin_full_access if {
         "layer": "bronze",
     }
 }
+
+test_auditor_and_admin_see_unmasked_columns if {
+    every role in {"auditor", "platform_admin"} {
+        count(access.masked_columns) == 0 with input as {"role": role}
+    }
+}

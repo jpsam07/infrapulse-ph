@@ -17,8 +17,8 @@ if [[ -n "${GITHUB_BASE_REF:-}" && -n "${GITHUB_HEAD_REF:-}" ]]; then
             exit 1
         fi
     elif [[ "$base" == "dev" ]]; then
-        if [[ ! "$head" =~ $ALLOWED_WORK_REGEX ]]; then
-            echo "check_promotion_policy.sh FAILED: PRs targeting 'dev' must come from feat|fix|docs|chore/<slug> (got '$head')." >&2
+        if [[ ! "$head" =~ $ALLOWED_WORK_REGEX && "$head" != dependabot/* ]]; then
+            echo "check_promotion_policy.sh FAILED: PRs targeting 'dev' must come from feat|fix|docs|chore/<slug> or dependabot/* (got '$head')." >&2
             exit 1
         fi
     fi

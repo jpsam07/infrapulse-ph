@@ -1,6 +1,6 @@
 # ADR-0016: Count a one-day schedule variance as on time
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2027-01-01
 
 ## Context

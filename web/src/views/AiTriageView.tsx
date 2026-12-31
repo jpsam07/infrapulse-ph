@@ -258,7 +258,7 @@ export function AiTriageView({
                 {mlRisk.cost_matrix_threshold.tau_star.toFixed(2)}
               </div>
               <div className="text-[11px] text-ink-secondary">
-                Flags {mlRisk.cost_matrix_threshold.flagged_count} contracts (
+                Flags {mlRisk.cost_matrix_threshold.flagged_count} projects (
                 {mlRisk.cost_matrix_threshold.flagged_rate_pct.toFixed(1)}%) · Recall{' '}
                 {(mlRisk.cost_matrix_threshold.recall_at_tau * 100).toFixed(1)}%
                 {recallInterval &&

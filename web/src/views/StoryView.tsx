@@ -213,7 +213,7 @@ export function StoryView({
     switch (activeChapter) {
       case 'ch1':
         return [
-          { label: 'Validated contracts', value: eda.inventory.silver_rows.toLocaleString() },
+          { label: 'Completed projects', value: eda.inventory.silver_rows.toLocaleString() },
           { label: 'Total spend', value: `PHP ${eda.cost_distribution.total_spend_php_b.toFixed(2)}B` },
           { label: '2022-2024 share', value: `${coreYearsShare.toFixed(1)}%` },
         ];
@@ -331,12 +331,12 @@ export function StoryView({
               <strong className="font-mono-tabular text-ink-primary">
                 {eda.inventory.silver_rows.toLocaleString()}
               </strong>{' '}
-              public DPWH contracts worth{' '}
+              public DPWH projects worth{' '}
               <strong className="font-mono-tabular text-ink-primary">
                 PHP {eda.cost_distribution.total_spend_php_b.toFixed(2)}B
               </strong>{' '}
-              ({eda.inventory.min_year} to {eda.inventory.max_year}). Every chart, receipt, and
-              caveat reads directly from the verified DuckDB snapshot.
+              (funded {eda.inventory.min_year} to {eda.inventory.max_year}, completed July 2022 to May
+              2025). Every chart, receipt, and caveat reads directly from the tested DuckDB tables.
             </p>
           </div>
 
@@ -400,43 +400,42 @@ export function StoryView({
             </div>
 
             <h2 id="ch1-heading" className="font-editorial text-xl font-semibold text-ink-primary">
-              Reading PHP {eda.cost_distribution.total_spend_php_b.toFixed(2)}B in public records
-              (and checking which years are complete)
+              PHP {eda.cost_distribution.total_spend_php_b.toFixed(2)}B in finished projects, seen
+              through a three-year window
             </h2>
 
             <p className="text-sm font-medium text-ink-primary">
-              Between {eda.inventory.min_year} and {eda.inventory.max_year}, public DPWH records
-              list{' '}
+              Public DPWH records list{' '}
               <span className="font-mono-tabular">
                 {eda.inventory.silver_rows.toLocaleString()}
               </span>{' '}
-              flood-control contracts across{' '}
+              flood-control projects under{' '}
+              <span className="font-mono-tabular">
+                {eda.inventory.unique_contract_ids.toLocaleString()}
+              </span>{' '}
+              contracts and{' '}
               <span className="font-mono-tabular">
                 {eda.inventory.unique_contractors.toLocaleString()}
               </span>{' '}
-              normalized contractors, yet{' '}
-              <span className="font-mono-tabular">{coreYearsShare.toFixed(1)}%</span> (
-              <span className="font-mono-tabular">{coreYearsCount.toLocaleString()}</span> rows) fall
-              inside 2022 to 2024.
+              contractor names. Every one was completed between{' '}
+              {eda.coverage.completion_window_start} and {eda.coverage.completion_window_end}.
             </p>
 
             <p className="text-sm text-ink-secondary">
-              Before drawing any trend line, a careful analyst checks whether every year has
-              complete records. Years 2018 (7 rows), 2019 (3), 2020 (36), and 2025 (35) each hold
-              less than 1% of the dataset. Plotting a smooth line from 2023 (PHP 203.22B) down to
-              2025 (PHP 1.45B) would falsely imply flood funding vanished, when the cause is partial
-              reporting. Across the ledger,{' '}
-              <span className="font-mono-tabular">
-                {eda.coverage.same_funding_and_infra_year_count.toLocaleString()}
-              </span>{' '}
-              contracts match their funding year to their infrastructure year.
+              That window explains why{' '}
+              <span className="font-mono-tabular">{coreYearsShare.toFixed(1)}%</span> of projects (
+              <span className="font-mono-tabular">{coreYearsCount.toLocaleString()}</span>) belong to
+              2022 to 2024. Work funded in 2018 to 2021 appears only if it finished after the window
+              opened, so on-time projects from those years are mostly missing. Work funded in 2024
+              and 2025 appears only if it finished before the window closed. A line from 2023 (PHP
+              203.22B) down to 2025 (PHP 1.45B) would show the window closing, not a budget cut.
             </p>
 
             <div className="rounded border border-hairline bg-canvas p-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
               <TermExplainer
                 label="Coverage bias"
                 term="Coverage bias"
-                explanation="Skew caused when some years or groups are only partly recorded in a public dataset. Low 2018-2020 and 2025 counts reflect incomplete reporting, not real budget cuts."
+                explanation="Skew caused when a dataset leaves out part of what it seems to cover. This source lists only projects completed inside a fixed window, so early and recent years are incomplete."
               />
               <TermExplainer
                 label="Saved data snapshot"
@@ -449,8 +448,8 @@ export function StoryView({
 
             <div className="p-3 rounded border border-hairline bg-subtle text-xs text-ink-secondary">
               <strong className="font-semibold text-ink-primary">What this data cannot prove:</strong>{' '}
-              Low totals in 2018 to 2020 and 2025 reflect partial public reporting, not real
-              national budget cuts.
+              Yearly totals here are not budgets, and unfinished, stalled, or terminated projects do
+              not appear at all.
             </div>
 
             <div className="flex flex-wrap gap-2 pt-1">
@@ -548,7 +547,7 @@ export function StoryView({
               <TermExplainer
                 label="Join fan-out"
                 term="Join fan-out"
-                explanation="Accidental row multiplication when joining a table of contracts directly to 366 daily weather rows per year without aggregating weather to annual grain first."
+                explanation="Accidental row multiplication when joining a table of projects directly to 366 daily weather rows per year without aggregating weather to annual grain first."
               />
             </div>
 
@@ -601,11 +600,11 @@ export function StoryView({
             </div>
 
             <h2 id="ch3-heading" className="font-editorial text-xl font-semibold text-ink-primary">
-              Bimodal contract sizes, tight ABC clustering, and 109 multi-component packages
+              Two common project sizes, tight ABC clustering, and 109 multi-component packages
             </h2>
 
             <p className="text-sm font-medium text-ink-primary">
-              Typical contracts sit at a median of{' '}
+              Typical projects sit at a median of{' '}
               <span className="font-mono-tabular">
                 PHP {eda.cost_distribution.median_php_m.toFixed(2)}M
               </span>{' '}
@@ -642,11 +641,11 @@ export function StoryView({
               <span className="font-mono-tabular">
                 {eda.budget_variance.exact_equal_abc_count.toLocaleString()}
               </span>{' '}
-              contracts match ABC to the exact centavo. Splitting the{' '}
+              projects match ABC to the exact centavo. Splitting the{' '}
               <span className="font-mono-tabular">
                 {eda.budget_variance.over_abc_total_count}
               </span>{' '}
-              over-ABC contracts separates{' '}
+              over-ABC projects separates{' '}
               <span className="font-mono-tabular">
                 {eda.budget_variance.over_abc_rounding_only_count}
               </span>{' '}
@@ -674,12 +673,12 @@ export function StoryView({
               <TermExplainer
                 label="Median"
                 term="Median"
-                explanation="The middle contract value when all contracts are sorted from smallest to largest. Unlike the average, extreme mega-projects do not pull it upward."
+                explanation="The middle project cost when all projects are sorted from smallest to largest. Unlike the average, extreme mega-projects do not pull it upward."
               />
               <TermExplainer
                 label="IQR"
                 term="IQR"
-                explanation="Interquartile Range (75th percentile minus 25th percentile). It measures the spread of the middle 50% of contracts without distortion from outliers."
+                explanation="Interquartile Range (75th percentile minus 25th percentile). It measures the spread of the middle 50% of projects without distortion from outliers."
               />
             </div>
 
@@ -732,12 +731,12 @@ export function StoryView({
             </div>
 
             <h2 id="ch4-heading" className="font-editorial text-xl font-semibold text-ink-primary">
-              Follow the clock ({eda.schedule_variance.over_30d_count.toLocaleString()} contracts
+              Follow the clock ({eda.schedule_variance.over_30d_count.toLocaleString()} projects
               ran more than 30 days late)
             </h2>
 
             <p className="text-sm font-medium text-ink-primary">
-              Out of {eda.schedule_variance.dated_count.toLocaleString()} contracts with target
+              Out of {eda.schedule_variance.dated_count.toLocaleString()} projects with target
               dates, {eda.schedule_variance.late_count.toLocaleString()} (
               {eda.schedule_variance.late_pct.toFixed(2)}%) finished late,{' '}
               {eda.schedule_variance.early_count.toLocaleString()} finished early, and{' '}
@@ -745,17 +744,28 @@ export function StoryView({
             </p>
 
             <p className="text-sm text-ink-secondary">
-              On time includes {eda.schedule_variance.one_day_after_count.toLocaleString()} contracts
+              On time includes {eda.schedule_variance.one_day_after_count.toLocaleString()} projects
               dated exactly one day after target. So large a spike, against almost none on other
               nearby days, looks like a date recording convention rather than real delay, but the
-              source does not document it. Of the late contracts,{' '}
+              source does not document it. Of the late projects,{' '}
               {late1to30?.count.toLocaleString()} slipped 2 to 30 days,{' '}
               {late31to180?.count.toLocaleString()} ran 1 to 6 months late, and{' '}
               {lateOver180?.count.toLocaleString()} (PHP {lateOver180?.spend_php_b?.toFixed(2)}B) ran
               more than 6 months late. The longest delay is{' '}
               {eda.schedule_variance.max_days?.toLocaleString()} days (
               <code className="font-mono-tabular">18EB0118</code>).{' '}
-              {earlyOver30?.count.toLocaleString()} contracts finished more than 30 days early.
+              {earlyOver30?.count.toLocaleString()} projects finished more than 30 days early.
+            </p>
+
+            <p className="text-sm text-ink-secondary">
+              The completion window inflates the late count.{' '}
+              {eda.schedule_variance.due_before_window_count.toLocaleString()} projects were due
+              before {eda.coverage.completion_window_start}, so they are listed only because they
+              finished after their due date, and{' '}
+              {eda.schedule_variance.due_before_window_over_30d_count.toLocaleString()} of them were
+              more than 30 days late. Without them, the rate falls from{' '}
+              {eda.schedule_variance.over_30d_pct.toFixed(2)}% to{' '}
+              {eda.schedule_variance.due_in_window_over_30d_pct.toFixed(2)}%.
             </p>
 
             <div className="rounded border border-hairline bg-canvas p-3">
@@ -770,8 +780,8 @@ export function StoryView({
 
             <div className="p-3 rounded border border-hairline bg-subtle text-xs text-ink-secondary">
               <strong className="font-semibold text-ink-primary">What this data cannot prove:</strong>{' '}
-              Public contract dates do not record why a project slipped (weather suspensions,
-              right-of-way disputes, pandemic shutdowns, or contractor performance).
+              The true late rate, because projects still unfinished in May 2025 are missing. The dates
+              also do not record why a project slipped.
             </div>
 
             <div className="flex flex-wrap gap-2 pt-1">
@@ -822,19 +832,19 @@ export function StoryView({
             <p className="text-sm font-medium text-ink-primary">
               Nationally, no single firm controls flood-control spending (HHI{' '}
               <span className="font-mono-tabular">{eda.national_hhi.toFixed(2)}</span>; top firm
-              holds 1.51%). Inside provinces with at least {eda.local_hhi_min_projects} contracts,
+              holds 1.51%). Inside provinces with at least {eda.local_hhi_min_projects} projects,
               four markets cross the 2,500 highly concentrated threshold, and joint ventures win
-              contracts 60% larger at the median than solo firms.
+              projects 60% larger at the median than solo firms.
             </p>
 
             <p className="text-sm text-ink-secondary">
-              Muntinlupa City (HHI 3,055.6, 21 contracts), Apayao (2,834.0, 34), Ifugao (2,570.1,
+              Muntinlupa City (HHI 3,055.6, 21 projects), Apayao (2,834.0, 34), Ifugao (2,570.1,
               27), and Las Piñas City (2,530.8, 30) each have one contractor holding 46% to 53% of
               local spend. Larger provincial markets also cross into moderate concentration, led by
-              Abra (2,399.6 across 105 contracts worth PHP 7.65B and 12 firms) and Bukidnon (1,939.2
-              across 110 contracts worth PHP 7.70B). Joint ventures (
+              Abra (2,399.6 across 105 projects worth PHP 7.65B and 12 firms) and Bukidnon (1,939.2
+              across 110 projects worth PHP 7.70B). Joint ventures (
               <span className="font-mono-tabular">{jvRow?.project_count.toLocaleString()}</span>{' '}
-              contracts, PHP {jvRow?.spend_php_b.toFixed(2)}B) carry a median value of{' '}
+              projects, PHP {jvRow?.spend_php_b.toFixed(2)}B) carry a median value of{' '}
               <span className="font-mono-tabular">PHP {jvRow?.median_cost_php_m.toFixed(2)}M</span>{' '}
               versus{' '}
               <span className="font-mono-tabular">
@@ -842,7 +852,7 @@ export function StoryView({
               </span>{' '}
               for solo firms. Every coordinate ({eda.coordinates.in_ph_bounding_box_count.toLocaleString()}{' '}
               of {eda.coordinates.total_rows.toLocaleString()}) lands inside the Philippines
-              bounding box, though up to {topSharedCoord?.project_count ?? 10} contracts share one
+              bounding box, though up to {topSharedCoord?.project_count ?? 10} projects share one
               site pin ({topSharedCoord?.sample_province ?? 'CEBU'}).
             </p>
 
@@ -874,14 +884,14 @@ export function StoryView({
                 onClick={() => onNavigate('projects', { province: 'ABRA' })}
                 className="min-h-[44px] px-4 rounded bg-active text-on-active text-xs font-semibold cursor-pointer hover:opacity-90 transition-opacity"
               >
-                Inspect Abra contracts
+                Inspect Abra projects
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('projects', { province: 'MUNTINLUPA CITY' })}
                 className="min-h-[44px] px-4 rounded border border-hairline bg-card text-ink-primary text-xs font-semibold cursor-pointer hover:bg-subtle transition-colors"
               >
-                Inspect Muntinlupa contracts
+                Inspect Muntinlupa projects
               </button>
             </div>
           </article>
@@ -921,12 +931,12 @@ export function StoryView({
               <span className="font-mono-tabular">
                 {eda.full_ledger_triage.generic_type_of_work_count.toLocaleString()}
               </span>{' '}
-              contracts ({eda.full_ledger_triage.generic_type_of_work_pct.toFixed(2)}%) share one
+              projects ({eda.full_ledger_triage.generic_type_of_work_pct.toFixed(2)}%) share one
               vague label, our rule-based triage routes{' '}
               <span className="font-mono-tabular">
                 {eda.full_ledger_triage.escalated_count.toLocaleString()}
               </span>{' '}
-              of {eda.full_ledger_triage.total_projects.toLocaleString()} full-ledger contracts (
+              of {eda.full_ledger_triage.total_projects.toLocaleString()} full-ledger projects (
               <span className="font-mono-tabular">
                 {eda.full_ledger_triage.escalated_pct.toFixed(2)}%
               </span>
@@ -941,7 +951,7 @@ export function StoryView({
               150 rule-derived labels at{' '}
               <span className="font-mono-tabular">{evalReport.macro_f1.toFixed(4)}</span> Macro F1.
               That checks stability, not accuracy. The ML &amp; AI Lab shows a separate blind check. Running
-              the same rules across all 9,855 contracts
+              the same rules across all 9,855 projects
               auto-approves{' '}
               <span className="font-mono-tabular">
                 {eda.full_ledger_triage.auto_approved_count.toLocaleString()}
@@ -1047,7 +1057,7 @@ export function StoryView({
               </div>
               <p>
                 Every figure above traces to <code className="font-mono-tabular">eda.json</code>{' '}
-                built from read-only DuckDB views. Audit flags mark contracts for human inspection
+                built from read-only DuckDB views. Audit flags mark projects for human inspection
                 and do not constitute legal findings.
               </p>
             </div>

@@ -3,7 +3,7 @@
   "info": {
     "title": "InfraPulse PH API",
     "description": "Philippine public flood-control infrastructure warehouse, data-quality audit, evaluated AI work-type triage, transactional human-in-the-loop review, Hybrid Semantic Search (BM25 + dense + RRF), and observability API.",
-    "version": "2.0.0"
+    "version": "2.2.0"
   },
   "paths": {
     "/health": {
@@ -249,7 +249,8 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 200
                 },
                 {
                   "type": "null"
@@ -339,6 +340,11 @@
         ],
         "summary": "Get Quarantine",
         "operationId": "get_quarantine_api_v1_dq_quarantine_get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
         "parameters": [
           {
             "name": "limit",
@@ -406,6 +412,7 @@
             "schema": {
               "type": "string",
               "minLength": 1,
+              "maxLength": 200,
               "description": "Contract ID, location, or flood-control search query",
               "title": "Q"
             },
@@ -482,6 +489,7 @@
             "schema": {
               "type": "string",
               "minLength": 1,
+              "maxLength": 200,
               "description": "Contract ID, location, or flood-control search query",
               "title": "Q"
             },
@@ -560,7 +568,13 @@
           "AI Triage"
         ],
         "summary": "Post Triage",
+        "description": "Rule and local-model triage is open. Queue writes and LLM calls need the API key.",
         "operationId": "post_triage_api_v1_triage_post",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
         "parameters": [
           {
             "name": "provider",
@@ -622,6 +636,11 @@
         ],
         "summary": "Get Ml Delay Risk",
         "operationId": "get_ml_delay_risk_api_v1_ml_delay_risk_get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
         "parameters": [
           {
             "name": "live",
@@ -629,9 +648,11 @@
             "required": false,
             "schema": {
               "type": "boolean",
+              "description": "Retrain now. Needs the API key.",
               "default": false,
               "title": "Live"
-            }
+            },
+            "description": "Retrain now. Needs the API key."
           }
         ],
         "responses": {
@@ -690,6 +711,11 @@
         ],
         "summary": "Get Review Queue",
         "operationId": "get_review_queue_api_v1_review_queue_get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
         "parameters": [
           {
             "name": "status",
@@ -764,6 +790,11 @@
         ],
         "summary": "Get Review Audit",
         "operationId": "get_review_audit_api_v1_review_queue__review_id__audit_get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
         "parameters": [
           {
             "name": "review_id",
@@ -808,6 +839,11 @@
         ],
         "summary": "Patch Review Queue",
         "operationId": "patch_review_queue_api_v1_review_queue__review_id__patch",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
         "parameters": [
           {
             "name": "review_id",
@@ -873,7 +909,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ]
       }
     }
   },
@@ -1102,11 +1143,13 @@
           },
           "project_description": {
             "type": "string",
+            "maxLength": 5000,
             "minLength": 3,
             "title": "Project Description"
           },
           "type_of_work": {
             "type": "string",
+            "maxLength": 500,
             "title": "Type Of Work",
             "default": ""
           },
@@ -1275,6 +1318,13 @@
           "type"
         ],
         "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "APIKeyHeader": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key"
       }
     }
   }
