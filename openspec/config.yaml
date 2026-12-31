@@ -3,8 +3,8 @@ schema: spec-driven
 context: |
   Project: InfraPulse PH (100% FOSS Philippine flood-control data and applied-AI lakehouse).
   Architecture: Two-Tier Execution Contract.
-    - Tier 1 (default core, $0, offline, <10s CI): DuckDB, dbt-duckdb, zero-JVM delta-rs, offline deterministic AI/IR evals, static React/ECharts/Marimo WASM on GitHub Pages.
-    - Tier 2 (opt-in Docker Compose): --profile lakehouse (SeaweedFS S3, PostgreSQL + pgvector, Dagster, FastAPI, MLflow OSS) and --profile governance (Unity Catalog OSS, Marquez, OPA, Prometheus).
+    - Tier 1 (default core, $0, offline): DuckDB, dbt-duckdb, zero-JVM delta-rs, offline deterministic AI/IR evals, static React/ECharts/Marimo WASM on GitHub Pages.
+    - Tier 2 (opt-in Docker Compose): --profile lakehouse (SeaweedFS S3, PostgreSQL + pgvector, Dagster, FastAPI, MLflow OSS) and --profile observability (Marquez, OPA, Prometheus).
   Source-of-truth hierarchy: src/ + tests/ > docs/adr/ > PRODUCT.md, CAPABILITY-MAP.md, DESIGN.md, GLOSSARY.md > .knowledge/wiki/ > conductor/.
   Writing rules: Lead with conclusion, sentence-case headings, no em/en dashes or spaced double hyphens, no AI filler words, relative Markdown links only.
 

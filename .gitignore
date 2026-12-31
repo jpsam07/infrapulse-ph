@@ -27,3 +27,4 @@ web/public/data/
 web/public/notebook/
 web/test-results/
 web/playwright-report/
+web/*.tsbuildinfo

@@ -19,11 +19,11 @@ InfraPulse PH uses real, publicly licensed Philippine open datasets only. Zero s
 
 The live Milestone 1 snapshot contains genuine public-sector data quality issues that motivate the DQ gate and Phase 4 AI taxonomy:
 
-- **Mixed date encodings:** `CompletionDateOriginal`, `CompletionDateActual`, and `StartDate` mix Unix epoch milliseconds, `MM/DD/YYYY`, and `YYYY-MM-DD`.
+- **Mixed date encodings:** Each date column uses a different format: `StartDate` is `MM/DD/YYYY`, `CompletionDateOriginal` is Unix epoch milliseconds, and `CompletionDateActual` is `YYYY-MM-DD`.
 - **Cost exceeds ABC (`WARN`):** 770 projects report `ContractCost > ABC`.
 - **Missing municipality (`INFO`):** 666 projects contain blank or `N/A` municipality fields.
 - **PSGC region/province mismatch (`WARN`):** 60 projects report a region that conflicts with the official PSA PSGC region of their reported province (for example, Region IV-B paired with Isabela or Rizal).
-- **Generic work-type skew:** 6,352 of 9,855 projects (64.5%) carry the single catch-all label `Construction of Flood Mitigation Structure`.
+- **Generic work-type skew:** 6,352 of 9,855 projects (64.45%) carry the single catch-all label `Construction of Flood Mitigation Structure`.
 
 ## Star schema and governance model
 

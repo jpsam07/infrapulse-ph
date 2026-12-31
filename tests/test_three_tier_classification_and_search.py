@@ -2,11 +2,23 @@
 
 from __future__ import annotations
 
+import csv
+import json
 from pathlib import Path
 
-from infrapulse.eval import run_evaluation, run_three_tier_evaluation
-from infrapulse.search import run_search_evaluation
+import pytest
+
+from infrapulse.eval import (
+    DEFAULT_BLIND_REPORT_PATH,
+    run_evaluation,
+    run_three_tier_evaluation,
+    score_blind_sample,
+    write_blind_sample,
+)
+from infrapulse.search import load_documents_from_jsonl, rank_bm25, run_search_evaluation
 from infrapulse.triage import TriageInput, parse_llm_response_safely, triage_project
+from infrapulse.warehouse import build_warehouse
+from tests.test_milestone1 import _write_real_sample_fixture
 
 
 def test_three_tier_classification_ladder_zero_train_test_overlap() -> None:
@@ -77,3 +89,37 @@ def test_hybrid_search_comparison_bm25_dense_rrf_with_tfidf_svd() -> None:
         full_report = run_search_evaluation(db_path=local_db, provider="tfidf_svd")
         assert full_report["corpus_size"] >= 9000
         assert full_report["comparison"]["hybrid_rrf"]["recall_at_5"] > 0.0
+
+
+def test_bm25_default_ranks_exact_contract_first() -> None:
+    hits = rank_bm25("22PL0026", load_documents_from_jsonl(), limit=3)
+    assert hits[0].contract_id == "22PL0026"
+    assert hits[0].bm25_rank == 1
+
+
+def test_committed_blind_scores_match_the_committed_labels() -> None:
+    assert score_blind_sample() == json.loads(DEFAULT_BLIND_REPORT_PATH.read_text(encoding="utf-8"))
+
+
+def test_blind_sample_hides_model_output_and_requires_every_label(tmp_path: Path) -> None:
+    sample = tmp_path / "blind.csv"
+    raw_dir, db_path = tmp_path / "raw", tmp_path / "w.duckdb"
+    _write_real_sample_fixture(raw_dir)
+    build_warehouse(raw_dir, db_path, batch_id="blind")
+    assert write_blind_sample(db_path, sample, size=5) > 0
+    with pytest.raises(FileExistsError):
+        write_blind_sample(db_path, sample)
+    with pytest.raises(ValueError, match="no label"):
+        score_blind_sample(sample)
+
+    with sample.open(encoding="utf-8", newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    assert list(rows[0]) == ["contract_id", "project_description", "type_of_work", "label", "labeled_by", "label_note"]
+    with sample.open("w", encoding="utf-8", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows({**r, "label": "multi_scope_unclear", "labeled_by": "ai:test-model"} for r in rows)
+    report = score_blind_sample(sample)
+    assert report["label_provenance"] == "blind_ai"
+    assert report["labeled_by"] == {"ai:test-model": len(rows)}
+    assert report["sample_size"] == len(rows)

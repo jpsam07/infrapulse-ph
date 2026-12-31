@@ -23,7 +23,7 @@ uv run infrapulse export-notebook
 cd web && npm run build && npm run preview
 ```
 
-Both `npm run dev` (via Vite dev middleware in `web/vite.config.ts`) and `npm run preview` serve `/notebook/` cleanly once `uv run infrapulse export-notebook` has built `web/public/notebook/index.html`.
+Both `npm run dev` (via Vite dev middleware in `web/vite.config.ts`) and `npm run preview` serve `/notebook/` cleanly once `uv run infrapulse export-notebook` has built `web/public/notebook/index.html`. GitHub Pages publishes the same build as the [interactive Marimo notebook](https://jpsam07.github.io/infrapulse-ph/notebook/).
 
 ## Starting the FastAPI service
 

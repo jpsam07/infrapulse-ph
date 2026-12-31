@@ -47,7 +47,7 @@ Following real DPWH contract **`24EE0036`** makes the entire pipeline concrete:
 
 1. **Raw CSV arrival:** `24EE0036` describes `Construction of Flood Control Structure along Tulariquin River (RS), Roxas, Palawan`, reports `Region IV-B`, yet lists `Province = ISABELA` (`ROXAS (ISABELA)`, which sits in Region II). Inside the same row, `StartDate` is `05/20/2024`, `CompletionDateOriginal` is `1734652800000` (Unix milliseconds), and `CompletionDateActual` is `2024-12-11`.
 2. **Contracts and Bronze landing (`fetch.py`, `contracts.py`, `warehouse.py`):** SHA-256 digests are recorded in `data/raw/manifest.json`, ODCS v3 / Pydantic v2 contracts verify column headers, and the raw row lands unchanged in `bronze_flood_projects`.
-3. **6-rule Data Quality Gate (`warehouse.py`):** Blocking errors (missing IDs, negative money, inverted dates) go to `quarantine_projects`. Hygiene signals (`24EE0036`'s PSGC conflict) promote to Silver with `has_psgc_region_mismatch = true` and a `WARN` row in `dq_findings`, while all three dates normalize to ISO format (`-9` days schedule variance).
+3. **7-rule Data Quality Gate (`warehouse.py`):** Blocking errors (missing IDs, negative money, inverted dates) go to `quarantine_projects`. Hygiene signals (`24EE0036`'s PSGC conflict) promote to Silver with `has_psgc_region_mismatch = true` and a `WARN` row in `dq_findings`, while all three dates normalize to ISO format (`-9` days schedule variance).
 4. **Governed `dbt-duckdb` Gold marts (`dbt/`):** `fact_flood_projects` (1 row per contract) stays separate from `fact_weather_daily` (1 row per region-day) so joining them never inflates Region III's 2024 spend by `366x` (`PHP 35.25B` vs `PHP 12.90T`). `obt_flood_control_serving` joins conformed dimensions and regional rollups into one flat serving table for BI, ML, and JSON exports.
 5. **3-tier classification, ML risk, and Reverse ETL (`triage.py`, `ml_risk.py`, `sync-feedback`):** Because `24EE0036` has a generic title and a PSGC conflict, it routes to `human_review_queue`. Once a reviewer confirms or overrides its work type, `infrapulse sync-feedback` writes the verified label back into `gold_verified_work_type_overrides` and `eval/feedback_labels.jsonl`.
 
@@ -60,7 +60,7 @@ uv sync
 make verify
 ```
 
-All linting (`ruff`), static typing (`mypy`), `57` unit tests (`pytest`), documentation gates (`tool/check_docs.sh`), and OpenSpec checks run 100% offline with zero API keys.
+All linting (`ruff`), static typing (`mypy`), unit tests (`pytest`), documentation gates (`tool/check_docs.sh`), and OpenSpec checks run 100% offline with zero API keys.
 
 ### Step 2: Build the live warehouse, dbt Gold marts, and exports
 
@@ -79,7 +79,7 @@ uv run infrapulse export-notebook
 cd web && npm install && npm run dev
 ```
 
-Open `http://localhost:5173` for the civic ledger (`Story`, `Overview`, `Projects`, `Data Quality`, `ML & AI Lab`) and `http://localhost:5173/notebook/` for the browser-executed Marimo WASM notebook.
+Open `http://localhost:5173` for the civic ledger (`Story`, `Overview`, `Projects`, `Data Quality`, `ML & AI Lab`) and `http://localhost:5173/notebook/` for the browser-executed Marimo WASM notebook. The published copy is the [interactive Marimo notebook](https://jpsam07.github.io/infrapulse-ph/notebook/).
 
 ## Next steps
 

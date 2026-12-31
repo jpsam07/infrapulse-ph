@@ -230,8 +230,7 @@ export function PhilippinesRegionalMap({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1 max-w-2xl">
           <h2 id="ph-map-heading" className="text-sm font-semibold text-ink-primary">
-            Normalized regional intensity: small-area NCR leads per-project spend while large rural
-            regions visually dominate raw maps
+            Regional intensity, normalized so large regions do not dominate the map
           </h2>
           <p className="text-xs text-ink-secondary">
             Every map metric is normalized (per-project average, national share, or anomaly rate)

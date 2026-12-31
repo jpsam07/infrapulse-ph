@@ -181,7 +181,7 @@ export function OverviewView({ summary, statsReport, chartPalette }: OverviewVie
           <TermExplainer
             label="Total awarded contract cost"
             term="Silver layer contracts"
-            explanation="Cleaned and deduplicated DPWH records verified by 6 automated quality checks. Rows with broken math stop in Quarantine before reaching these totals."
+            explanation="Cleaned and deduplicated DPWH records verified by 7 automated quality checks. Rows with broken math stop in Quarantine before reaching these totals."
           />
           <div className="font-mono-tabular text-2xl font-semibold mt-1 text-ink-primary">
             {formatPhpCompact(totals.total_contract_cost_php)}

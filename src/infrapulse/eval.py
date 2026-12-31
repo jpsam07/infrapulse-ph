@@ -2,24 +2,35 @@
 
 from __future__ import annotations
 
+import csv
 import datetime as dt
 import json
+import random
 from collections import Counter
 from pathlib import Path
 from typing import Any
 
+from scipy.stats import binomtest
 from sklearn.model_selection import StratifiedKFold, StratifiedShuffleSplit
 
+from infrapulse.search import load_documents_from_duckdb
 from infrapulse.triage import (
     CONFIDENCE_THRESHOLD,
     WORK_TYPE_CLASSES,
     SupervisedNlpWorkTypeClassifier,
     TriageInput,
+    classify_offline,
     triage_project,
 )
 
 DEFAULT_EVAL_SET = Path("eval/labeled_projects.jsonl")
 DEFAULT_BASELINE_PATH = Path("eval/baseline.json")
+DEFAULT_BLIND_SAMPLE_PATH = Path("eval/blind_sample.csv")
+DEFAULT_BLIND_REPORT_PATH = Path("eval/blind_baseline.json")
+BLIND_LABEL_COLUMNS = ("label", "labeled_by", "label_note")
+
+# The 150 stored labels follow the same keyword logic as Tier 0, so scores measure agreement, not accuracy.
+LABEL_PROVENANCE = "rule_derived_not_independently_verified"
 
 
 def load_eval_dataset(eval_path: Path = DEFAULT_EVAL_SET) -> list[dict[str, Any]]:
@@ -141,6 +152,7 @@ def run_evaluation(
     report = {
         "evaluated_at_utc": dt.datetime.now(dt.UTC).isoformat(),
         "eval_dataset": str(eval_path),
+        "label_provenance": LABEL_PROVENANCE,
         "provider": "offline_deterministic" if provider == "offline" else f"llm_{provider}",
         "total_samples": total,
         "accuracy": accuracy,
@@ -315,6 +327,7 @@ def run_three_tier_evaluation(
         "tier_1_supervised_nlp_ml": {
             "label": "Tier 1: Offline Supervised NLP (TF-IDF word+char n-grams + Logistic Regression)",
             "cv_folds": n_splits,
+            "label_provenance": LABEL_PROVENANCE,
             "zero_train_test_overlap_verified": fold_disjoint_verified and holdout_train_ids.isdisjoint(holdout_test_ids),
             "out_of_fold_metrics": tier1_cv_metrics,
             "holdout_split": {
@@ -332,6 +345,70 @@ def run_three_tier_evaluation(
             "escalated_from_tier1_pct": round(100.0 * tier2_escalated / max(len(rows), 1), 2),
             "prompt_injection_guard": "strict JSON schema + 6-class taxonomy whitelist + human_review_queue fallback",
         },
+    }
+
+
+def write_blind_sample(
+    db_path: Path,
+    out_path: Path = DEFAULT_BLIND_SAMPLE_PATH,
+    *,
+    eval_path: Path = DEFAULT_EVAL_SET,
+    size: int = 150,
+    seed: int = 42,
+) -> int:
+    """Write a simple random sample with empty label columns and no model output to bias the reader."""
+    if out_path.exists():
+        raise FileExistsError(f"{out_path} already exists. Move it first so human labels are never overwritten.")
+    seen = {str(r.get("contract_id")) for r in load_eval_dataset(eval_path)}
+    docs = [d for d in load_documents_from_duckdb(db_path) if d.contract_id not in seen]
+    sample = random.Random(seed).sample(docs, min(size, len(docs)))
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    with out_path.open("w", encoding="utf-8", newline="") as fh:
+        writer = csv.writer(fh, lineterminator="\n")
+        writer.writerow(["contract_id", "project_description", "type_of_work", *BLIND_LABEL_COLUMNS])
+        writer.writerows([d.contract_id, d.project_description, d.type_of_work, "", "", ""] for d in sample)
+    return len(sample)
+
+
+def score_blind_sample(
+    sample_path: Path = DEFAULT_BLIND_SAMPLE_PATH,
+    *,
+    eval_path: Path = DEFAULT_EVAL_SET,
+) -> dict[str, Any]:
+    """Score Tier 0 and Tier 1 against labels added without model output, and report who or what labeled each row."""
+    with sample_path.open(encoding="utf-8", newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    blank = [r["contract_id"] for r in rows if not (r["label"].strip() and r["labeled_by"].strip())]
+    if blank or not rows:
+        raise ValueError(f"{len(blank)} of {len(rows)} rows have no label or labeled_by. Complete them before scoring.")
+    y_true = [r["label"].strip() for r in rows]
+    unknown = sorted(set(y_true) - set(WORK_TYPE_CLASSES))
+    if unknown:
+        raise ValueError(f"Unknown label values: {unknown}. Use one of {list(WORK_TYPE_CLASSES)}.")
+
+    train = load_eval_dataset(eval_path)
+    tier1 = SupervisedNlpWorkTypeClassifier().fit(
+        [
+            SupervisedNlpWorkTypeClassifier.compose_text(str(r["project_description"]), str(r.get("type_of_work", "")))
+            for r in train
+        ],
+        [str(r["gold_label"]) for r in train],
+    )
+    t0 = [classify_offline(r["project_description"], r["type_of_work"]) for r in rows]
+    t1 = [tier1.predict_one(r["project_description"], r["type_of_work"]) for r in rows]
+
+    def summarize(predictions: list[tuple[str, float]]) -> dict[str, Any]:
+        summary = _compute_classification_summary(y_true, [p[0] for p in predictions], [p[1] for p in predictions])
+        hits = sum(p[0] == y for p, y in zip(predictions, y_true, strict=True))
+        ci = binomtest(hits, len(rows)).proportion_ci(method="wilson")
+        return {**summary, "accuracy_ci_95": [round(ci.low, 4), round(ci.high, 4)]}
+
+    return {
+        "label_provenance": "blind_" + "_and_".join(sorted({r["labeled_by"].split(":")[0].strip() for r in rows})),
+        "labeled_by": dict(Counter(r["labeled_by"].strip() for r in rows)),
+        "sample_size": len(rows),
+        "tier_0_heuristic_rules": summarize([(p[0], p[1]) for p in t0]),
+        "tier_1_supervised_nlp_ml": summarize([(p[0], p[1]) for p in t1]),
     }
 
 

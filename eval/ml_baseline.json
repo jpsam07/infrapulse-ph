@@ -1,8 +1,8 @@
 {
-  "evaluated_at_utc": "2026-12-31T13:10:13.577479+00:00",
+  "evaluated_at_utc": "2026-12-31T14:25:43.429074+00:00",
   "target_definition": "schedule_variance_days > 90 (severe schedule delay)",
   "feature_source": "dbt_gold_marts:main_dbt_marts.obt_flood_control_serving",
-  "split_strategy": "chronological_out_of_time_le_2023_to_2024",
+  "split_strategy": "fit_le_2022_tune_2023_refit_le_2023_test_2024",
   "train_years": [
     2018,
     2019,
@@ -14,9 +14,9 @@
   "test_years": [
     2024
   ],
-  "train_size": 7463,
+  "train_size": 6430,
   "test_size": 2353,
-  "train_positive_rate": 0.0623,
+  "train_positive_rate": 0.0596,
   "test_positive_rate": 0.0251,
   "feature_columns": [
     "abc_php",
@@ -36,19 +36,19 @@
   ],
   "heuristic_baseline": {
     "model_name": "heuristic_region_work_type_rate",
-    "pr_auc": 0.0721,
-    "roc_auc": 0.7633,
-    "brier_score": 0.0282,
-    "expected_calibration_error": 0.0472
+    "pr_auc": 0.0907,
+    "roc_auc": 0.7649,
+    "brier_score": 0.0274,
+    "expected_calibration_error": 0.0429
   },
   "classical_ml": {
     "model_name": "calibrated_hist_gradient_boosting",
-    "pr_auc": 0.2429,
-    "roc_auc": 0.8564,
-    "brier_score": 0.0225,
-    "expected_calibration_error": 0.0305
+    "pr_auc": 0.2083,
+    "roc_auc": 0.8299,
+    "brier_score": 0.0222,
+    "expected_calibration_error": 0.0176
   },
-  "pr_auc_lift": 0.1708,
+  "pr_auc_lift": 0.1176,
   "beats_heuristic_on_pr_auc": true,
   "subgroup_slices": [
     {
@@ -57,8 +57,8 @@
       "support": 280,
       "positive_count": 1,
       "positive_rate": 0.0036,
-      "pr_auc": 0.1111,
-      "brier_score": 0.0053
+      "pr_auc": 1.0,
+      "brier_score": 0.005
     },
     {
       "dimension": "jv_label",
@@ -66,8 +66,8 @@
       "support": 2073,
       "positive_count": 58,
       "positive_rate": 0.028,
-      "pr_auc": 0.2465,
-      "brier_score": 0.0248
+      "pr_auc": 0.2145,
+      "brier_score": 0.0245
     },
     {
       "dimension": "cost_tier",
@@ -75,8 +75,8 @@
       "support": 905,
       "positive_count": 8,
       "positive_rate": 0.0088,
-      "pr_auc": 0.074,
-      "brier_score": 0.0099
+      "pr_auc": 0.0875,
+      "brier_score": 0.009
     },
     {
       "dimension": "cost_tier",
@@ -84,8 +84,8 @@
       "support": 1246,
       "positive_count": 51,
       "positive_rate": 0.0409,
-      "pr_auc": 0.2817,
-      "brier_score": 0.0352
+      "pr_auc": 0.236,
+      "brier_score": 0.0353
     },
     {
       "dimension": "cost_tier",
@@ -94,7 +94,7 @@
       "positive_count": 0,
       "positive_rate": 0.0,
       "pr_auc": null,
-      "brier_score": 0.0008
+      "brier_score": 0.0007
     },
     {
       "dimension": "region_key",
@@ -103,7 +103,7 @@
       "positive_count": 0,
       "positive_rate": 0.0,
       "pr_auc": null,
-      "brier_score": 0.0062
+      "brier_score": 0.0032
     },
     {
       "dimension": "region_key",
@@ -111,8 +111,8 @@
       "support": 273,
       "positive_count": 4,
       "positive_rate": 0.0147,
-      "pr_auc": 0.0321,
-      "brier_score": 0.015
+      "pr_auc": 0.0277,
+      "brier_score": 0.0145
     },
     {
       "dimension": "region_key",
@@ -120,8 +120,8 @@
       "support": 270,
       "positive_count": 23,
       "positive_rate": 0.0852,
-      "pr_auc": 0.3746,
-      "brier_score": 0.0603
+      "pr_auc": 0.3403,
+      "brier_score": 0.0674
     },
     {
       "dimension": "region_key",
@@ -129,8 +129,8 @@
       "support": 178,
       "positive_count": 1,
       "positive_rate": 0.0056,
-      "pr_auc": 0.0714,
-      "brier_score": 0.0091
+      "pr_auc": 0.0417,
+      "brier_score": 0.0071
     },
     {
       "dimension": "region_key",
@@ -138,8 +138,8 @@
       "support": 524,
       "positive_count": 7,
       "positive_rate": 0.0134,
-      "pr_auc": 0.0956,
-      "brier_score": 0.013
+      "pr_auc": 0.0339,
+      "brier_score": 0.0134
     },
     {
       "dimension": "region_key",
@@ -148,7 +148,7 @@
       "positive_count": 0,
       "positive_rate": 0.0,
       "pr_auc": null,
-      "brier_score": 0.001
+      "brier_score": 0.0007
     },
     {
       "dimension": "region_key",
@@ -156,8 +156,8 @@
       "support": 159,
       "positive_count": 3,
       "positive_rate": 0.0189,
-      "pr_auc": 0.0483,
-      "brier_score": 0.0253
+      "pr_auc": 0.0869,
+      "brier_score": 0.0209
     },
     {
       "dimension": "region_key",
@@ -174,8 +174,8 @@
       "support": 106,
       "positive_count": 4,
       "positive_rate": 0.0377,
-      "pr_auc": 0.4671,
-      "brier_score": 0.0348
+      "pr_auc": 0.2893,
+      "brier_score": 0.0374
     },
     {
       "dimension": "region_key",
@@ -184,7 +184,7 @@
       "positive_count": 0,
       "positive_rate": 0.0,
       "pr_auc": null,
-      "brier_score": 0.0017
+      "brier_score": 0.0009
     },
     {
       "dimension": "region_key",
@@ -192,8 +192,8 @@
       "support": 103,
       "positive_count": 1,
       "positive_rate": 0.0097,
-      "pr_auc": 0.0294,
-      "brier_score": 0.0123
+      "pr_auc": 0.0357,
+      "brier_score": 0.0107
     },
     {
       "dimension": "region_key",
@@ -201,8 +201,8 @@
       "support": 107,
       "positive_count": 6,
       "positive_rate": 0.0561,
-      "pr_auc": 0.2368,
-      "brier_score": 0.0559
+      "pr_auc": 0.253,
+      "brier_score": 0.0473
     },
     {
       "dimension": "region_key",
@@ -211,7 +211,7 @@
       "positive_count": 0,
       "positive_rate": 0.0,
       "pr_auc": null,
-      "brier_score": 0.0069
+      "brier_score": 0.004
     },
     {
       "dimension": "region_key",
@@ -219,56 +219,141 @@
       "support": 62,
       "positive_count": 2,
       "positive_rate": 0.0323,
-      "pr_auc": 0.094,
-      "brier_score": 0.0309
+      "pr_auc": 0.0421,
+      "brier_score": 0.032
     }
   ],
   "cost_matrix_threshold": {
-    "tau_star": 0.11,
+    "selected_on": "infra_year 2023 rows scored by a model fit on infra_year <= 2022",
+    "validation_size": 3463,
+    "validation_positive_count": 138,
+    "peso_values_are_assumptions": true,
+    "tau_star": 0.04,
     "benefit_catch_delay_php": 500000.0,
     "audit_review_cost_php": 25000.0,
     "missed_delay_penalty_php": 250000.0,
-    "flagged_count": 238,
-    "flagged_rate_pct": 10.11,
-    "precision_at_tau": 0.1681,
-    "recall_at_tau": 0.678,
-    "expected_net_value_php": 9300000.0
+    "flagged_count": 640,
+    "flagged_rate_pct": 27.2,
+    "precision_at_tau": 0.0703,
+    "recall_at_tau": 0.7627,
+    "expected_net_value_php": 3000000.0
   },
+  "test_positive_count": 59,
+  "confidence_intervals": [
+    {
+      "metric": "ml_pr_auc",
+      "point_estimate": 0.2083,
+      "ci_low": 0.1304,
+      "ci_high": 0.3158
+    },
+    {
+      "metric": "heuristic_pr_auc",
+      "point_estimate": 0.0907,
+      "ci_low": 0.0596,
+      "ci_high": 0.14
+    },
+    {
+      "metric": "pr_auc_lift",
+      "point_estimate": 0.1176,
+      "ci_low": 0.0442,
+      "ci_high": 0.216
+    },
+    {
+      "metric": "precision_at_tau",
+      "point_estimate": 0.0703,
+      "ci_low": 0.0505,
+      "ci_high": 0.0909
+    },
+    {
+      "metric": "recall_at_tau",
+      "point_estimate": 0.7627,
+      "ci_low": 0.6538,
+      "ci_high": 0.873
+    }
+  ],
+  "value_scenarios": [
+    {
+      "scenario": "base",
+      "benefit_catch_delay_php": 500000.0,
+      "audit_review_cost_php": 25000.0,
+      "missed_delay_penalty_php": 250000.0,
+      "tau": 0.04,
+      "flagged_count": 640,
+      "recall": 0.7627,
+      "net_value_php": 3000000.0
+    },
+    {
+      "scenario": "half_benefit",
+      "benefit_catch_delay_php": 250000.0,
+      "audit_review_cost_php": 25000.0,
+      "missed_delay_penalty_php": 250000.0,
+      "tau": 0.05,
+      "flagged_count": 497,
+      "recall": 0.7458,
+      "net_value_php": -5175000.0
+    },
+    {
+      "scenario": "double_review_cost",
+      "benefit_catch_delay_php": 500000.0,
+      "audit_review_cost_php": 50000.0,
+      "missed_delay_penalty_php": 250000.0,
+      "tau": 0.05,
+      "flagged_count": 497,
+      "recall": 0.7458,
+      "net_value_php": -6600000.0
+    },
+    {
+      "scenario": "no_missed_delay_penalty",
+      "benefit_catch_delay_php": 500000.0,
+      "audit_review_cost_php": 25000.0,
+      "missed_delay_penalty_php": 0.0,
+      "tau": 0.05,
+      "flagged_count": 497,
+      "recall": 0.7458,
+      "net_value_php": 9575000.0
+    }
+  ],
+  "label_availability_rule": "Training labels must be settled before the model's training date. Contractor history counts only contracts settled before the scored contract's start date.",
+  "limitations": [
+    "The ledger lists completed contracts only, so 2024 contracts still open at the snapshot are missing.",
+    "Start date stands in for award date, which the source does not publish.",
+    "Peso benefits and costs are illustrative assumptions, not measured audit outcomes."
+  ],
   "top_risk_explanations": [
     {
-      "contract_id": "24AD0070",
+      "contract_id": "24AD0077",
       "region_key": "Region I",
       "infra_year": 2024,
-      "contract_cost_php_m": 41.78,
-      "predicted_delay_prob": 0.73,
-      "base_value": 0.0155,
-      "actual_severely_delayed": false,
+      "contract_cost_php_m": 5.69,
+      "predicted_delay_prob": 0.5025,
+      "base_value": 0.0253,
+      "actual_severely_delayed": true,
       "attribution_sum_error": 0.0,
       "top_drivers": [
         {
           "feature": "contractor_prior_delay_rate",
-          "value": 0.7739,
-          "contribution": 0.441598
+          "value": 0.3283,
+          "contribution": 0.224214
         },
         {
           "feature": "budget_variance_pct",
-          "value": -3.1019,
-          "contribution": 0.129146
+          "value": -3.2545,
+          "contribution": 0.15747
+        },
+        {
+          "feature": "planned_duration_days",
+          "value": 65.0,
+          "contribution": 0.108833
         },
         {
           "feature": "region_key",
           "value": "Region I",
-          "contribution": 0.105429
+          "contribution": 0.066783
         },
         {
           "feature": "contractor_prior_count",
-          "value": 29.0,
-          "contribution": 0.031434
-        },
-        {
-          "feature": "planned_duration_days",
-          "value": 197.0,
-          "contribution": 0.010687
+          "value": 2.0,
+          "contribution": -0.056867
         }
       ]
     },
@@ -277,35 +362,183 @@
       "region_key": "Region I",
       "infra_year": 2024,
       "contract_cost_php_m": 19.2,
-      "predicted_delay_prob": 0.681,
-      "base_value": 0.0155,
+      "predicted_delay_prob": 0.4683,
+      "base_value": 0.0253,
       "actual_severely_delayed": false,
       "attribution_sum_error": 0.0,
       "top_drivers": [
         {
           "feature": "contractor_prior_delay_rate",
-          "value": 0.4312,
-          "contribution": 0.459746
+          "value": 0.4298,
+          "contribution": 0.191478
         },
         {
           "feature": "budget_variance_pct",
           "value": -3.0105,
-          "contribution": 0.091941
+          "contribution": 0.145909
         },
         {
           "feature": "region_key",
           "value": "Region I",
-          "contribution": 0.088266
+          "contribution": 0.075688
         },
         {
           "feature": "planned_duration_days",
           "value": 119.0,
-          "contribution": 0.040628
+          "contribution": 0.07254
         },
         {
-          "feature": "type_of_work",
-          "value": "Construction of Revetment",
-          "contribution": -0.017489
+          "feature": "contractor_prior_count",
+          "value": 5.0,
+          "contribution": -0.041115
+        }
+      ]
+    },
+    {
+      "contract_id": "24AD0090",
+      "region_key": "Region I",
+      "infra_year": 2024,
+      "contract_cost_php_m": 5.69,
+      "predicted_delay_prob": 0.466,
+      "base_value": 0.0253,
+      "actual_severely_delayed": true,
+      "attribution_sum_error": 0.0,
+      "top_drivers": [
+        {
+          "feature": "contractor_prior_delay_rate",
+          "value": 0.3283,
+          "contribution": 0.218846
+        },
+        {
+          "feature": "budget_variance_pct",
+          "value": -3.2545,
+          "contribution": 0.171232
+        },
+        {
+          "feature": "planned_duration_days",
+          "value": 65.0,
+          "contribution": 0.088974
+        },
+        {
+          "feature": "region_key",
+          "value": "Region I",
+          "contribution": 0.0574
+        },
+        {
+          "feature": "contractor_prior_count",
+          "value": 2.0,
+          "contribution": -0.053172
+        }
+      ]
+    },
+    {
+      "contract_id": "24AD0089",
+      "region_key": "Region I",
+      "infra_year": 2024,
+      "contract_cost_php_m": 5.69,
+      "predicted_delay_prob": 0.466,
+      "base_value": 0.0253,
+      "actual_severely_delayed": true,
+      "attribution_sum_error": 0.0,
+      "top_drivers": [
+        {
+          "feature": "contractor_prior_delay_rate",
+          "value": 0.3283,
+          "contribution": 0.218846
+        },
+        {
+          "feature": "budget_variance_pct",
+          "value": -3.2508,
+          "contribution": 0.171232
+        },
+        {
+          "feature": "planned_duration_days",
+          "value": 65.0,
+          "contribution": 0.088974
+        },
+        {
+          "feature": "region_key",
+          "value": "Region I",
+          "contribution": 0.0574
+        },
+        {
+          "feature": "contractor_prior_count",
+          "value": 2.0,
+          "contribution": -0.053172
+        }
+      ]
+    },
+    {
+      "contract_id": "24AD0086",
+      "region_key": "Region I",
+      "infra_year": 2024,
+      "contract_cost_php_m": 5.69,
+      "predicted_delay_prob": 0.466,
+      "base_value": 0.0253,
+      "actual_severely_delayed": false,
+      "attribution_sum_error": 0.0,
+      "top_drivers": [
+        {
+          "feature": "contractor_prior_delay_rate",
+          "value": 0.3283,
+          "contribution": 0.218846
+        },
+        {
+          "feature": "budget_variance_pct",
+          "value": -3.2508,
+          "contribution": 0.171232
+        },
+        {
+          "feature": "planned_duration_days",
+          "value": 65.0,
+          "contribution": 0.088974
+        },
+        {
+          "feature": "region_key",
+          "value": "Region I",
+          "contribution": 0.0574
+        },
+        {
+          "feature": "contractor_prior_count",
+          "value": 2.0,
+          "contribution": -0.053172
+        }
+      ]
+    },
+    {
+      "contract_id": "24AD0070",
+      "region_key": "Region I",
+      "infra_year": 2024,
+      "contract_cost_php_m": 41.78,
+      "predicted_delay_prob": 0.3945,
+      "base_value": 0.0253,
+      "actual_severely_delayed": false,
+      "attribution_sum_error": 0.0,
+      "top_drivers": [
+        {
+          "feature": "budget_variance_pct",
+          "value": -3.1019,
+          "contribution": 0.172111
+        },
+        {
+          "feature": "contractor_prior_delay_rate",
+          "value": 0.7735,
+          "contribution": 0.149652
+        },
+        {
+          "feature": "region_key",
+          "value": "Region I",
+          "contribution": 0.090805
+        },
+        {
+          "feature": "contractor_prior_count",
+          "value": 29.0,
+          "contribution": -0.054185
+        },
+        {
+          "feature": "planned_duration_days",
+          "value": 197.0,
+          "contribution": 0.008476
         }
       ]
     },
@@ -314,109 +547,35 @@
       "region_key": "Region IX",
       "infra_year": 2024,
       "contract_cost_php_m": 9.79,
-      "predicted_delay_prob": 0.6546,
-      "base_value": 0.0155,
+      "predicted_delay_prob": 0.382,
+      "base_value": 0.0253,
       "actual_severely_delayed": true,
       "attribution_sum_error": 0.0,
       "top_drivers": [
         {
-          "feature": "contractor_prior_delay_rate",
-          "value": 0.4312,
-          "contribution": 0.38722
-        },
-        {
           "feature": "region_key",
           "value": "Region IX",
-          "contribution": 0.093937
+          "contribution": 0.15053
+        },
+        {
+          "feature": "contractor_prior_delay_rate",
+          "value": 0.3664,
+          "contribution": 0.098702
+        },
+        {
+          "feature": "budget_variance_pct",
+          "value": -0.104,
+          "contribution": 0.082105
         },
         {
           "feature": "planned_duration_days",
           "value": 98.0,
-          "contribution": 0.087996
-        },
-        {
-          "feature": "contract_cost_php",
-          "value": 9789807.14,
-          "contribution": 0.023904
-        },
-        {
-          "feature": "abc_php",
-          "value": 9800000.0,
-          "contribution": 0.016294
-        }
-      ]
-    },
-    {
-      "contract_id": "24K00107",
-      "region_key": "Region X",
-      "infra_year": 2024,
-      "contract_cost_php_m": 66.1,
-      "predicted_delay_prob": 0.6443,
-      "base_value": 0.0155,
-      "actual_severely_delayed": false,
-      "attribution_sum_error": 0.0,
-      "top_drivers": [
-        {
-          "feature": "contractor_prior_delay_rate",
-          "value": 0.5852,
-          "contribution": 0.300735
-        },
-        {
-          "feature": "budget_variance_pct",
-          "value": -2.1499,
-          "contribution": 0.177711
-        },
-        {
-          "feature": "region_key",
-          "value": "Region X",
-          "contribution": 0.110354
-        },
-        {
-          "feature": "abc_php",
-          "value": 67550000.0,
-          "contribution": 0.031742
+          "contribution": 0.079035
         },
         {
           "feature": "contractor_prior_count",
-          "value": 28.0,
-          "contribution": 0.023601
-        }
-      ]
-    },
-    {
-      "contract_id": "24KE0013",
-      "region_key": "Region X",
-      "infra_year": 2024,
-      "contract_cost_php_m": 56.15,
-      "predicted_delay_prob": 0.6418,
-      "base_value": 0.0155,
-      "actual_severely_delayed": false,
-      "attribution_sum_error": 0.0,
-      "top_drivers": [
-        {
-          "feature": "contractor_prior_delay_rate",
-          "value": 0.4713,
-          "contribution": 0.281362
-        },
-        {
-          "feature": "budget_variance_pct",
-          "value": -3.0156,
-          "contribution": 0.185936
-        },
-        {
-          "feature": "region_key",
-          "value": "Region X",
-          "contribution": 0.120938
-        },
-        {
-          "feature": "abc_php",
-          "value": 57899999.98,
-          "contribution": 0.02415
-        },
-        {
-          "feature": "planned_duration_days",
-          "value": 195.0,
-          "contribution": 0.011499
+          "value": 4.0,
+          "contribution": -0.031734
         }
       ]
     },
@@ -425,183 +584,109 @@
       "region_key": "Region I",
       "infra_year": 2024,
       "contract_cost_php_m": 14.7,
-      "predicted_delay_prob": 0.623,
-      "base_value": 0.0155,
+      "predicted_delay_prob": 0.3672,
+      "base_value": 0.0253,
       "actual_severely_delayed": false,
       "attribution_sum_error": 0.0,
       "top_drivers": [
-        {
-          "feature": "contractor_prior_delay_rate",
-          "value": 0.7739,
-          "contribution": 0.366405
-        },
-        {
-          "feature": "region_key",
-          "value": "Region I",
-          "contribution": 0.099054
-        },
         {
           "feature": "planned_duration_days",
           "value": 92.0,
-          "contribution": 0.063966
+          "contribution": 0.150052
+        },
+        {
+          "feature": "contractor_prior_delay_rate",
+          "value": 0.7666,
+          "contribution": 0.134183
+        },
+        {
+          "feature": "region_key",
+          "value": "Region I",
+          "contribution": 0.105963
         },
         {
           "feature": "contractor_prior_count",
-          "value": 29.0,
-          "contribution": 0.028691
+          "value": 28.0,
+          "contribution": -0.07219
         },
         {
-          "feature": "abc_php",
-          "value": 14700000.0,
-          "contribution": 0.0254
+          "feature": "contract_cost_php",
+          "value": 14699536.4,
+          "contribution": 0.020108
         }
       ]
     },
     {
-      "contract_id": "24A00156",
+      "contract_id": "24AD0035",
       "region_key": "Region I",
       "infra_year": 2024,
-      "contract_cost_php_m": 19.8,
-      "predicted_delay_prob": 0.6139,
-      "base_value": 0.0155,
+      "contract_cost_php_m": 29.4,
+      "predicted_delay_prob": 0.3517,
+      "base_value": 0.0253,
       "actual_severely_delayed": false,
       "attribution_sum_error": 0.0,
       "top_drivers": [
         {
+          "feature": "planned_duration_days",
+          "value": 118.0,
+          "contribution": 0.145214
+        },
+        {
           "feature": "contractor_prior_delay_rate",
-          "value": 0.5111,
-          "contribution": 0.355408
+          "value": 0.4298,
+          "contribution": 0.124403
         },
         {
           "feature": "region_key",
           "value": "Region I",
-          "contribution": 0.105309
-        },
-        {
-          "feature": "planned_duration_days",
-          "value": 163.0,
-          "contribution": 0.048248
-        },
-        {
-          "feature": "contract_cost_php",
-          "value": 19798959.79,
-          "contribution": 0.032068
-        },
-        {
-          "feature": "abc_php",
-          "value": 19800000.0,
-          "contribution": 0.031768
-        }
-      ]
-    },
-    {
-      "contract_id": "24AF0140",
-      "region_key": "Region I",
-      "infra_year": 2024,
-      "contract_cost_php_m": 19.28,
-      "predicted_delay_prob": 0.6137,
-      "base_value": 0.0155,
-      "actual_severely_delayed": true,
-      "attribution_sum_error": 0.0,
-      "top_drivers": [
-        {
-          "feature": "contractor_prior_delay_rate",
-          "value": 0.5111,
-          "contribution": 0.346151
-        },
-        {
-          "feature": "region_key",
-          "value": "Region I",
-          "contribution": 0.109303
-        },
-        {
-          "feature": "planned_duration_days",
-          "value": 159.0,
-          "contribution": 0.050277
-        },
-        {
-          "feature": "contract_cost_php",
-          "value": 19284998.86,
-          "contribution": 0.030918
+          "contribution": 0.105391
         },
         {
           "feature": "contractor_prior_count",
-          "value": 23.0,
-          "contribution": 0.029199
-        }
-      ]
-    },
-    {
-      "contract_id": "24AF0141",
-      "region_key": "Region I",
-      "infra_year": 2024,
-      "contract_cost_php_m": 19.28,
-      "predicted_delay_prob": 0.6137,
-      "base_value": 0.0155,
-      "actual_severely_delayed": true,
-      "attribution_sum_error": 0.0,
-      "top_drivers": [
-        {
-          "feature": "contractor_prior_delay_rate",
-          "value": 0.5111,
-          "contribution": 0.346151
-        },
-        {
-          "feature": "region_key",
-          "value": "Region I",
-          "contribution": 0.109303
-        },
-        {
-          "feature": "planned_duration_days",
-          "value": 159.0,
-          "contribution": 0.050277
+          "value": 5.0,
+          "contribution": -0.073413
         },
         {
           "feature": "contract_cost_php",
-          "value": 19284998.86,
-          "contribution": 0.030918
-        },
-        {
-          "feature": "contractor_prior_count",
-          "value": 23.0,
-          "contribution": 0.029199
+          "value": 29399480.08,
+          "contribution": 0.010822
         }
       ]
     },
     {
-      "contract_id": "24AD0069",
-      "region_key": "Region I",
+      "contract_id": "24JE0022",
+      "region_key": "Region IX",
       "infra_year": 2024,
-      "contract_cost_php_m": 33.77,
-      "predicted_delay_prob": 0.6088,
-      "base_value": 0.0155,
+      "contract_cost_php_m": 29.37,
+      "predicted_delay_prob": 0.3414,
+      "base_value": 0.0253,
       "actual_severely_delayed": false,
       "attribution_sum_error": 0.0,
       "top_drivers": [
         {
-          "feature": "contractor_prior_delay_rate",
-          "value": 0.7739,
-          "contribution": 0.364115
+          "feature": "region_key",
+          "value": "Region IX",
+          "contribution": 0.163713
         },
         {
-          "feature": "region_key",
-          "value": "Region I",
-          "contribution": 0.109875
+          "feature": "contractor_prior_delay_rate",
+          "value": 0.4122,
+          "contribution": 0.082899
         },
         {
           "feature": "budget_variance_pct",
-          "value": -1.5316,
-          "contribution": 0.054304
+          "value": -0.0852,
+          "contribution": 0.079444
         },
         {
           "feature": "contractor_prior_count",
-          "value": 29.0,
-          "contribution": 0.028997
+          "value": 3.0,
+          "contribution": -0.013235
         },
         {
-          "feature": "contract_cost_php",
-          "value": 33774671.1,
-          "contribution": 0.017861
+          "feature": "planned_duration_days",
+          "value": 198.0,
+          "contribution": 0.004504
         }
       ]
     }
@@ -609,50 +694,50 @@
   "drift_report": [
     {
       "feature": "abc_php",
-      "psi": 0.0748,
-      "psi_status": "stable",
-      "ks_statistic": 0.1137,
+      "psi": 0.1319,
+      "psi_status": "moderate_shift",
+      "ks_statistic": 0.1523,
       "ks_p_value": 0.0,
-      "reference_mean": 55710398.4936,
+      "reference_mean": 51194390.9362,
       "scoring_mean": 61962895.4178
     },
     {
       "feature": "contract_cost_php",
-      "psi": 0.0862,
-      "psi_status": "stable",
-      "ks_statistic": 0.1168,
+      "psi": 0.1552,
+      "psi_status": "moderate_shift",
+      "ks_statistic": 0.1561,
       "ks_p_value": 0.0,
-      "reference_mean": 53779464.482,
+      "reference_mean": 49354308.1281,
       "scoring_mean": 61434781.1309
     },
     {
       "feature": "planned_duration_days",
-      "psi": 0.1686,
+      "psi": 0.111,
       "psi_status": "moderate_shift",
-      "ks_statistic": 0.1126,
+      "ks_statistic": 0.0732,
       "ks_p_value": 0.0,
-      "reference_mean": 266.7161,
+      "reference_mean": 254.1966,
       "scoring_mean": 233.5032
     },
     {
       "feature": "budget_variance_pct",
-      "psi": 0.1392,
+      "psi": 0.1724,
       "psi_status": "moderate_shift",
-      "ks_statistic": 0.117,
+      "ks_statistic": 0.1245,
       "ks_p_value": 0.0,
-      "reference_mean": -2.7572,
+      "reference_mean": -2.8473,
       "scoring_mean": -0.9981
     },
     {
       "feature": "predicted_delay_prob",
-      "psi": 0.0192,
-      "psi_status": "stable",
-      "ks_statistic": 0.0298,
-      "ks_p_value": 0.081567,
-      "reference_mean": 0.0607,
-      "scoring_mean": 0.0541
+      "psi": 0.3652,
+      "psi_status": "significant_shift",
+      "ks_statistic": 0.2557,
+      "ks_p_value": 0.0,
+      "reference_mean": 0.0632,
+      "scoring_mean": 0.0389
     }
   ],
-  "mlflow_run_id": "local-36b914cb9d7f4f9a",
+  "mlflow_run_id": "local-0140167150f84699",
   "mlflow_mode": "offline_jsonl"
 }

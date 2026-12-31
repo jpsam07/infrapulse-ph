@@ -10,6 +10,8 @@ Phase 13 completes `CAP-16` and closes the 4-phase OpenSpec rollout (`CAP-11` th
 
 ## Executive docs and FinOps TCO
 
+The three docs below were later merged into `README.md`, `docs/ARCHITECTURE.md`, and `docs/DESIGN-TRADEOFFS.md`. The figures are from Phase 13; later audits replaced some of them.
+
 - **Executive brief (`docs/EXECUTIVE-BRIEF.md`):** 1-page narrative summarizing the Philippine DPWH flood-control problem (`9,855` contracts, `PHP 547.60B`), the Two-Tier Execution Contract, verified metrics (`0.00` PHP drift, `46/46` dbt checks, `0.9802` macro F1 triage, `1.0` Hybrid Search `Recall@5`/`MRR`/`NDCG@5`), and governance controls.
 - **Cloud-to-FOSS Rosetta Stone & FinOps TCO (`docs/ROSETTA-STONE-FINOPS.md`):** Maps 14 enterprise layers across Databricks, Snowflake, AWS, and GCP to InfraPulse PH Tier 1 (embedded `$0/month`) and Tier 2 (Docker Compose FOSS, `$25 to $60/month` self-hosted VPS) against an estimated `$1,350 to $4,450/month` managed cloud footprint.
 - **Timed 3-minute walkthrough (`docs/LOOM-WALKTHROUGH.md`):** Timeboxed `0:00` to `3:00` demo script pairing live civic-ledger and Marimo WASM views with reproducible `dbt build`, `eval`, `eval-search`, chaos pytest, and `make verify` commands.

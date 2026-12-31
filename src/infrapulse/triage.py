@@ -309,7 +309,7 @@ class SupervisedNlpWorkTypeClassifier:
                     LogisticRegression(
                         max_iter=1000,
                         class_weight="balanced",
-                        alpha=0.5,
+                        C=2.0,
                         random_state=42,
                     ),
                 ),

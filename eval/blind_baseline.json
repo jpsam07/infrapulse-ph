@@ -1,0 +1,105 @@
+{
+  "label_provenance": "blind_ai",
+  "labeled_by": {
+    "ai:claude-opus-5-6": 150
+  },
+  "sample_size": 150,
+  "tier_0_heuristic_rules": {
+    "total_samples": 150,
+    "accuracy": 0.8933,
+    "macro_f1": 0.8387,
+    "weighted_f1": 0.8954,
+    "expected_calibration_error": 0.1544,
+    "per_class": {
+      "floodwall_revetment": {
+        "precision": 1.0,
+        "recall": 0.8,
+        "f1": 0.8889,
+        "support": 35
+      },
+      "drainage_pumping": {
+        "precision": 0.8636,
+        "recall": 0.8636,
+        "f1": 0.8636,
+        "support": 22
+      },
+      "slope_protection": {
+        "precision": 0.9091,
+        "recall": 0.8333,
+        "f1": 0.8696,
+        "support": 12
+      },
+      "dredging_desilting": {
+        "precision": 0.3333,
+        "recall": 1.0,
+        "f1": 0.5,
+        "support": 1
+      },
+      "dike_levee": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 5
+      },
+      "multi_scope_unclear": {
+        "precision": 0.8765,
+        "recall": 0.9467,
+        "f1": 0.9103,
+        "support": 75
+      }
+    },
+    "accuracy_ci_95": [
+      0.8338,
+      0.9333
+    ]
+  },
+  "tier_1_supervised_nlp_ml": {
+    "total_samples": 150,
+    "accuracy": 0.8733,
+    "macro_f1": 0.7775,
+    "weighted_f1": 0.8813,
+    "expected_calibration_error": 0.2627,
+    "per_class": {
+      "floodwall_revetment": {
+        "precision": 1.0,
+        "recall": 0.7714,
+        "f1": 0.871,
+        "support": 35
+      },
+      "drainage_pumping": {
+        "precision": 0.9412,
+        "recall": 0.7273,
+        "f1": 0.8205,
+        "support": 22
+      },
+      "slope_protection": {
+        "precision": 0.8,
+        "recall": 1.0,
+        "f1": 0.8889,
+        "support": 12
+      },
+      "dredging_desilting": {
+        "precision": 0.1667,
+        "recall": 1.0,
+        "f1": 0.2857,
+        "support": 1
+      },
+      "dike_levee": {
+        "precision": 1.0,
+        "recall": 0.8,
+        "f1": 0.8889,
+        "support": 5
+      },
+      "multi_scope_unclear": {
+        "precision": 0.8765,
+        "recall": 0.9467,
+        "f1": 0.9103,
+        "support": 75
+      }
+    },
+    "accuracy_ci_95": [
+      0.8106,
+      0.9174
+    ]
+  }
+}

@@ -1,6 +1,7 @@
 {
-  "evaluated_at_utc": "2026-12-31T13:10:14.931496+00:00",
+  "evaluated_at_utc": "2026-12-31T14:25:30.458350+00:00",
   "eval_dataset": "eval/labeled_projects.jsonl",
+  "label_provenance": "rule_derived_not_independently_verified",
   "provider": "offline_deterministic",
   "total_samples": 150,
   "accuracy": 0.98,
@@ -219,6 +220,7 @@
     "tier_1_supervised_nlp_ml": {
       "label": "Tier 1: Offline Supervised NLP (TF-IDF word+char n-grams + Logistic Regression)",
       "cv_folds": 5,
+      "label_provenance": "rule_derived_not_independently_verified",
       "zero_train_test_overlap_verified": true,
       "out_of_fold_metrics": {
         "total_samples": 150,

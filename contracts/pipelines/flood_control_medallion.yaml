@@ -15,16 +15,18 @@ enforce_sla: false
 layers:
   bronze: bronze_flood_projects
   silver: silver_flood_projects
-  quarantine: quarantine_flood_projects
+  quarantine: quarantine_records
   gold:
     - fact_flood_projects
-    - dim_location
+    - dim_location_psgc
     - dim_contractor
-    - dim_work_type
+    - dim_date
+    - fact_weather_daily
 dq_rules:
-  - missing_global_id
+  - missing_primary_key
   - duplicate_global_id
-  - invalid_abc_or_cost
-  - negative_duration
+  - invalid_cost
+  - invalid_date_order
   - psgc_region_province_mismatch
   - missing_municipality
+  - cost_exceeds_abc

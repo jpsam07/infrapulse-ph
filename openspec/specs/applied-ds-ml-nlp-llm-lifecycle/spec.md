@@ -13,7 +13,7 @@ The system SHALL implement `src/infrapulse/stats.py` computing mix-rate decompos
 - **THEN** `rate_effect + mix_effect + interaction_effect` equals the observed aggregate change within floating-point tolerance (`1e-9`), bootstrap CIs are reproducible under a fixed seed, and permutation p-values include Benjamini-Hochberg adjusted q-values
 
 ### Requirement: Leakage-free Classical Tabular ML delay-risk model
-The system SHALL implement `src/infrapulse/ml_risk.py` consuming Delta-pinned feature snapshots from `src/infrapulse/features.py` to predict Severe Schedule Delay Risk (`> 90 days late`) using strictly at-award features on a chronological out-of-time split (`infra_year <= 2023` train to `2024` test), benchmarked against a naive region/work-type heuristic baseline with PR-AUC, ROC-AUC, Brier score, ECE, subgroup slice metrics (Region, JV vs Solo, Cost Tier), economic cost-matrix threshold `tau*`, per-contract SHAP/tree drivers, MLflow logging, and PSI/KS drift checks.
+The system SHALL implement `src/infrapulse/ml_risk.py` consuming Delta-pinned feature snapshots from `src/infrapulse/features.py` to predict Severe Schedule Delay Risk (`> 90 days late`) using strictly at-award features on a chronological split (fit `infra_year <= 2022`, choose `tau*` on 2023, refit `<= 2023`, test once on 2024). Training labels and contractor history SHALL use only outcomes settled at that point in time. The model SHALL be benchmarked against a naive region/work-type heuristic baseline with PR-AUC, ROC-AUC, Brier score, ECE, subgroup slice metrics (Region, JV vs Solo, Cost Tier), economic cost-matrix threshold `tau*`, bootstrap confidence intervals, per-contract additive drivers, MLflow logging, and PSI/KS drift checks.
 
 #### Scenario: Automated leakage guard rejects post-award features
 - **WHEN** post-award columns such as `completion_date_actual` or `schedule_variance_days` are supplied to the tabular ML feature builder
@@ -28,7 +28,7 @@ The system SHALL refactor `src/infrapulse/triage.py` and `src/infrapulse/eval.py
 
 #### Scenario: Tier 1 Supervised NLP evaluates strictly out-of-sample with zero overlap
 - **WHEN** `infrapulse eval --check-baseline eval/baseline.json` runs offline
-- **THEN** evaluation receipts report separate metrics for Tier 0 (`heuristic_rules`) and Tier 1 (`supervised_nlp_ml`), verify disjoint train and test `ContractID` sets, and enforce committed Macro F1 and calibration regression gates
+- **THEN** evaluation receipts report separate metrics for Tier 0 (`heuristic_rules`) and Tier 1 (`supervised_nlp_ml`), verify disjoint train and test `ContractID` sets, and enforce committed Macro F1 regression gates, and mark the labels as rule-derived rather than human-verified
 
 #### Scenario: Tier 2 LLM adapter rejects prompt-injection payloads safely
 - **WHEN** a project description contains adversarial prompt-injection text targeting the Tier 2 LLM parser
@@ -39,4 +39,4 @@ The system SHALL upgrade `src/infrapulse/search.py` and `eval/search_queries.jso
 
 #### Scenario: Full-corpus IR benchmark reports honest BM25, Dense, and RRF comparison
 - **WHEN** `infrapulse eval-search --check-baseline eval/search_baseline.json` executes offline over the full corpus
-- **THEN** it reports separate `Recall@5`, `MRR`, and `NDCG@5` scores for BM25-only, Dense-only, and Hybrid RRF, and fails if Hybrid RRF regresses below `eval/search_baseline.json`
+- **THEN** it reports separate `Recall@5`, `MRR`, and `NDCG@5` scores for BM25-only, Dense-only, and Hybrid RRF, uses BM25 as the default mode, and fails if BM25 `Recall@5` or Hybrid RRF regresses below `eval/search_baseline.json`

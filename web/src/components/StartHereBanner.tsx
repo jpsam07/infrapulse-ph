@@ -37,7 +37,7 @@ export function StartHereBanner() {
             rel="noopener noreferrer"
             className="min-h-[44px] px-3.5 inline-flex items-center rounded bg-active text-on-active text-xs font-semibold hover:opacity-90 transition-opacity"
           >
-            Open EDA data story
+            Open interactive Marimo notebook
           </a>
         </div>
       </div>
@@ -75,9 +75,9 @@ export function StartHereBanner() {
           </div>
 
           <div className="p-3 rounded bg-subtle space-y-1">
-            <div className="font-semibold text-ink-primary">4. AI triage + human review</div>
+            <div className="font-semibold text-ink-primary">4. Rule-based triage + human review</div>
             <p>
-              Because 64.5% of contracts share one vague DPWH label, an evaluated 6-class classifier
+              Because 64.45% of contracts share one vague DPWH label, a 6-class rule set
               identifies physical structures and escalates uncertain, over-ABC, or PHP 100M+ rows to
               humans.
             </p>

@@ -2,6 +2,29 @@
 
 All notable changes to InfraPulse PH are documented here. Entries are grouped by user impact following Keep a Changelog and Semantic Versioning.
 
+## [Unreleased]
+
+### Fixed
+- **CI:** Pinned scikit-learn below 1.10 so every Python version runs the same release, and replaced a parameter that only 1.10 accepts.
+- **Live site:** The Pages workflow now publishes every exported data file and fails if one the app needs is missing. `ml_risk.json`, `stats.json`, and `search_eval.json` were returning 404.
+- **Delay model (`ADR-0015`):** The threshold is chosen on 2023 instead of the 2024 test year. Contractor history and training labels use only outcomes settled at that point in time. PR-AUC is now `0.2083` (95% interval `0.1304` to `0.3158`) vs `0.0907` baseline, replacing `0.2429` vs `0.0721`.
+- **Classifier claims:** The `0.9802` F1 is now described as agreement with rule-derived labels, not accuracy.
+
+- **Data Quality view:** Rule counts cover the latest batch only. They were summed over every stored batch, which doubled them.
+- **Data-quality gate:** Docs and diagrams now say seven rules, matching the code.
+
+### Added
+- MIT `LICENSE`.
+- `infrapulse blind-sample` and `infrapulse score-blind`, plus a 150-contract blind sample labeled by an AI model. The rules score `89.3%` accuracy (95% interval `83.4%` to `93.3%`); a person has not checked the labels.
+- Bootstrap intervals and peso-value sensitivity in `ml_risk.json`.
+- `GET /api/v1/search` (BM25).
+
+### Changed
+- Every link to the notebook uses the same label and opens the same page.
+- The package, API, and web app all report version `2.0.0`.
+- Upgraded to ECharts `6.1.0`, which fixes a cross-site scripting advisory, and split the web bundle.
+- Search defaults to BM25 in the CLI and web app. Hybrid search is now opt-in.
+
 ## [2.0.0] - 2026-12-31
 
 ### Added
@@ -82,4 +105,4 @@ All notable changes to InfraPulse PH are documented here. Entries are grouped by
 ## [0.1.0] - 2026-12-28
 
 ### Added
-- **Milestone 1 warehouse baseline:** Live public dataset fetcher with SHA-256 `manifest.json` (`9,855` BetterGov DPWH projects, `17` PSA PSGC regions, `81` provinces, `11,688` Open-Meteo rainfall rows), DuckDB Bronze/Silver/Gold star schema, 6-rule Data Quality Gate with quarantine isolation, and idempotent crash-recovery tests.
+- **Milestone 1 warehouse baseline:** Live public dataset fetcher with SHA-256 `manifest.json` (`9,855` BetterGov DPWH projects, `17` PSA PSGC regions, `81` provinces, `11,688` Open-Meteo rainfall rows), DuckDB Bronze/Silver/Gold star schema, 7-rule Data Quality Gate with quarantine isolation, and idempotent crash-recovery tests.
