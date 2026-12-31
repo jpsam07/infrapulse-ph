@@ -23,6 +23,7 @@ from infrapulse.semantic import resolve_serving_relations
 from infrapulse.stores.base import SearchDocument, SearchResultItem
 
 EMBEDDING_DIM = 128
+DEFAULT_SEARCH_MODE = "bm25"
 DEFAULT_SEARCH_QUERIES_PATH = Path("eval/search_queries.jsonl")
 DEFAULT_SEARCH_BASELINE_PATH = Path("eval/search_baseline.json")
 DEFAULT_EVAL_CORPUS_PATH = Path("eval/labeled_projects.jsonl")
@@ -374,6 +375,19 @@ def fuse_hybrid_rankings(
     return [entry[4] for entry in scored_items[:limit]]
 
 
+def rank_bm25(query: str, docs: Sequence[SearchDocument], *, limit: int = 10) -> list[SearchResultItem]:
+    """Rank by Okapi BM25 alone. This is the default: it beats hybrid on the committed query set."""
+    scores = score_bm25(query, docs)
+    order = sorted(
+        (i for i, score in enumerate(scores) if score > 0.0),
+        key=lambda i: (-scores[i], docs[i].contract_id),
+    )
+    return [
+        SearchResultItem(**docs[i].model_dump(), rrf_score=0.0, bm25_score=round(scores[i], 4), bm25_rank=rank)
+        for rank, i in enumerate(order[:limit], start=1)
+    ]
+
+
 def load_documents_from_duckdb(db_path: Path) -> list[SearchDocument]:
     """Load flood-control projects from governed dbt Gold OBT (or Silver fallback) as SearchDocuments."""
     con = duckdb.connect(str(db_path), read_only=True)
@@ -602,6 +616,7 @@ def run_search_evaluation(
         "corpus_source": corpus_source,
         "corpus_size": len(docs),
         "query_count": n,
+        "default_mode": DEFAULT_SEARCH_MODE,
         "k": k,
         "rrf_k": rrf_k,
         "recall_at_5": comparison["hybrid_rrf"]["recall_at_5"],
@@ -622,9 +637,14 @@ def check_search_regression(
     baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
     checks: dict[str, dict[str, Any]] = {}
     passed = True
-    for metric in ("recall_at_5", "mrr", "ndcg_at_5"):
-        base_val = float(baseline[metric])
-        curr_val = float(report[metric])
+    pairs = {m: (baseline[m], report[m]) for m in ("recall_at_5", "mrr", "ndcg_at_5")}
+    # BM25 is the default users get, so gate it too, not only the hybrid scores above.
+    pairs["bm25_recall_at_5"] = (
+        baseline["comparison"]["bm25_only"]["recall_at_5"],
+        report["comparison"]["bm25_only"]["recall_at_5"],
+    )
+    for metric, (base_raw, curr_raw) in pairs.items():
+        base_val, curr_val = float(base_raw), float(curr_raw)
         delta = round(curr_val - base_val, 4)
         metric_ok = curr_val >= (base_val - tolerance)
         if not metric_ok:

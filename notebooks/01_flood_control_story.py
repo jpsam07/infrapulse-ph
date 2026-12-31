@@ -28,7 +28,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(html, json, mo):
-    ECHARTS_CDN_URL = "https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js"
+    ECHARTS_CDN_URL = "https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js"
 
     def render_echarts_card(
         *,
@@ -121,7 +121,7 @@ def _(html, json, mo):
     (function () {{
       var el = document.getElementById("chart");
       if (!window.echarts) {{
-        el.innerHTML = '<div class="fallback">Interactive chart requires network access to load Apache ECharts 5.6.0.</div>';
+        el.innerHTML = '<div class="fallback">Interactive chart requires network access to load Apache ECharts 6.1.0.</div>';
         return;
       }}
       var chart = window.echarts.init(el);
@@ -1286,8 +1286,8 @@ def _(
     ### Honest rainfall comparison
     Across 8 regional hubs (`2021-2024`), **Region XI (Davao)** recorded the highest average rain (`3,666 mm/yr`) with `PHP 20.53B` in flood-control spending, while **Region III (Central Luzon)** averaged `2,282 mm/yr` and received `PHP 97.30B`. Rainfall alone does not measure flood danger because flat, heavily populated river basins (like Pampanga and Bulacan in Region III) receive massive upstream runoff.
 
-    ### Balanced eval (`28.67%` escalated) vs full real ledger (`{flt['escalated_pct']:.2f}%` escalated)
-    Because **`{flt['generic_type_of_work_count']:,}` contracts (`{flt['generic_type_of_work_pct']:.2f}%`)** carry the vague label `Construction of Flood Mitigation Structure`, our 6-class classifier is tested on `{eval_baseline['total_samples']}` hand-verified real rows (`{eval_baseline['macro_f1']:.4f}` Macro F1, `0` silent errors). Running it across all `{flt['total_projects']:,}` real contracts tells the honest operational story:
+    ### Balanced check (`28.67%` escalated) vs full real ledger (`{flt['escalated_pct']:.2f}%` escalated)
+    Because **`{flt['generic_type_of_work_count']:,}` contracts (`{flt['generic_type_of_work_pct']:.2f}%`)** carry the vague label `Construction of Flood Mitigation Structure`, our 6-class rules are checked against `{eval_baseline['total_samples']}` rule-derived labels (`{eval_baseline['macro_f1']:.4f}` Macro F1). That shows the rules are stable, not that they are accurate. A separate blind check on 150 other contracts, labeled by an AI model and not yet by a person, is in the web app's ML & AI Lab. Running them across all `{flt['total_projects']:,}` real contracts tells the honest operational story:
     - **`{flt['auto_approved_count']:,}` contracts (`{flt['auto_approved_pct']:.2f}%`)** auto-approve into concrete structures (`1,392` floodwall/revetment, `1,235` drainage/pumping, `925` slope protection, `404` dike/levee, `118` dredging/desilting).
     - **`{flt['escalated_count']:,}` contracts (`{flt['escalated_pct']:.2f}%`)** escalate to human review across four triggers: low confidence `< 80%` (`5,781`), `cost_exceeds_abc` (`770`), high value `>= PHP 100M` (`599`), and `psgc_region_mismatch` (`60`).
 

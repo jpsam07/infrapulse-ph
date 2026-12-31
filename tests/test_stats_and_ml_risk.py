@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from infrapulse.features import export_feature_snapshot
@@ -13,7 +14,9 @@ from infrapulse.ml_risk import (
     AT_AWARD_NUMERIC_FEATURES,
     DEFAULT_ML_BASELINE_PATH,
     TemporalLeakageError,
+    attach_point_in_time_contractor_priors,
     check_ml_regression,
+    choose_threshold,
     compute_psi,
     train_and_evaluate_delay_risk,
     validate_no_temporal_leakage,
@@ -142,6 +145,27 @@ def test_delta_feature_snapshot_feeds_classical_ml_and_psi_ks_drift(tmp_path: Pa
         )
 
 
+def test_contractor_history_counts_only_outcomes_settled_before_start() -> None:
+    df = pd.DataFrame(
+        {
+            "contractor_clean": ["A", "A", "A", "B"],
+            "start_date": pd.to_datetime(["2023-01-01", "2023-06-01", "2024-01-01", "2024-01-01"]),
+            "outcome_known_on": pd.to_datetime(["2023-06-01", "2023-12-31", "2024-09-01", "2024-02-01"]),
+            "target_severe_delay": [1, 0, 1, 1],
+        }
+    )
+    out = attach_point_in_time_contractor_priors(df, global_rate=0.1)
+    # Row 2 starts the day row 1 settles, so it must not see it. Row 3 sees both. No row sees itself.
+    assert out["contractor_prior_count"].tolist() == [0, 0, 2, 0]
+    assert out["contractor_prior_delay_rate"].tolist() == pytest.approx([0.1, 0.1, 1.5 / 7, 0.1])
+
+
+def test_threshold_choice_follows_validation_rows() -> None:
+    y_val = np.array([0, 0, 1, 1])
+    p_val = np.array([0.05, 0.20, 0.30, 0.45])
+    assert 0.20 < choose_threshold(y_val, p_val) <= 0.30
+
+
 def test_full_warehouse_ml_beats_heuristic_if_present(tmp_path: Path) -> None:
     local_db = Path("data/warehouse/infrapulse.duckdb")
     if not local_db.is_file():
@@ -151,7 +175,10 @@ def test_full_warehouse_ml_beats_heuristic_if_present(tmp_path: Path) -> None:
         db_path=local_db,
         mlflow_receipt_path=tmp_path / "mlflow_runs.jsonl",
     )
-    assert report.split_strategy == "chronological_out_of_time_le_2023_to_2024"
+    assert report.split_strategy == "fit_le_2022_tune_2023_refit_le_2023_test_2024"
+    assert "2023" in report.cost_matrix_threshold.selected_on
+    lift = next(ci for ci in report.confidence_intervals if ci.metric == "pr_auc_lift")
+    assert lift.ci_low <= lift.point_estimate <= lift.ci_high
     assert max(report.train_years) <= 2023
     assert report.test_years == [2024]
     assert report.beats_heuristic_on_pr_auc is True

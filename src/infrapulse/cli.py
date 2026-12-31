@@ -11,9 +11,12 @@ import duckdb
 from infrapulse.api import export_openapi_schema
 from infrapulse.eval import (
     DEFAULT_BASELINE_PATH,
+    DEFAULT_BLIND_SAMPLE_PATH,
     DEFAULT_EVAL_SET,
     check_eval_regression,
     run_evaluation,
+    score_blind_sample,
+    write_blind_sample,
     write_eval_report,
 )
 from infrapulse.export import export_bi_artifacts
@@ -37,11 +40,13 @@ from infrapulse.notebook_export import (
 from infrapulse.search import (
     DEFAULT_EVAL_CORPUS_PATH,
     DEFAULT_SEARCH_BASELINE_PATH,
+    DEFAULT_SEARCH_MODE,
     DEFAULT_SEARCH_QUERIES_PATH,
     check_search_regression,
     fuse_hybrid_rankings,
     get_embedding_provider,
     load_documents_from_duckdb,
+    rank_bm25,
     run_search_evaluation,
 )
 from infrapulse.semantic import (
@@ -189,6 +194,15 @@ def main() -> None:
     p_eval.add_argument("--write-baseline", type=Path, default=None)
     p_eval.add_argument("--check-baseline", type=Path, default=None)
 
+    p_bs = sub.add_parser("blind-sample", help="Write an unlabeled random sample to label without model output")
+    p_bs.add_argument("--db-path", type=Path, default=DEFAULT_DB_PATH)
+    p_bs.add_argument("--out", type=Path, default=DEFAULT_BLIND_SAMPLE_PATH)
+    p_bs.add_argument("--size", type=int, default=150)
+
+    p_sb = sub.add_parser("score-blind", help="Score the classifier against completed blind labels")
+    p_sb.add_argument("--sample", type=Path, default=DEFAULT_BLIND_SAMPLE_PATH)
+    p_sb.add_argument("--write-baseline", type=Path, default=None)
+
     p_es = sub.add_parser("eval-search", help="Run offline Hybrid Semantic Search IR eval (Recall@5, MRR, NDCG@5)")
     p_es.add_argument("--queries", type=Path, default=DEFAULT_SEARCH_QUERIES_PATH)
     p_es.add_argument("--corpus", type=Path, default=DEFAULT_EVAL_CORPUS_PATH)
@@ -206,7 +220,8 @@ def main() -> None:
     p_eml.add_argument("--write-baseline", type=Path, default=None)
     p_eml.add_argument("--check-baseline", type=Path, default=None)
 
-    p_srch = sub.add_parser("search", help="Run Hybrid Semantic Search (BM25 + dense + RRF) over DuckDB projects")
+    p_srch = sub.add_parser("search", help="Search DuckDB projects with BM25 (default) or hybrid BM25 + dense + RRF")
+    p_srch.add_argument("--mode", choices=("bm25", "hybrid"), default=DEFAULT_SEARCH_MODE)
     p_srch.add_argument("--q", required=True)
     p_srch.add_argument("--db-path", type=Path, default=DEFAULT_DB_PATH)
     p_srch.add_argument("--region-key", default=None)
@@ -303,6 +318,14 @@ def main() -> None:
             bpath = args.check_baseline or DEFAULT_BASELINE_PATH
             report["regression_check"] = check_eval_regression(report, baseline_path=bpath)
         print(json.dumps(report, indent=2))
+    elif args.cmd == "blind-sample":
+        written = write_blind_sample(args.db_path, args.out, size=args.size)
+        print(json.dumps({"path": str(args.out), "rows": written}, indent=2))
+    elif args.cmd == "score-blind":
+        blind_report = score_blind_sample(args.sample)
+        if args.write_baseline:
+            write_eval_report(blind_report, args.write_baseline)
+        print(json.dumps(blind_report, indent=2))
     elif args.cmd == "eval-search":
         report = run_search_evaluation(
             queries_path=args.queries,
@@ -335,10 +358,13 @@ def main() -> None:
         docs = load_documents_from_duckdb(args.db_path)
         if args.region_key:
             docs = [d for d in docs if d.region_key == args.region_key]
-        embedder = get_embedding_provider(args.provider)
-        doc_embs = embedder.embed_batch([d.searchable_text() for d in docs])
-        hits = fuse_hybrid_rankings(args.q, docs, doc_embs, embedder.embed(args.q), limit=args.limit)
-        print(json.dumps({"query": args.q, "count": len(hits), "items": [h.model_dump() for h in hits]}, indent=2))
+        if args.mode == "hybrid":
+            embedder = get_embedding_provider(args.provider)
+            doc_embs = embedder.embed_batch([d.searchable_text() for d in docs])
+            hits = fuse_hybrid_rankings(args.q, docs, doc_embs, embedder.embed(args.q), limit=args.limit)
+        else:
+            hits = rank_bm25(args.q, docs, limit=args.limit)
+        print(json.dumps({"query": args.q, "mode": args.mode, "count": len(hits), "items": [h.model_dump() for h in hits]}, indent=2))
     elif args.cmd == "export-features":
         receipt = export_feature_snapshot(
             args.delta_table,

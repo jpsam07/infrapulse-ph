@@ -13,6 +13,7 @@ from typing import Any, Literal, cast
 from sqlalchemy import create_engine, event, func, select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from infrapulse.stores.base import (
     Base,
@@ -37,6 +38,7 @@ def _create_sqlite_engine(sqlite_path: Path) -> Engine:
     engine = create_engine(
         f"sqlite:///{sqlite_path.resolve()}",
         future=True,
+        poolclass=NullPool,
         connect_args={"check_same_thread": False, "timeout": 15.0},
     )
 

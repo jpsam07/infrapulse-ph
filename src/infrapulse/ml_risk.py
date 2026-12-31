@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import datetime as dt
 import json
-import math
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -26,6 +25,11 @@ from infrapulse.features import log_mlflow_run
 from infrapulse.semantic import resolve_serving_relations
 
 DEFAULT_ML_BASELINE_PATH = Path("eval/ml_baseline.json")
+
+# Illustrative peso values, not measured audit costs. See value_scenarios for sensitivity.
+BENEFIT_CATCH_DELAY_PHP = 500_000.0
+AUDIT_REVIEW_COST_PHP = 25_000.0
+MISSED_DELAY_PENALTY_PHP = 250_000.0
 
 AT_AWARD_NUMERIC_FEATURES: tuple[str, ...] = (
     "abc_php",
@@ -103,9 +107,35 @@ class SubgroupSliceMetric(BaseModel):
     brier_score: float
 
 
-class CostMatrixThreshold(BaseModel):
-    """Economic decision threshold tau* maximizing net audit intervention value."""
+class ConfidenceInterval(BaseModel):
+    """Percentile bootstrap 95% interval, resampling whole ContractIDs in the test year."""
 
+    metric: str
+    point_estimate: float
+    ci_low: float
+    ci_high: float
+
+
+class ValueScenario(BaseModel):
+    """Held-out result when one assumed peso value changes. tau is re-chosen on validation rows."""
+
+    scenario: str
+    benefit_catch_delay_php: float
+    audit_review_cost_php: float
+    missed_delay_penalty_php: float
+    tau: float
+    flagged_count: int
+    recall: float
+    net_value_php: float
+
+
+class CostMatrixThreshold(BaseModel):
+    """Decision threshold chosen on validation rows, then reported once on the test year."""
+
+    selected_on: str
+    validation_size: int
+    validation_positive_count: int
+    peso_values_are_assumptions: bool = True
     tau_star: float
     benefit_catch_delay_php: float
     audit_review_cost_php: float
@@ -171,6 +201,11 @@ class DelayRiskEvalReport(BaseModel):
     beats_heuristic_on_pr_auc: bool
     subgroup_slices: list[SubgroupSliceMetric]
     cost_matrix_threshold: CostMatrixThreshold
+    test_positive_count: int
+    confidence_intervals: list[ConfidenceInterval]
+    value_scenarios: list[ValueScenario]
+    label_availability_rule: str
+    limitations: list[str]
     top_risk_explanations: list[ContractRiskExplanation]
     drift_report: list[DriftMetric]
     mlflow_run_id: str
@@ -267,6 +302,8 @@ def load_delay_risk_dataframe(
                     DATEDIFF('day', start_date, completion_date_original)::DOUBLE AS planned_duration_days,
                     COALESCE(has_psgc_region_mismatch, FALSE) AS has_psgc_region_mismatch,
                     COALESCE(has_missing_municipality, FALSE) AS has_missing_municipality,
+                    start_date,
+                    completion_date_original,
                     schedule_variance_days
                 FROM {proj_rel}
                 WHERE schedule_variance_days IS NOT NULL
@@ -296,42 +333,45 @@ def load_delay_risk_dataframe(
     df["region_key"] = df["region_key"].fillna("UNKNOWN").astype(str)
     df["type_of_work"] = df["type_of_work"].fillna("UNKNOWN").astype(str)
     df["contractor_clean"] = df["contractor_clean"].fillna("UNKNOWN").astype(str)
+    for col in ("start_date", "completion_date_original"):
+        df[col] = pd.to_datetime(df[col], errors="coerce") if col in df.columns else pd.NaT
+    # A contract's outcome is settled when it completes, or on day 91 past its due date if still open.
+    settled_after = pd.to_numeric(df["schedule_variance_days"], errors="coerce").clip(upper=91.0)
+    df["outcome_known_on"] = df["completion_date_original"] + pd.to_timedelta(settled_after, unit="D")
     df["target_severe_delay"] = (pd.to_numeric(df["schedule_variance_days"], errors="coerce") > 90.0).astype(int)
     return df, source_label
 
 
-def _attach_train_only_contractor_priors(
-    train_df: pd.DataFrame,
-    test_df: pd.DataFrame,
+def attach_point_in_time_contractor_priors(
+    df: pd.DataFrame,
     *,
+    global_rate: float,
     smoothing_m: float = 5.0,
-) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Compute contractor historical counts and smoothed delay rates strictly on train_df (zero leakage)."""
-    tr = train_df.copy()
-    te = test_df.copy()
-    global_rate = float(tr["target_severe_delay"].mean()) if len(tr) else 0.05
+) -> pd.DataFrame:
+    """Give each contract the contractor history already settled before its own start date.
 
-    stats_by_con = tr.groupby("contractor_clean")["target_severe_delay"].agg(["count", "sum"])
-    prior_count_map = stats_by_con["count"].to_dict()
-    prior_rate_map = (
-        (stats_by_con["sum"] + smoothing_m * global_rate) / (stats_by_con["count"] + smoothing_m)
-    ).to_dict()
+    The start date stands in for the award date, which the public ledger does not publish.
+    """
+    out = df.copy()
+    counts = np.zeros(len(out))
+    sums = np.zeros(len(out))
+    for positions in out.groupby("contractor_clean").indices.values():
+        grp = out.iloc[positions]
+        settled = grp[grp["outcome_known_on"].notna()].sort_values("outcome_known_on")
+        known_on = settled["outcome_known_on"].to_numpy()
+        cum_late = np.concatenate([[0.0], np.cumsum(settled["target_severe_delay"].to_numpy(dtype=float))])
+        starts = grp["start_date"]
+        # side="left" keeps only outcomes settled strictly before the start date
+        n_known = np.where(starts.notna(), np.searchsorted(known_on, starts.to_numpy(), side="left"), 0)
+        counts[positions] = n_known
+        sums[positions] = cum_late[n_known]
+    out["contractor_prior_count"] = counts
+    out["contractor_prior_delay_rate"] = (sums + smoothing_m * global_rate) / (counts + smoothing_m)
+    return out
 
-    # Out-of-fold leave-one-out on train_df to prevent target encoding overfit inside train
-    tr_counts = tr["contractor_clean"].map(prior_count_map).fillna(0.0).to_numpy(dtype=float)
-    tr_sums = (
-        tr["contractor_clean"].map(stats_by_con["sum"].to_dict()).fillna(0.0).to_numpy(dtype=float)
-    )
-    loo_counts = np.maximum(tr_counts - 1.0, 0.0)
-    loo_sums = np.maximum(tr_sums - tr["target_severe_delay"].to_numpy(dtype=float), 0.0)
-    tr["contractor_prior_count"] = loo_counts
-    tr["contractor_prior_delay_rate"] = (loo_sums + smoothing_m * global_rate) / (loo_counts + smoothing_m)
 
-    te["contractor_prior_count"] = te["contractor_clean"].map(prior_count_map).fillna(0.0).astype(float)
-    te["contractor_prior_delay_rate"] = (
-        te["contractor_clean"].map(prior_rate_map).fillna(global_rate).astype(float)
-    )
-    return tr, te
+def _labels_known_before(df: pd.DataFrame, cutoff: pd.Timestamp) -> pd.DataFrame:
+    return df[df["outcome_known_on"] < cutoff].copy()
 
 
 def _predict_heuristic_baseline(train_df: pd.DataFrame, test_df: pd.DataFrame) -> np.ndarray:
@@ -354,48 +394,80 @@ def _predict_heuristic_baseline(train_df: pd.DataFrame, test_df: pd.DataFrame) -
     return np.asarray(preds, dtype=float)
 
 
-def _optimize_cost_matrix_threshold(
+def _threshold_outcome(
     y_true: np.ndarray,
     y_prob: np.ndarray,
+    tau: float,
+    benefit: float,
+    review_cost: float,
+    miss_penalty: float,
+) -> tuple[int, float, float, float]:
+    """Return flagged count, precision, recall, and net value at a fixed threshold."""
+    pred = y_prob >= tau
+    tp = int(np.sum(pred & (y_true == 1)))
+    flagged = int(np.sum(pred))
+    positives = int(np.sum(y_true == 1))
+    value = tp * benefit - flagged * review_cost - (positives - tp) * miss_penalty
+    return flagged, tp / flagged if flagged else 0.0, tp / positives if positives else 0.0, value
+
+
+def choose_threshold(
+    y_val: np.ndarray,
+    p_val: np.ndarray,
     *,
-    benefit_catch_delay_php: float = 500_000.0,
-    audit_review_cost_php: float = 25_000.0,
-    missed_delay_penalty_php: float = 250_000.0,
-) -> CostMatrixThreshold:
-    best_tau = 0.10
-    best_val = -math.inf
-    best_stats = (0, 0.0, 0.0)
+    benefit: float = BENEFIT_CATCH_DELAY_PHP,
+    review_cost: float = AUDIT_REVIEW_COST_PHP,
+    miss_penalty: float = MISSED_DELAY_PENALTY_PHP,
+) -> float:
+    """Pick the threshold with the highest net value on validation rows only."""
+    grid = [round(float(t), 4) for t in np.linspace(0.03, 0.50, 48)]
+    return max(grid, key=lambda t: _threshold_outcome(y_val, p_val, t, benefit, review_cost, miss_penalty)[3])
 
-    for tau in np.linspace(0.03, 0.50, 48):
-        pred = (y_prob >= tau).astype(int)
-        tp = int(np.sum((pred == 1) & (y_true == 1)))
-        fp = int(np.sum((pred == 1) & (y_true == 0)))
-        fn = int(np.sum((pred == 0) & (y_true == 1)))
-        net_val = (
-            tp * benefit_catch_delay_php
-            - (tp + fp) * audit_review_cost_php
-            - fn * missed_delay_penalty_php
+
+def _bootstrap_intervals(
+    y_true: np.ndarray,
+    ml_probs: np.ndarray,
+    heur_probs: np.ndarray,
+    contract_ids: np.ndarray,
+    tau: float,
+    *,
+    n_resamples: int = 1000,
+    seed: int = 42,
+) -> list[ConfidenceInterval]:
+    """Bootstrap whole contracts so multi-component rows of one ContractID stay together."""
+
+    def metrics(idx: np.ndarray) -> dict[str, float]:
+        y, ml, heur = y_true[idx], ml_probs[idx], heur_probs[idx]
+        pr_ml = float(average_precision_score(y, ml))
+        pr_heur = float(average_precision_score(y, heur))
+        _, precision, recall, _ = _threshold_outcome(y, ml, tau, 0.0, 0.0, 0.0)
+        return {
+            "ml_pr_auc": pr_ml,
+            "heuristic_pr_auc": pr_heur,
+            "pr_auc_lift": pr_ml - pr_heur,
+            "precision_at_tau": precision,
+            "recall_at_tau": recall,
+        }
+
+    if y_true.sum() == 0:
+        return []
+    groups = list(pd.Series(np.arange(y_true.size)).groupby(contract_ids).indices.values())
+    rng = np.random.default_rng(seed)
+    draws: list[dict[str, float]] = []
+    for _ in range(n_resamples):
+        idx = np.concatenate([groups[g] for g in rng.integers(0, len(groups), size=len(groups))])
+        if y_true[idx].sum() > 0:
+            draws.append(metrics(idx))
+    point = metrics(np.arange(y_true.size))
+    return [
+        ConfidenceInterval(
+            metric=name,
+            point_estimate=round(value, 4),
+            ci_low=round(float(np.quantile([d[name] for d in draws], 0.025)), 4),
+            ci_high=round(float(np.quantile([d[name] for d in draws], 0.975)), 4),
         )
-        if net_val > best_val:
-            best_val = net_val
-            best_tau = float(tau)
-            flagged = tp + fp
-            prec = tp / flagged if flagged > 0 else 0.0
-            rec = tp / (tp + fn) if (tp + fn) > 0 else 0.0
-            best_stats = (flagged, prec, rec)
-
-    flagged, prec, rec = best_stats
-    return CostMatrixThreshold(
-        tau_star=round(best_tau, 4),
-        benefit_catch_delay_php=benefit_catch_delay_php,
-        audit_review_cost_php=audit_review_cost_php,
-        missed_delay_penalty_php=missed_delay_penalty_php,
-        flagged_count=flagged,
-        flagged_rate_pct=round(100.0 * flagged / max(int(y_true.size), 1), 2),
-        precision_at_tau=round(prec, 4),
-        recall_at_tau=round(rec, 4),
-        expected_net_value_php=round(best_val, 2),
-    )
+        for name, value in point.items()
+    ]
 
 
 def _compute_additive_attributions(
@@ -455,56 +527,11 @@ def _compute_additive_attributions(
     return base_prob, pred_prob, drivers[:5], round(float(sum_err), 9)
 
 
-def train_and_evaluate_delay_risk(
-    *,
-    db_path: Path | None = None,
-    feature_parquet_path: Path | None = None,
-    feature_columns: Sequence[str] | None = None,
-    mlflow_receipt_path: Path = Path("data/mlflow/runs.jsonl"),
-    tracking_uri: str | None = None,
-) -> DelayRiskEvalReport:
-    """Train and evaluate the leakage-free chronological Severe Schedule Delay Risk model."""
-    selected_features = list(
-        feature_columns
-        if feature_columns is not None
-        else (*AT_AWARD_NUMERIC_FEATURES, *AT_AWARD_CATEGORICAL_FEATURES)
-    )
-    validate_no_temporal_leakage(selected_features)
-
-    df, source_label = load_delay_risk_dataframe(
-        db_path=db_path,
-        feature_parquet_path=feature_parquet_path,
-    )
-
-    # Strict chronological out-of-time split: <= 2023 train -> 2024 test
-    train_df = df[df["infra_year"] <= 2023].copy()
-    test_df = df[df["infra_year"] == 2024].copy()
-    split_strategy = "chronological_out_of_time_le_2023_to_2024"
-
-    if len(train_df) < 10 or len(test_df) < 5 or train_df["target_severe_delay"].nunique() < 2:
-        # Deterministic chronological fallback for tiny unit-test fixtures
-        df_sorted = df.sort_values(["infra_year", "contract_id"]).reset_index(drop=True)
-        cut = max(int(len(df_sorted) * 0.75), 1)
-        train_df = df_sorted.iloc[:cut].copy()
-        test_df = df_sorted.iloc[cut:].copy()
-        split_strategy = "chronological_75_25_fixture_fallback"
-
-    train_df, test_df = _attach_train_only_contractor_priors(train_df, test_df)
-
-    num_cols = [c for c in selected_features if c in AT_AWARD_NUMERIC_FEATURES]
-    cat_cols = [c for c in selected_features if c in AT_AWARD_CATEGORICAL_FEATURES]
-
+def _fit_model(train_df: pd.DataFrame, features: list[str]) -> Any:
+    """Fit the calibrated gradient-boosting pipeline on one training window."""
+    num_cols = [c for c in features if c in AT_AWARD_NUMERIC_FEATURES]
+    cat_cols = [c for c in features if c in AT_AWARD_CATEGORICAL_FEATURES]
     y_train = train_df["target_severe_delay"].to_numpy(dtype=int)
-    y_test = test_df["target_severe_delay"].to_numpy(dtype=int)
-
-    # 1. Heuristic baseline (Region + Work-Type historical rate)
-    heur_probs = _predict_heuristic_baseline(train_df, test_df)
-    heur_pr_auc = float(average_precision_score(y_test, heur_probs)) if y_test.sum() > 0 else 0.0
-    heur_roc_auc = float(roc_auc_score(y_test, heur_probs)) if len(np.unique(y_test)) > 1 else 0.5
-    heur_brier = float(brier_score_loss(y_test, heur_probs))
-    heur_ece = _compute_ece(y_test, heur_probs)
-
-    # 2. Classical Tabular ML Pipeline (HistGradientBoosting + Sigmoid Probability Calibration)
     preprocessor = ColumnTransformer(
         transformers=[
             ("num", SimpleImputer(strategy="median"), num_cols),
@@ -536,10 +563,81 @@ def train_and_evaluate_delay_risk(
         model: Any = CalibratedClassifierCV(base_pipe, method="sigmoid", cv=cv_folds)
     else:
         model = base_pipe
+    model.fit(train_df[features], y_train)
+    return model
 
+
+def train_and_evaluate_delay_risk(
+    *,
+    db_path: Path | None = None,
+    feature_parquet_path: Path | None = None,
+    feature_columns: Sequence[str] | None = None,
+    mlflow_receipt_path: Path = Path("data/mlflow/runs.jsonl"),
+    tracking_uri: str | None = None,
+) -> DelayRiskEvalReport:
+    """Train and evaluate the leakage-free chronological Severe Schedule Delay Risk model."""
+    selected_features = list(
+        feature_columns
+        if feature_columns is not None
+        else (*AT_AWARD_NUMERIC_FEATURES, *AT_AWARD_CATEGORICAL_FEATURES)
+    )
+    validate_no_temporal_leakage(selected_features)
+
+    df, source_label = load_delay_risk_dataframe(
+        db_path=db_path,
+        feature_parquet_path=feature_parquet_path,
+    )
+
+    # Fit <= 2022, choose tau on 2023, refit <= 2023, then score 2024 once.
+    # Each fit uses only labels already settled when that model would have been trained.
+    fit_df = _labels_known_before(df[df["infra_year"] <= 2022], pd.Timestamp("2023-01-01"))
+    val_df = df[df["infra_year"] == 2023].copy()
+    train_df = _labels_known_before(df[df["infra_year"] <= 2023], pd.Timestamp("2024-01-01"))
+    test_df = df[df["infra_year"] == 2024].copy()
+    split_strategy = "fit_le_2022_tune_2023_refit_le_2023_test_2024"
+    threshold_source = "infra_year 2023 rows scored by a model fit on infra_year <= 2022"
+
+    if (
+        min(len(fit_df), len(train_df)) < 10
+        or min(len(val_df), len(test_df)) < 5
+        or fit_df["target_severe_delay"].nunique() < 2
+    ):
+        # Deterministic chronological fallback for tiny unit-test fixtures
+        df_sorted = df.sort_values(["infra_year", "contract_id"]).reset_index(drop=True)
+        n = len(df_sorted)
+        fit_end, train_end = max(int(n * 0.5), 1), max(int(n * 0.75), 1)
+        fit_df = df_sorted.iloc[:fit_end].copy()
+        val_df = df_sorted.iloc[fit_end:train_end].copy()
+        train_df = df_sorted.iloc[:train_end].copy()
+        test_df = df_sorted.iloc[train_end:].copy()
+        split_strategy = "chronological_50_25_25_fixture_fallback"
+        threshold_source = "chronological middle 25 percent of fixture rows"
+
+    def with_priors(part: pd.DataFrame, rate: float) -> pd.DataFrame:
+        history = attach_point_in_time_contractor_priors(df, global_rate=rate)
+        return history.loc[part.index].copy()
+
+    if split_strategy.endswith("fixture_fallback"):
+        df = df_sorted
+    fit_rate = float(fit_df["target_severe_delay"].mean())
+    train_rate = float(train_df["target_severe_delay"].mean())
+    fit_df, val_df = with_priors(fit_df, fit_rate), with_priors(val_df, fit_rate)
+    train_df, test_df = with_priors(train_df, train_rate), with_priors(test_df, train_rate)
+
+    y_train = train_df["target_severe_delay"].to_numpy(dtype=int)
+    y_test = test_df["target_severe_delay"].to_numpy(dtype=int)
+
+    # 1. Heuristic baseline (Region + Work-Type historical rate)
+    heur_probs = _predict_heuristic_baseline(train_df, test_df)
+    heur_pr_auc = float(average_precision_score(y_test, heur_probs)) if y_test.sum() > 0 else 0.0
+    heur_roc_auc = float(roc_auc_score(y_test, heur_probs)) if len(np.unique(y_test)) > 1 else 0.5
+    heur_brier = float(brier_score_loss(y_test, heur_probs))
+    heur_ece = _compute_ece(y_test, heur_probs)
+
+    # 2. Classical Tabular ML Pipeline (HistGradientBoosting + Sigmoid Probability Calibration)
     x_train = train_df[selected_features]
     x_test = test_df[selected_features]
-    model.fit(x_train, y_train)
+    model = _fit_model(train_df, selected_features)
 
     ml_probs = model.predict_proba(x_test)[:, 1]
     train_probs = model.predict_proba(x_train)[:, 1]
@@ -580,8 +678,54 @@ def train_and_evaluate_delay_risk(
                 )
             )
 
-    # 4. Cost-matrix threshold tau*
-    cost_threshold = _optimize_cost_matrix_threshold(y_test, ml_probs)
+    # 4. Choose tau on validation rows, then apply it unchanged to the test year
+    val_model = _fit_model(fit_df, selected_features)
+    y_val = val_df["target_severe_delay"].to_numpy(dtype=int)
+    val_probs = val_model.predict_proba(val_df[selected_features])[:, 1]
+
+    scenarios: list[ValueScenario] = []
+    for name, benefit, review_cost, penalty in (
+        ("base", BENEFIT_CATCH_DELAY_PHP, AUDIT_REVIEW_COST_PHP, MISSED_DELAY_PENALTY_PHP),
+        ("half_benefit", BENEFIT_CATCH_DELAY_PHP / 2, AUDIT_REVIEW_COST_PHP, MISSED_DELAY_PENALTY_PHP),
+        ("double_review_cost", BENEFIT_CATCH_DELAY_PHP, AUDIT_REVIEW_COST_PHP * 2, MISSED_DELAY_PENALTY_PHP),
+        ("no_missed_delay_penalty", BENEFIT_CATCH_DELAY_PHP, AUDIT_REVIEW_COST_PHP, 0.0),
+    ):
+        tau = choose_threshold(
+            y_val, val_probs, benefit=benefit, review_cost=review_cost, miss_penalty=penalty
+        )
+        flagged, precision, recall, value = _threshold_outcome(
+            y_test, ml_probs, tau, benefit, review_cost, penalty
+        )
+        scenarios.append(
+            ValueScenario(
+                scenario=name,
+                benefit_catch_delay_php=benefit,
+                audit_review_cost_php=review_cost,
+                missed_delay_penalty_php=penalty,
+                tau=tau,
+                flagged_count=flagged,
+                recall=round(recall, 4),
+                net_value_php=round(value, 2),
+            )
+        )
+        if name == "base":
+            cost_threshold = CostMatrixThreshold(
+                selected_on=threshold_source,
+                validation_size=int(len(val_df)),
+                validation_positive_count=int(y_val.sum()),
+                tau_star=tau,
+                benefit_catch_delay_php=benefit,
+                audit_review_cost_php=review_cost,
+                missed_delay_penalty_php=penalty,
+                flagged_count=flagged,
+                flagged_rate_pct=round(100.0 * flagged / max(int(y_test.size), 1), 2),
+                precision_at_tau=round(precision, 4),
+                recall_at_tau=round(recall, 4),
+                expected_net_value_php=round(value, 2),
+            )
+    intervals = _bootstrap_intervals(
+        y_test, ml_probs, heur_probs, test_df["contract_id"].to_numpy(), cost_threshold.tau_star
+    )
 
     # 5. Per-contract additive attributions for top 10 highest-risk contracts
     top_idx = np.argsort(-ml_probs)[: min(10, len(test_df))]
@@ -700,6 +844,18 @@ def train_and_evaluate_delay_risk(
         beats_heuristic_on_pr_auc=(ml_pr_auc >= heur_pr_auc),
         subgroup_slices=slices,
         cost_matrix_threshold=cost_threshold,
+        test_positive_count=int(y_test.sum()),
+        confidence_intervals=intervals,
+        value_scenarios=scenarios,
+        label_availability_rule=(
+            "Training labels must be settled before the model's training date. Contractor history counts only "
+            "contracts settled before the scored contract's start date."
+        ),
+        limitations=[
+            "The ledger lists completed contracts only, so 2024 contracts still open at the snapshot are missing.",
+            "Start date stands in for award date, which the source does not publish.",
+            "Peso benefits and costs are illustrative assumptions, not measured audit outcomes.",
+        ],
         top_risk_explanations=explanations,
         drift_report=drift_metrics,
         mlflow_run_id=str(mlflow_rec["run_id"]),

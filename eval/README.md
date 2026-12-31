@@ -23,7 +23,7 @@ This directory holds the versioned, offline-reproducible evaluation dataset (`la
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../docs/assets/diagrams/dq-and-hitl-flow-dark.svg">
-  <img src="../docs/assets/diagrams/dq-and-hitl-flow-light.svg" alt="Decision flowchart showing the 6-rule Data Quality Gate routing blocking errors to quarantine and valid rows to Silver, followed by the 6-class AI triage classifier and 4-trigger human-review escalation policy.">
+  <img src="../docs/assets/diagrams/dq-and-hitl-flow-light.svg" alt="Decision flowchart showing the 7-rule Data Quality Gate routing blocking errors to quarantine and valid rows to Silver, followed by the 6-class AI triage classifier and 4-trigger human-review escalation policy.">
 </picture>
 
 Regardless of predicted class, a project routes to `human_review_queue` if any of four triggers fire:
@@ -33,6 +33,28 @@ Regardless of predicted class, a project routes to `human_review_queue` if any o
 3. `contract_cost_php > abc_php` (`cost_exceeds_abc`)
 4. `contract_cost_php >= 100,000,000` (PHP 100M high-value audit threshold)
 
-## Judge calibration status
+## What the score means
 
-The offline baseline evaluator uses deterministic exact-match classification metrics (macro F1, weighted F1, per-class precision/recall, confusion matrix, and confidence calibration ECE) against human-verified gold labels. No LLM-as-a-judge grader is used, so judge calibration is **N/A**.
+The 150 labels follow the same keyword logic as the Tier 0 rules, and their notes read as rule output. Macro F1 (`0.9802`) therefore measures agreement with those rules. It is a useful regression check, but it is not accuracy against human judgment.
+
+## Blind check
+
+`blind_sample.csv` holds 150 randomly chosen contracts that are not in `labeled_projects.jsonl`, and no classifier output. An AI model (`ai:claude-opus-5-6`) labeled all 150 from the contract text alone, before any scoring.
+
+| Tier | Accuracy (95% interval) | Macro F1 |
+|---|---|---|
+| Tier 0 rules | `89.3%` (`83.4%` to `93.3%`) | `0.8387` |
+| Tier 1 supervised NLP | `87.3%` (`81.1%` to `91.7%`) | `0.7775` |
+
+These are not human labels. The model had seen the rule code earlier, so it may share some of its bias. Macro F1 is unstable because only one contract is dredging.
+
+To check or replace the labels:
+
+1. Read each description, correct `label` if needed, and put your name in `labeled_by`. Use the six class names above and do not look at classifier output first.
+2. Score both tiers:
+
+```bash
+uv run infrapulse score-blind --write-baseline
+```
+
+The command refuses to run until every row has a `label` and a `labeled_by`.

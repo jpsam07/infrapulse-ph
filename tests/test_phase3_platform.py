@@ -122,6 +122,8 @@ def test_export_bi_artifacts_hhi_and_dbt_build(tmp_path: Path) -> None:
     export_dir = tmp_path / "exports"
     _write_real_sample_fixture(raw_dir)
 
+    # An older stored batch must not inflate the exported rule counts
+    build_warehouse(raw_dir, db_path, batch_id="older-batch")
     summary = build_warehouse(raw_dir, db_path, batch_id="export-batch")
     assert summary["sql_assertions"]["all_passed"] is True
 
@@ -134,7 +136,9 @@ def test_export_bi_artifacts_hhi_and_dbt_build(tmp_path: Path) -> None:
         assert len(hhi_rows) == 2
         assert hhi_rows[0][2] > 5000.0  # Two contractors -> high HHI (> 5000)
 
-        q_count = con.execute("SELECT COUNT(*) FROM quarantine_projects").fetchone()[0]
+        q_count = con.execute(
+            "SELECT COUNT(*) FROM quarantine_projects WHERE batch_id = 'export-batch'"
+        ).fetchone()[0]
         assert q_count == 3
     finally:
         con.close()
@@ -152,6 +156,18 @@ def test_export_bi_artifacts_hhi_and_dbt_build(tmp_path: Path) -> None:
     web_summary = json.loads((export_dir / "web" / "summary.json").read_text(encoding="utf-8"))
     assert web_summary["totals"]["project_count"] == 2
     assert web_summary["totals"]["national_hhi"] > 5000.0
+
+    web_dq = json.loads((export_dir / "web" / "dq.json").read_text(encoding="utf-8"))
+    con = duckdb.connect(str(db_path), read_only=True)
+    try:
+        latest_findings = con.execute(
+            "SELECT COUNT(*) FROM dq_findings WHERE batch_id = 'export-batch'"
+        ).fetchone()[0]
+        all_findings = con.execute("SELECT COUNT(*) FROM dq_findings").fetchone()[0]
+    finally:
+        con.close()
+    assert sum(r["count"] for r in web_dq["rule_counts"]) == latest_findings < all_findings
+    assert {r["batch_id"] for r in web_dq["quarantine_sample"]} == {"export-batch"}
 
     # Run dbt build + dbt test offline against the temporary fixture DuckDB
     repo_root = Path(__file__).resolve().parents[1]

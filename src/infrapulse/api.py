@@ -19,11 +19,13 @@ from opentelemetry.sdk.trace import TracerProvider
 from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Counter, Gauge, Histogram, generate_latest
 from pydantic import BaseModel
 
+from infrapulse import __version__
 from infrapulse.ml_risk import DEFAULT_ML_BASELINE_PATH, train_and_evaluate_delay_risk
 from infrapulse.search import (
     EmbeddingProvider,
     get_embedding_provider,
     load_documents_from_duckdb,
+    rank_bm25,
 )
 from infrapulse.semantic import resolve_serving_relations, sync_human_review_feedback
 from infrapulse.stats import compute_inferential_stats_report
@@ -128,7 +130,7 @@ def create_app(
 
     app = FastAPI(
         title="InfraPulse PH API",
-        version="0.6.0",
+        version=__version__,
         description=(
             "Philippine public flood-control infrastructure warehouse, data-quality audit, "
             "evaluated AI work-type triage, transactional human-in-the-loop review, "
@@ -458,6 +460,31 @@ def create_app(
         finally:
             con.close()
 
+    def ensure_search_index() -> None:
+        if active_search_store.count_documents() > 0:
+            return
+        if not resolved_db.is_file():
+            raise HTTPException(
+                status_code=503,
+                detail=f"DuckDB warehouse not found at {resolved_db}. Run `infrapulse build` first.",
+            )
+        docs = load_documents_from_duckdb(resolved_db)
+        if docs:
+            embeddings = active_embedder.embed_batch([d.searchable_text() for d in docs])
+            active_search_store.upsert_documents(docs, embeddings, provider=active_embedder.provider_name)
+
+    @app.get("/api/v1/search", tags=["Search"])
+    def search_bm25(
+        q: str = Query(..., min_length=1, description="Contract ID, location, or flood-control search query"),
+        region_key: str | None = Query(default=None),
+        limit: int = Query(default=10, ge=1, le=50),
+    ) -> dict[str, Any]:
+        """Default search. BM25 beats hybrid on the committed 15-query evaluation set."""
+        ensure_search_index()
+        docs = [doc for doc, _ in active_search_store.load_documents(region_key=region_key)]
+        hits = rank_bm25(q, docs, limit=limit)
+        return {"query": q, "mode": "bm25", "count": len(hits), "items": [h.model_dump() for h in hits]}
+
     @app.get("/api/v1/search/hybrid", tags=["Hybrid Search"])
     def search_hybrid(
         q: str = Query(..., min_length=1, description="Contract ID, location, or flood-control search query"),
@@ -465,21 +492,8 @@ def create_app(
         limit: int = Query(default=10, ge=1, le=50),
         rrf_k: int = Query(default=60, ge=1, le=200),
     ) -> dict[str, Any]:
-        if active_search_store.count_documents() == 0:
-            if not resolved_db.is_file():
-                raise HTTPException(
-                    status_code=503,
-                    detail=f"DuckDB warehouse not found at {resolved_db}. Run `infrapulse build` first.",
-                )
-            docs = load_documents_from_duckdb(resolved_db)
-            if docs:
-                embeddings = active_embedder.embed_batch([d.searchable_text() for d in docs])
-                active_search_store.upsert_documents(
-                    docs,
-                    embeddings,
-                    provider=active_embedder.provider_name,
-                )
-
+        """Experimental: BM25 plus dense vectors fused with RRF. Scores below BM25 alone so far."""
+        ensure_search_index()
         query_embedding = active_embedder.embed(q)
         hits = active_search_store.hybrid_search(
             q,
