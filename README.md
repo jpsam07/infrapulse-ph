@@ -1,15 +1,17 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/repo-banner-dark.svg">
-  <img src="docs/assets/brand/repo-banner-light.svg" alt="InfraPulse PH banner: 9,855 Philippine flood-control contracts worth PHP 547.60B, 911 finished more than 30 days late, on a free open-source stack.">
+  <img src="docs/assets/brand/repo-banner-light.svg" alt="InfraPulse PH banner: 9,855 Philippine flood-control projects worth PHP 547.60B, 911 finished more than 30 days late, on a free open-source stack.">
 </picture>
 
 # InfraPulse PH
 
-**Where did PHP 547.60 billion of Philippine flood-control money go, and did the work finish on time?** InfraPulse PH checks 9,855 public contracts from 2018 to 2025 and publishes the answers for citizens, journalists, and auditors.
+**Where did PHP 547.60 billion of Philippine flood-control money go, and did the work finish on time?** InfraPulse PH checks 9,855 public projects under 9,698 contracts and publishes the answers for citizens, journalists, and auditors.
 
-- **911 contracts finished more than 30 days late.** That is 9.25% of dated contracts, and the longest delay is 1,628 days.
-- **64.45% share one vague label.** 6,352 contracts say only "Construction of Flood Mitigation Structure", so the public cannot tell what was built.
-- **116 contracts cost over 1% more than their approved budget.** Together they are worth PHP 6.07 billion. This is a signal to review, not proof of wrongdoing.
+**Scope:** The source lists only projects completed from July 2022 to May 2025, and was last edited in August 2025. Unfinished, stalled, and terminated projects are not in it.
+
+- **911 projects finished more than 30 days late (9.25%).** The source's date window inflates this: 135 projects were due before it opened, so they appear only because they finished after their due date. Without them, the rate is 8.07%.
+- **64.45% share one vague label.** 6,352 projects are filed as "Construction of Flood Mitigation Structure", and most of their descriptions do not name the structure either.
+- **116 projects cost over 1% more than their approved budget.** Together they are worth PHP 6.07 billion. This is a signal to review, not proof of wrongdoing.
 
 **[Open the live app](https://jpsam07.github.io/infrapulse-ph/)** | [Open interactive Marimo notebook](https://jpsam07.github.io/infrapulse-ph/notebook/) | [Read the findings](docs/FINDINGS.md)
 
@@ -36,7 +38,7 @@ Built by **Joaquin Paulo Samson**, IT professional working in Python, SQL, and d
 
 | Model | Result | Limit |
 |---|---|---|
-| **Severe delay risk** (over 90 days late) | PR-AUC `0.2083` (95% interval `0.1304` to `0.3158`) vs `0.0907` for regional averages, on 2024 contracts the model never saw | Only 59 severe delays in the test year. About 1 flag in 14 is correct, so it orders reviews and does not decide them |
+| **Severe delay risk** (over 90 days late) | PR-AUC `0.2083` (95% interval `0.1304` to `0.3158`) vs `0.0907` for regional averages, on 2024 projects the model never saw | Only 59 severe delays in the test year. About 1 flag in 14 is correct, so it orders reviews and does not decide them |
 | **Work-type rules** (6 classes) | Match `147` of `150` stored labels | Those labels follow the same keywords as the rules, so this is agreement, not accuracy. On [150 other contracts labeled blind by an AI model](eval/README.md), the rules score `89.3%` accuracy (95% interval `83.4%` to `93.3%`). No person has checked those labels |
 | **Contract search** | BM25 finds the right contract in its top 5 for all 15 test queries | Hybrid search scored lower (`0.7667`), so BM25 is the default. Fifteen queries is a small test |
 
@@ -65,13 +67,16 @@ I built this with AI coding agents that work from [AGENTS.md](AGENTS.md) and wri
 
 - The delay model was evaluated with information it would not have had at award time. It now uses point-in-time data ([ADR-0015](docs/adr/0015-point-in-time-evaluation-and-bm25-default.md)).
 - Work-type scores were presented as accuracy when the labels followed the same rules. They are now called agreement.
-- "55.66% finished late" counted 4,269 contracts dated exactly one day after target. The headline now counts delays over 30 days ([ADR-0016](docs/adr/0016-one-day-schedule-tolerance.md)).
+- "55.66% finished late" counted 4,269 projects dated exactly one day after target. The headline now counts delays over 30 days ([ADR-0016](docs/adr/0016-one-day-schedule-tolerance.md)).
+- Thin early years were blamed on "partial public reporting", and project rows were called contracts. The cause is the source's completion window, and there are 9,698 contracts ([ADR-0017](docs/adr/0017-completion-window-and-project-grain.md)).
+- The regional map used hand-drawn shapes. It now uses official boundaries.
 
 ## Real public data sources and licenses
 
 1. **BetterGov.PH Flood-Control Projects CSV** (`bettergovph/bettergov`, MIT License; public DPWH / `sumbongsapangulo.ph` records)
 2. **PSA PSGC Regions and Provinces API** (`psgc.gitlab.io/api`, official Philippine Standard Geographic Code)
 3. **Open-Meteo Historical Weather Archive API** (`archive-api.open-meteo.com`, CC BY 4.0)
+4. **Region boundaries** ([geoBoundaries](https://www.geoboundaries.org/), from NAMRIA, PSA, and OCHA, CC BY 3.0 IGO), simplified by [tool/build_region_boundaries.py](tool/build_region_boundaries.py)
 
 ## Quick start
 
@@ -103,7 +108,7 @@ cd web && npm install && npm run dev
 
 - **Tutorials:** [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md) (5-minute domain and local setup walkthrough) | [interactive Marimo notebook](https://jpsam07.github.io/infrapulse-ph/notebook/) ([source](notebooks/01_flood_control_story.py))
 - **How-to guides:** [docs/RUNBOOK.md](docs/RUNBOOK.md) (refresh, incident recovery, Docker profiles) | [docs/GIT-WORKFLOW.md](docs/GIT-WORKFLOW.md) (branch promotion policy)
-- **Explanations:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (system design and running costs) | [docs/DESIGN-TRADEOFFS.md](docs/DESIGN-TRADEOFFS.md) (engineering tradeoffs and production scorecard) | [docs/METHODOLOGY.md](docs/METHODOLOGY.md) (EDA, statistical inference, ML/NLP/LLM separation, geospatial honesty) | [docs/FINDINGS.md](docs/FINDINGS.md) (frozen civic analytical brief) | [docs/adr/README.md](docs/adr/README.md) (`16` ADRs)
+- **Explanations:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (system design and running costs) | [docs/DESIGN-TRADEOFFS.md](docs/DESIGN-TRADEOFFS.md) (engineering tradeoffs and production scorecard) | [docs/METHODOLOGY.md](docs/METHODOLOGY.md) (EDA, statistical inference, ML/NLP/LLM separation, geospatial honesty) | [docs/FINDINGS.md](docs/FINDINGS.md) (frozen civic analytical brief) | [docs/adr/README.md](docs/adr/README.md) (`17` ADRs)
 - **Reference:** [PRODUCT.md](PRODUCT.md) | [CAPABILITY-MAP.md](CAPABILITY-MAP.md) | [DESIGN.md](DESIGN.md) | [GLOSSARY.md](GLOSSARY.md) | [docs/DATA.md](docs/DATA.md) | [docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md) | [docs/SOURCE_TO_TARGET_MAPPING.md](docs/SOURCE_TO_TARGET_MAPPING.md) | [docs/BRD-FRD.md](docs/BRD-FRD.md) | [docs/openapi.json](docs/openapi.json) | [eval/README.md](eval/README.md) | [CHANGELOG.md](CHANGELOG.md)
 
 ## License

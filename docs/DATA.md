@@ -6,10 +6,14 @@ InfraPulse PH uses real, publicly licensed Philippine open datasets only. Zero s
 
 | Dataset | Local raw file | Upstream source | License | Milestone 1 verified count |
 |---|---|---|---|---|
-| DPWH Flood-Control Projects | `data/raw/bettergov_flood_control.csv` | BetterGov.PH (`bettergovph/bettergov`, sourced from public DPWH / `sumbongsapangulo.ph`) | MIT | 9,855 projects (2018 to 2025) |
+| DPWH Flood-Control Projects | `data/raw/bettergov_flood_control.csv` | BetterGov.PH (`bettergovph/bettergov`, sourced from public DPWH / `sumbongsapangulo.ph`) | MIT | 9,855 projects under 9,698 contracts, completed 2022-07-01 to 2025-05-30, last edited 2025-08-04 |
 | PSA PSGC Regions | `data/raw/psgc_regions.json` | PSA PSGC Open API (`psgc.gitlab.io/api/regions/`) | Public Government Classification | 17 regions |
 | PSA PSGC Provinces | `data/raw/psgc_provinces.json` | PSA PSGC Open API (`psgc.gitlab.io/api/provinces/`) | Public Government Classification | 81 provinces |
 | Historical Daily Rainfall | `data/raw/open_meteo_daily.json` | Open-Meteo Historical Archive (`archive-api.open-meteo.com/v1/archive`) | CC BY 4.0 | 11,688 daily rows (2021-01-01 to 2024-12-31, 8 regional hubs) |
+
+The web map also uses region boundaries from [geoBoundaries](https://www.geoboundaries.org/) PHL ADM1 (NAMRIA, PSA, and OCHA, 2020, CC BY 3.0 IGO). `tool/build_region_boundaries.py` simplifies them into `web/public/geo/ph_regions.geojson`.
+
+**What the DPWH file leaves out:** It lists only projects completed inside that window. Unfinished, stalled, and terminated projects are absent, and older projects appear only if they finished after July 2022 ([ADR-0017](adr/0017-completion-window-and-project-grain.md)).
 
 ## Provenance verification
 

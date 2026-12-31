@@ -262,8 +262,12 @@ _Avoid_: Margin of error guess
 Expressing map values as rates, shares, or per-project averages rather than raw counts so regions with more contracts or larger populations do not visually dominate the map by size alone.
 _Avoid_: Raw count shading
 
+**Completion window**:
+The dates between which a project had to finish to appear in the source (`2022-07-01` to `2025-05-30`). Older projects are listed only if they finished late enough to fall inside it, and unfinished projects are never listed.
+_Avoid_: Partial reporting
+
 **Coverage bias**:
-A distortion in trends caused by uneven data collection across years or regions (such as partial reporting in `2018-2020` and `2025`), where low counts reflect missing records rather than real-world drops.
+A distortion caused when a dataset leaves out part of what it seems to cover, so low counts reflect missing records rather than real-world drops. Here the cause is the **Completion window**.
 _Avoid_: Data gap guess
 
 **IQR (Interquartile Range)**:

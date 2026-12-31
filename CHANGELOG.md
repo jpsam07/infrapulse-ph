@@ -5,6 +5,11 @@ All notable changes to InfraPulse PH are documented here. Entries are grouped by
 ## [Unreleased]
 
 ### Fixed
+- **Completion window (`ADR-0017`):** The site and docs now say that the source lists only projects completed from July 2022 to May 2025, and show the late rate without the 135 projects due before then (`8.07%` instead of `9.25%`).
+- **Project and contract counts (`ADR-0017`):** Rows are called projects (`9,855`), separate from distinct contracts (`9,698`).
+- **Regional map:** Official region boundaries replace hand-drawn shapes. BARMM appears in gray because the source files no projects under it.
+- **Data date:** The site shows when the source was last edited instead of the export date.
+- **Findings:** Removed the retired `55.66%` late claim from the summary.
 - **Lateness (`ADR-0016`):** A schedule variance of 0 or +1 day now counts as on time, and headlines count delays over 30 days.
 - **Audit flags:** The tile counts only overages above 1% of budget, plus region mismatches.
 - **Setup and deploy:** `make verify` no longer requires the `openspec` CLI, and browser tests gate each deploy.

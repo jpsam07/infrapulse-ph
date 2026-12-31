@@ -109,3 +109,9 @@
 ## [2027-01-01] update | One-day schedule tolerance (ADR-0016)
 - Disposition: Updated
 - Updated: Flood-control EDA data story
+
+## [2027-01-01] ingest | Completion window and contract counts (ADR-0017)
+- Disposition: Updated
+- Raw: raw/eda/2027-01-01-completion-window-and-contract-counts.md
+- Updated: Flood-control EDA data story
+- Updated: index.md
