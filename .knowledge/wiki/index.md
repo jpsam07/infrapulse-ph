@@ -22,7 +22,7 @@ Accepted architecture decision records (ADRs) and six-layer system boundaries.
 
 | Article | Summary | Updated |
 |---|---|---|
-| [Accepted architecture decisions and layers](architecture/accepted-decisions-and-layers.md) | ADRs 0001 to 0017, Two-Tier Execution Contract, dbt Gold semantic serving, Reverse ETL, ML/NLP/LLM separation | 2026-12-31 |
+| [Accepted architecture decisions and layers](architecture/accepted-decisions-and-layers.md) | ADRs 0001 to 0018, Two-Tier Execution Contract, dbt Gold semantic serving, Reverse ETL, ML/NLP/LLM separation | 2026-12-31 |
 | [Phase 11 orchestration, governance, IaC, and PySpark parity](architecture/phase-11-orchestration-governance-and-spark.md) | Dagster assets, medallion ETL template, PySpark parity, OpenLineage, OPA, OpenTofu, OTel/Prometheus, Docker Compose profiles, chaos suite | 2026-12-31 |
 
 ## warehouse

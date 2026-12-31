@@ -12,6 +12,7 @@ InfraPulse PH follows a strict branch promotion model so `main` stays deployable
 | `fix/<slug>` | Defect fix | `dev` | `dev` |
 | `docs/<slug>` | Documentation-only change | `dev` | `dev` |
 | `chore/<slug>` | Tooling, harness, CI, or dependency update | `dev` | `dev` |
+| `dependabot/*` | Automated dependency update | `dev` | `dev` |
 
 Promotion path: `feat|fix|docs|chore/<slug> -> dev -> main`. Never merge a feature branch directly into `main`.
 
@@ -19,7 +20,7 @@ Promotion path: `feat|fix|docs|chore/<slug> -> dev -> main`. Never merge a featu
 
 Run `bash tool/check_promotion_policy.sh` locally and in `.github/workflows/promotion-policy.yml` to verify:
 
-- Branch naming matches allowed patterns (`main`, `dev`, `feat/*`, `fix/*`, `docs/*`, `chore/*`).
+- Branch naming matches allowed patterns (`main`, `dev`, `feat/*`, `fix/*`, `docs/*`, `chore/*`, and `dependabot/*` for pull requests).
 - Direct commits to `main` are blocked unless promoting from `dev`.
 - Pull requests targeting `main` originate from `dev`.
 

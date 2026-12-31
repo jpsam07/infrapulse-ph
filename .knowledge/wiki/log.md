@@ -115,3 +115,9 @@
 - Raw: raw/eda/2027-01-01-completion-window-and-contract-counts.md
 - Updated: Flood-control EDA data story
 - Updated: index.md
+
+## [2027-01-01] ingest | Production hardening (ADR-0018)
+- Disposition: Updated
+- Raw: raw/architecture/2027-01-01-production-hardening.md
+- Updated: Accepted architecture decisions and layers
+- Updated: index.md
