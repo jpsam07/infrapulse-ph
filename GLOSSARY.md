@@ -187,11 +187,11 @@ A compact, pre-exported JSON bundle derived from the **Gold layer** so the portf
 _Avoid_: Mock JSON
 
 **Two-Tier Execution Contract**:
-An architectural operating model that keeps Tier 1 (embedded DuckDB, `dbt-duckdb`, zero-JVM `delta-rs`, offline AI/IR evals, static GitHub Pages) `$0`, zero-daemon, and fast for CI and public demos while offering an opt-in Tier 2 Docker Compose stack (`--profile lakehouse` and `--profile governance`) for production cloud parity.
+An architectural operating model that keeps Tier 1 (embedded DuckDB, `dbt-duckdb`, zero-JVM `delta-rs`, offline AI/IR evals, static GitHub Pages) `$0`, zero-daemon, and fast for CI and public demos while offering an opt-in Tier 2 Docker Compose stack (`--profile lakehouse` and `--profile observability`) for production cloud parity.
 _Avoid_: Local-only hack
 
 **Unity Catalog OSS**:
-An open-source (Apache-2.0) multimodal data and AI catalog providing a three-level namespace (`catalog.schema.table`), table metadata discovery, and centralized governance parity with Databricks Unity Catalog.
+An open-source (Apache-2.0) multimodal data and AI catalog providing a three-level namespace (`catalog.schema.table`), table metadata discovery, and centralized governance parity with Databricks Unity Catalog. InfraPulse PH evaluated it in `ADR-0012` and does not run it.
 _Avoid_: Folder listing
 
 ## Applied AI and evaluation
@@ -201,7 +201,7 @@ The alignment between a model's stated confidence percentage and how often its p
 _Avoid_: Score tuning
 
 **Cost-matrix threshold**:
-The decision probability cutoff (`tau*`) chosen to maximize net operational value by weighing the real cost of a missed high-risk project against the cost of reviewing a false alarm.
+The decision probability cutoff (`tau*`) chosen to maximize net operational value by weighing the assumed cost of a missed high-risk project against the cost of reviewing a false alarm. It is chosen on validation data, never on the test year.
 _Avoid_: Arbitrary 0.5 cutoff
 
 **Drift monitoring (PSI and KS)**:
@@ -209,7 +209,7 @@ Measuring whether incoming feature or prediction distributions have shifted away
 _Avoid_: Accuracy guesswork
 
 **Evaluation set**:
-A stratified, human-labeled dataset of real **Flood-control project** records used to measure classification quality and catch accuracy drops offline.
+A stratified set of 150 real **Flood-control project** records with rule-derived labels, used offline to catch changes in classifier behavior. It measures agreement with the rules, not accuracy.
 _Avoid_: Test prompt list
 
 **Expected Calibration Error (ECE)**:
@@ -219,6 +219,10 @@ _Avoid_: Error score
 **Human-review queue**:
 A persistent triage queue for **Flood-control project** records routed to a human analyst due to low model confidence, high contract value, cost exceeding **ABC**, or **PSGC region mismatch**.
 _Avoid_: Manual bucket
+
+**Blind sample**:
+A random set of contracts labeled without seeing any classifier output, used to estimate accuracy. The current labels come from an AI model and still need a human check.
+_Avoid_: Rule-derived labels
 
 **Hybrid search (Reciprocal Rank Fusion)**:
 A retrieval strategy that combines exact lexical search (BM25 keyword matching) with semantic vector search (dense embeddings) and merges both ranked lists via Reciprocal Rank Fusion (`1 / (k + rank)`) so neither exact identifiers nor conceptual queries are missed.

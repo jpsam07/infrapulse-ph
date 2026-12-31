@@ -54,15 +54,13 @@ test.describe('InfraPulse PH portfolio data app', () => {
     ).toBeVisible();
     await expect(page.locator('[data-chapter-id]')).toHaveCount(6);
     await expect(page.getByText('What this data cannot prove:')).toHaveCount(6);
-    await expect(
-      page.getByRole('link', { name: 'Open interactive Marimo notebook' })
-    ).toHaveAttribute('href', './notebook/');
-    await expect(
-      page.getByRole('link', { name: 'Try the triage simulator in Marimo' })
-    ).toHaveAttribute('href', './notebook/');
-    await expect(
-      page.getByRole('link', { name: 'EDA data story', exact: true })
-    ).toHaveAttribute('href', './notebook/');
+    // Every notebook link has the same label and target, and nothing else points there
+    const notebookLinks = page.getByRole('link', { name: 'Open interactive Marimo notebook' });
+    await expect(notebookLinks).toHaveCount(await page.locator('a[href*="notebook"]').count());
+    expect(await notebookLinks.count()).toBeGreaterThanOrEqual(3);
+    for (const link of await notebookLinks.all()) {
+      await expect(link).toHaveAttribute('href', './notebook/');
+    }
     // No link may point at the retired static export
     await expect(page.locator('a[href*="notebooks/flood-control-story"]')).toHaveCount(0);
 
@@ -140,10 +138,10 @@ test.describe('InfraPulse PH portfolio data app', () => {
     await expect(page.getByRole('heading', { name: 'Executive flood-control ledger' })).toBeVisible();
     await expect(page.getByText('PHP 547.60B')).toBeVisible();
 
-    await expect(page.getByRole('link', { name: 'Open EDA data story' })).toHaveAttribute(
-      'href',
-      './notebook/'
-    );
+    for (const link of await page.locator('a[href*="notebook"]').all()) {
+      await expect(link).toHaveAttribute('href', './notebook/');
+      await expect(link).toHaveText('Open interactive Marimo notebook');
+    }
     await page.getByRole('button', { name: 'Read 60-second guide' }).click();
     await expect(page.getByText('1. Budget ceiling (ABC)')).toBeVisible();
     await page.getByRole('button', { name: 'Hide 60-second guide' }).click();
@@ -201,8 +199,8 @@ test.describe('InfraPulse PH portfolio data app', () => {
     ).toBeVisible();
     await expect(page.getByText('98.02%', { exact: true })).toBeVisible();
     await expect(page.getByText(/Classical Tabular ML: Severe schedule delay risk/)).toBeVisible();
-    await expect(page.getByText(/Honest 3-tier work-type classification ladder/)).toBeVisible();
-    await expect(page.getByText(/Full-corpus Hybrid Semantic Search/)).toBeVisible();
+    await expect(page.getByText(/agreement with 150 rule-derived labels/)).toBeVisible();
+    await expect(page.getByText(/Full-corpus contract search/)).toBeVisible();
 
     const abcInput = page.locator('#triage-abc');
     const costInput = page.locator('#triage-cost');
@@ -217,7 +215,7 @@ test.describe('InfraPulse PH portfolio data app', () => {
       .fill('Construction of Flood Mitigation Structure, Phase III');
     await page.getByRole('button', { name: 'Run triage' }).click();
     await expect(page.getByText('Human review required')).toBeVisible();
-    await expectZeroAxeViolations(page, 'AI Triage Lab tab');
+    await expectZeroAxeViolations(page, 'ML & AI Lab tab');
 
     // Zero runtime console or uncaught errors
     expect(consoleErrors).toEqual([]);

@@ -1,6 +1,6 @@
 # 0003: Adopt a 6-class flood-control taxonomy, 150-row real eval set, and 4-trigger human-review escalation
 
-In the Milestone 1 live snapshot, 6,352 of 9,855 projects (64.5%) carry the catch-all DPWH label `Construction of Flood Mitigation Structure`, obscuring what physical infrastructure was actually funded.
+In the Milestone 1 live snapshot, 6,352 of 9,855 projects (64.45%) carry the catch-all DPWH label `Construction of Flood Mitigation Structure`, obscuring what physical infrastructure was actually funded.
 
 We will classify projects from `project_description` and `type_of_work` into a canonical 6-class **Work-type taxonomy**:
 
@@ -24,7 +24,7 @@ A triaged project routes automatically to `human_review_queue` if any of four co
 
 ## Considered options
 
-- **Using raw DPWH `TypeofWork` labels as-is:** Leaves 64.5% of projects in one generic bucket and provides no reusable applied-AI evaluation signal.
+- **Using raw DPWH `TypeofWork` labels as-is:** Leaves 64.45% of projects in one generic bucket and provides no reusable applied-AI evaluation signal.
 - **LLM-only classifier requiring API keys:** Breaks offline reproducibility and violates the 100% free zero-key CI guardrail.
 
 ## Consequences

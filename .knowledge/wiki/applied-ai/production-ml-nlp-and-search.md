@@ -1,7 +1,7 @@
 # Production ML, inferential statistics, 3-tier NLP, and full-corpus search
 
 > Sources: InfraPulse PH Phase C verification receipts (`stats.json`, `ml_risk.json`, `search_eval.json`, `eval.json`), 2026-12-31
-> Raw: [Production lifecycle overhaul verification receipt](../../raw/product/2026-12-31-production-lifecycle-overhaul-verification.md)
+> Raw: [Audit corrections receipt](../../raw/applied-ai/2026-12-31-audit-corrections.md), [Production lifecycle overhaul verification receipt](../../raw/product/2026-12-31-production-lifecycle-overhaul-verification.md)
 > Updated: 2026-12-31
 
 ## Overview
@@ -15,14 +15,14 @@
 
 ## Classical Tabular ML (`src/infrapulse/ml_risk.py`)
 
-- **Task and split:** Predicts severe schedule delay (`schedule_variance_days > 90`) from strictly at-award features in `obt_flood_control_serving` (`<= 2023` train `7,463` rows -> `2024` held-out test `2,353` rows). Automated unit tests reject post-award leakage columns.
-- **Metrics:** Calibrated `HistGradientBoostingClassifier` reaches `0.2429` PR-AUC vs `0.0721` region/work-type heuristic (`+0.1708` lift), `0.8564` ROC-AUC, `0.0225` Brier, and `0.0305` ECE.
-- **Decision policy, explainability, and drift:** Economic cost-matrix threshold `tau* = 0.11` flags `238` contracts (`10.11%`) at `67.8%` recall (`PHP 9.30M` expected net audit value). Surfacing additive per-contract drivers, subgroup slices, PSI/KS drift checks, and `MLflow` logs completes the MLOps loop.
+- **Task and split:** Predicts severe delay (`schedule_variance_days > 90`) from facts known at contract start. Fits on `<= 2022`, chooses the threshold on 2023, refits on `<= 2023` (`6,430` settled rows), and tests once on 2024 (`2,353` rows, `59` severe delays). Contractor history counts only outcomes settled before each start date.
+- **Metrics:** PR-AUC `0.2083` (95% interval `0.1304` to `0.3158`) vs `0.0907` baseline. ROC-AUC `0.8299`, Brier `0.0222`, ECE `0.0176`.
+- **Decision policy:** `tau* = 0.04` flags `640` contracts (`27.20%`) at `76.3%` recall and `7.0%` precision. The peso value (`PHP 3.00M`) rests on assumed costs and turns negative when the benefit is halved, so it is not a saving claim.
 
 ## 3-tier work-type classification and full-corpus search
 
-- **Classification ladder (`150` real contracts):** Tier 0 Heuristic Rules (`0.9802` macro F1, `0.1364` ECE, non-ML baseline), Tier 1 Offline Supervised NLP (`scikit-learn` TF-IDF + Calibrated Logistic Regression: `0.8825` 5-fold OOF / `0.8706` 70/30 holdout, zero overlap), and Tier 2 Pluggable LLM Adapter (`Ollama` / Gemini / Anthropic) scoped strictly to escalated rows with prompt-injection sanitization. Resolved reviews sync back via `infrapulse sync-feedback` to `gold_verified_work_type_overrides`.
-- **Full-corpus Hybrid Search (`9,698` contracts):** Evaluated across all unique contracts in `infrapulse.duckdb` comparing BM25 (`Recall@5 = 1.00`, `MRR = 0.8444`, `NDCG@5 = 0.8788`), Dense SVD-64 (`Recall@5 = 0.3333`), and Hybrid RRF `k = 60` (`Recall@5 = 0.7667`, `MRR = 0.6340`, `NDCG@5 = 0.6550`).
+- **Classification ladder:** Tier 0 rules (`0.9802`) and Tier 1 supervised NLP (`0.8825` 5-fold, `0.8706` holdout) are scored for agreement with 150 rule-derived labels. On 150 other contracts labeled blind by an AI model, Tier 0 scores `0.8933` accuracy (`0.8338` to `0.9333`) and Tier 1 scores `0.8733`. No person has checked those labels. Tier 2 is an optional LLM adapter for escalated rows.
+- **Search (`9,698` contracts, 15 queries):** BM25 is the default (`Recall@5 = 1.00`, `MRR = 0.8444`). Hybrid RRF (`0.7667`) and dense SVD-64 (`0.3333`) stay experimental because dense vectors blur rare place names.
 
 ## See also
 

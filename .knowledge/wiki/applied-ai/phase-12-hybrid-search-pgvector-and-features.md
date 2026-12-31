@@ -16,12 +16,12 @@ Phase 12 delivers `CAP-15` (`ADR-0011`), replacing single-process DuckDB locking
 ## Hybrid Semantic Search and offline IR evaluation gate
 
 - **Retrieval engine:** `src/infrapulse/search.py` fuses Okapi BM25 lexical rankings (with an exact `ContractID` boost) and dense cosine rankings via Reciprocal Rank Fusion (`k = 60`). Tier 1 uses a zero-network 128-dim `blake2b` hashed feature projector with domain concept clusters; Tier 2 optionally enables `sentence-transformers` behind the same `EmbeddingProvider` protocol.
-- **IR benchmark:** `eval/search_queries.jsonl` contains 15 real DPWH flood-control queries (exact contract IDs, barangay/river locations, plain-English domain concepts, and typo-resilience cases) evaluated against the 150-project real corpus. Committed baseline `eval/search_baseline.json` verifies `Recall@5 = 1.0`, `MRR = 1.0`, and `NDCG@5 = 1.0` via `infrapulse eval-search` and offline pytest.
+- **IR benchmark:** `eval/search_queries.jsonl` contains 15 real DPWH flood-control queries (exact contract IDs, barangay/river locations, plain-English domain concepts, and typo-resilience cases) evaluated against the 150-project real corpus. Committed baseline `eval/search_baseline.json` verifies `Recall@5 = 1.0`, `MRR = 1.0`, and `NDCG@5 = 1.0` via `infrapulse eval-search` and offline pytest. **Superseded:** on the full `9,698`-contract corpus hybrid scores `0.7667` and BM25 `1.00`, so BM25 is now the default ([current results](production-ml-nlp-and-search.md)).
 
 ## Delta-pinned feature snapshots, API, and static web app
 
 - **Feature lineage and MLflow OSS:** `src/infrapulse/features.py` (`infrapulse export-features`) exports versioned Parquet snapshots pinned to an exact `delta_table_version` with SHA-256 digests and logs run metadata to `MLflow OSS` HTTP REST in Tier 2 with deterministic local JSONL receipts in Tier 1.
-- **API and static web app:** `src/infrapulse/api.py` (`v0.6.0`, `docs/openapi.json`) exposes `GET /api/v1/search/hybrid` with structured problem-detail errors, OpenTelemetry spans, and Prometheus `/metrics`. `src/infrapulse/export.py` writes `search_eval.json`, powering client-side Hybrid Semantic Search (`web/src/utils/hybridSearch.ts`), IR eval badges (`AiTriageView.tsx`), and governance receipts (`DataQualityView.tsx`) with zero backend dependency (`42 passed, 2 deselected` in pytest; `46/46` dbt; `npm run build` green in `1.82s`).
+- **API and static web app:** `src/infrapulse/api.py` (`docs/openapi.json`) exposes `GET /api/v1/search/hybrid` with structured problem-detail errors, OpenTelemetry spans, and Prometheus `/metrics`. `src/infrapulse/export.py` writes `search_eval.json`, powering client-side Hybrid Semantic Search (`web/src/utils/search.ts`), IR eval badges (`AiTriageView.tsx`), and governance receipts (`DataQualityView.tsx`) with zero backend dependency (`42 passed, 2 deselected` in pytest; `46/46` dbt; `npm run build` green in `1.82s`).
 
 ## See also
 

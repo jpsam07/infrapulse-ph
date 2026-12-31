@@ -1,47 +1,52 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/repo-banner-dark.svg">
-  <img src="docs/assets/brand/repo-banner-light.svg" alt="InfraPulse PH civic-ledger banner summarizing 9,855 validated Philippine flood-control contracts worth PHP 547.60B, governed dbt Gold marts, leakage-free tabular ML, and a 100 percent free open-source stack.">
+  <img src="docs/assets/brand/repo-banner-light.svg" alt="InfraPulse PH banner: 9,855 Philippine flood-control contracts worth PHP 547.60B, 55.66 percent finished late, on a free open-source stack.">
 </picture>
 
 # InfraPulse PH
 
-**Open-source Philippine flood-control data platform uniting a governed `dbt-duckdb` lakehouse, exact `DECIMAL(18,2)` financial reconciliation, inferential statistics, leakage-free tabular ML, an honest 3-tier work-type classification ladder, full-corpus hybrid search, and a dual-theme geospatial civic ledger on a `$0` FOSS stack.**
+**Where did PHP 547.60 billion of Philippine flood-control money go, and did the work finish on time?** InfraPulse PH checks 9,855 public contracts from 2018 to 2025 and publishes the answers for citizens, journalists, and auditors.
 
-InfraPulse PH audits **9,855 real Philippine DPWH flood-control contracts** worth **PHP 547.60 billion** (`2018` to `2025`) against official PSA geographic codes and Open-Meteo historical rainfall with **0.00 PHP centavo drift**. Tier 1 runs 100% offline in under 15 seconds (`$0/month` on GitHub Pages); opt-in Tier 2 Docker Compose adds `SeaweedFS`, `PostgreSQL 17 + pgvector`, `Dagster`, `MLflow OSS`, `Apache Superset`, `Marquez`, `OPA`, and `Prometheus`, plus bounded local `PySpark` parity (`pytest -m spark`).
+- **55.66% of contracts finished late.** That is 5,483 projects, and the longest delay is 1,628 days.
+- **64.45% share one vague label.** 6,352 contracts say only "Construction of Flood Mitigation Structure", so the public cannot tell what was built.
+- **116 contracts cost over 1% more than their approved budget.** Together they are worth PHP 6.07 billion. This is a signal to review, not proof of wrongdoing.
 
-- **Live civic-ledger web app:** [https://jpsam07.github.io/infrapulse-ph/](https://jpsam07.github.io/infrapulse-ph/) (zero login, Light and Dark modes, WCAG 2.2 AA).
-- **Live browser-executed Marimo WASM notebook:** [https://jpsam07.github.io/infrapulse-ph/notebook/](https://jpsam07.github.io/infrapulse-ph/notebook/) (interactive Apache ECharts + visible Python code).
-- **New to Philippine flood-control data or this repo?** Follow the 5-minute tutorial in [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md).
-- **Want the civic analytical findings directly?** Read [docs/FINDINGS.md](docs/FINDINGS.md).
-- **Interactive architecture explorers:** Open [end-to-end-dataflow.html](web/public/diagrams/end-to-end-dataflow.html) or [warehouse-erd.html](web/public/diagrams/warehouse-erd.html) in any browser.
+**[Open the live app](https://jpsam07.github.io/infrapulse-ph/)** | [Open interactive Marimo notebook](https://jpsam07.github.io/infrapulse-ph/notebook/) | [Read the findings](docs/FINDINGS.md)
 
-## Interactive civic-ledger preview
+Built by **Joaquin Paulo Samson**, IT professional working in Python, SQL, and data: [portfolio](https://jpsam07.github.io/) | [GitHub](https://github.com/jpsam07)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/overview-dark.png">
-  <img src="docs/assets/screenshots/overview-light.png" alt="InfraPulse PH Overview displaying PHP 547.60B awarded contract cost across 9,855 projects, normalized Leaflet Philippine regional choropleth with paired sorted bars, mix-rate inferential callout, and rainfall versus regional spend scatter plot.">
+  <img src="docs/assets/screenshots/overview-light.png" alt="InfraPulse PH Overview with total contract cost, a Philippine regional map with paired bars, and a rainfall versus spending chart.">
 </picture>
 
-*Dual-theme WCAG 2.2 AA civic ledger (`Warm Stone Paper` light mode and `Archival Warm Slate` dark mode) across five views: `Story`, `Overview` (with normalized `Leaflet` regional choropleth), `Projects` (cross-filtered ARIA comboboxes), `Data Quality`, and `ML & AI Lab`.*
+## How it works
 
-## Verified analytical and ML receipts
-
-- **Data integrity and financial reconciliation:** `9,855` contracts (`2,409` unique contractors, `PHP 547.60B`) reconciled to `0.00 PHP` centavo drift across `DECIMAL(18,2)` DuckDB and `dbt` Gold marts (`61/61` dbt checks passing). `770` contracts exceed the legal `ABC` ceiling (`116` by `> +1%`, led by `22JA0038` at `+7.72%` and `23I00087` at `+3.26%`), `666` omit municipality, `60` fail PSA PSGC province-to-region mapping (`24EE0036`), and `5,483` (`55.66%`) finished late (up to `+1,628` days on `18EB0118`).
-- **Statistical inference (zero Simpson's reversal):** Decomposing the `+PHP 10.53M` mean contract cost rise from `2021-2022` (`PHP 49.24M`) to `2023-2024` (`PHP 59.77M`) across Joint Venture vs Solo contractors attributes `+PHP 10.60M` to within-group rate increases and `-PHP 0.07M` to mix shift (identity residual `5.33e-15`). National HHI is competitive (`28.99`), while 4 local markets (`>= 20` projects) cross `2,500` (`MUNTINLUPA CITY` `3,055.6`, `APAYAO` `2,834.0`, `IFUGAO` `2,570.1`, `LAS PIÑAS CITY` `2,530.8`).
-- **Classical Tabular ML (leakage-free at-award delay risk):** Predicting severe schedule delay (`> 90 days late`) using strictly at-award features on a chronological out-of-time split (`<= 2023` train `7,463` rows -> `2024` test `2,353` rows), a calibrated `HistGradientBoostingClassifier` improves PR-AUC from `0.0721` (region/work-type heuristic) to `0.2429` (`+0.1708` lift, ROC-AUC `0.8564`, Brier `0.0225`, ECE `0.0305`). At economic threshold `tau* = 0.11`, auditing `10.11%` of contracts (`238` rows) captures `67.8%` of severe delays (`PHP 9.30M` expected net audit value) with per-contract additive drivers and PSI/KS drift checks.
-- **Honest 3-tier work-type classification and Reverse ETL:** `64.45%` of contracts (`6,352`) carry one vague DPWH label (`Construction of Flood Mitigation Structure`). InfraPulse PH separates **Tier 0 Heuristic Rules** (`0.9802` macro F1 on 150 labeled rows), **Tier 1 Offline Supervised NLP** (TF-IDF + Calibrated Logistic Regression scoring `0.8825` 5-fold OOF / `0.8706` 70/30 holdout macro F1 with zero train-test overlap), and **Tier 2 Pluggable LLM Adapter** (strictly for ambiguous/escalated rows, guarded against prompt injection). Resolved human reviews sync back into `dbt` Gold (`gold_verified_work_type_overrides`) and `eval/feedback_labels.jsonl`.
-- **Full-corpus Hybrid Search (`9,698` contracts):** Evaluates lexical BM25 (`Recall@5 = 1.00`, `MRR = 0.8444`), dense TF-IDF SVD-64 (`Recall@5 = 0.3333`), and Hybrid RRF `k = 60` (`Recall@5 = 0.7667`, `MRR = 0.6340`) over the full contract ledger so lexical vs semantic tradeoffs stay transparent.
-
-## Architecture
+1. **Collect:** Python downloads the public contract, geography, and rainfall data and records a SHA-256 hash for each file.
+2. **Check:** Seven data-quality rules quarantine broken rows and flag suspicious ones.
+3. **Model:** DuckDB and dbt build the tables. Totals match the source to the centavo.
+4. **Publish:** GitHub Pages serves a React app from static JSON, with no server and no running cost.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/diagrams/end-to-end-architecture-dark.svg">
-  <img src="docs/assets/diagrams/end-to-end-architecture-light.svg" alt="Five-stage open-source data engineering and applied ML/AI architecture from Philippine public datasets through ODCS/Pydantic contracts, DuckDB and dbt-duckdb Gold marts, statistical and ML evaluation, to Reverse ETL, FastAPI, Superset, and static React/Leaflet/ECharts civic ledger.">
+  <img src="docs/assets/diagrams/end-to-end-architecture-light.svg" alt="Data flow from Philippine public datasets through checks, DuckDB and dbt tables, and evaluation to the API and static web app.">
 </picture>
 
-Every export, API endpoint, ML feature snapshot, and UI view reads from one governed semantic layer: `dbt-duckdb` Gold marts and `obt_flood_control_serving`. Resolved human-review overrides flow back from the SQLAlchemy OLTP queue (`human_review_queue`) into `gold_verified_work_type_overrides` via `infrapulse sync-feedback`.
+## What the models can and cannot do
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the complete 5-stage Data Engineering Lifecycle, DS/ML/AI architecture, and Cloud-to-FOSS equivalence with monthly operating cost estimates.
+| Model | Result | Limit |
+|---|---|---|
+| **Severe delay risk** (over 90 days late) | PR-AUC `0.2083` (95% interval `0.1304` to `0.3158`) vs `0.0907` for regional averages, on 2024 contracts the model never saw | Only 59 severe delays in the test year. About 1 flag in 14 is correct, so it orders reviews and does not decide them |
+| **Work-type rules** (6 classes) | Match `147` of `150` stored labels | Those labels follow the same keywords as the rules, so this is agreement, not accuracy. On [150 other contracts labeled blind by an AI model](eval/README.md), the rules score `89.3%` accuracy (95% interval `83.4%` to `93.3%`). No person has checked those labels |
+| **Contract search** | BM25 finds the right contract in its top 5 for all 15 test queries | Hybrid search scored lower (`0.7667`), so BM25 is the default. Fifteen queries is a small test |
+
+[docs/METHODOLOGY.md](docs/METHODOLOGY.md) explains the data splits, intervals, and assumptions.
+
+## Core and optional parts
+
+**Core, used by the live site:** Python, DuckDB, dbt, scikit-learn, React, and GitHub Actions.
+
+**Optional experiments, not needed for 9,855 rows:** Delta Lake, PySpark, Dagster, PostgreSQL with pgvector, MLflow, Superset, OPA, OpenTofu, Marquez, and Prometheus. They run locally to test how the design would extend to larger data. [docs/DESIGN-TRADEOFFS.md](docs/DESIGN-TRADEOFFS.md) explains each choice.
 
 ## Real public data sources and licenses
 
@@ -75,7 +80,7 @@ uv run infrapulse export-notebook
 cd web && npm install && npm run dev
 ```
 
-### 4. Start Tier 2 local lakehouse and BI services (optional Docker Compose)
+### 4. Optional experiments (Docker Compose)
 
 ```bash
 make lakehouse-up       # SeaweedFS, Postgres 17 + pgvector, Dagster, MLflow OSS, Apache Superset, FastAPI
@@ -85,7 +90,11 @@ make spark-test         # Bounded local PySpark batch + Structured Streaming par
 
 ## Documentation map (Diataxis)
 
-- **Tutorials:** [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md) (5-minute domain and local setup walkthrough) | [notebooks/01_flood_control_story.py](notebooks/01_flood_control_story.py) (interactive Marimo EDA notebook)
+- **Tutorials:** [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md) (5-minute domain and local setup walkthrough) | [interactive Marimo notebook](https://jpsam07.github.io/infrapulse-ph/notebook/) ([source](notebooks/01_flood_control_story.py))
 - **How-to guides:** [docs/RUNBOOK.md](docs/RUNBOOK.md) (refresh, incident recovery, Docker profiles) | [docs/GIT-WORKFLOW.md](docs/GIT-WORKFLOW.md) (branch promotion policy)
-- **Explanations:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (5-stage DE + ML/AI lifecycle, Cloud-to-FOSS equivalence, FinOps TCO) | [docs/DESIGN-TRADEOFFS.md](docs/DESIGN-TRADEOFFS.md) (engineering tradeoffs and production scorecard) | [docs/METHODOLOGY.md](docs/METHODOLOGY.md) (EDA, statistical inference, ML/NLP/LLM separation, geospatial honesty) | [docs/FINDINGS.md](docs/FINDINGS.md) (frozen civic analytical brief) | [docs/adr/README.md](docs/adr/README.md) (`14` ADRs)
+- **Explanations:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (system design and running costs) | [docs/DESIGN-TRADEOFFS.md](docs/DESIGN-TRADEOFFS.md) (engineering tradeoffs and production scorecard) | [docs/METHODOLOGY.md](docs/METHODOLOGY.md) (EDA, statistical inference, ML/NLP/LLM separation, geospatial honesty) | [docs/FINDINGS.md](docs/FINDINGS.md) (frozen civic analytical brief) | [docs/adr/README.md](docs/adr/README.md) (`15` ADRs)
 - **Reference:** [PRODUCT.md](PRODUCT.md) | [CAPABILITY-MAP.md](CAPABILITY-MAP.md) | [DESIGN.md](DESIGN.md) | [GLOSSARY.md](GLOSSARY.md) | [docs/DATA.md](docs/DATA.md) | [docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md) | [docs/SOURCE_TO_TARGET_MAPPING.md](docs/SOURCE_TO_TARGET_MAPPING.md) | [docs/BRD-FRD.md](docs/BRD-FRD.md) | [docs/openapi.json](docs/openapi.json) | [eval/README.md](eval/README.md) | [CHANGELOG.md](CHANGELOG.md)
+
+## License
+
+The code is available under the [MIT License](LICENSE). The datasets keep the licenses listed above.

@@ -2,7 +2,7 @@
 
 **Bottom line:** Across **9,855 validated DPWH flood-control contracts** worth **PHP 547.60 billion**, public spending grew sharply in `2023-2024` due to higher per-contract prices across both Solo and Joint Venture awards (not a shift toward Joint Ventures). While the national contractor market is competitive (`HHI = 28.99`), four local markets cross the high-concentration threshold (`HHI >= 2,500`), `55.66%` of contracts finished behind schedule, and `64.45%` carry one vague work-type label that obscures what physical infrastructure was built.
 
-All numbers below come directly from governed `dbt-duckdb` Gold marts (`obt_flood_control_serving`), `eda.json`, `stats.json`, and `ml_risk.json`. Every anomaly is an objective data-quality or statistical audit signal, not a legal finding.
+All numbers below come directly from governed `dbt-duckdb` Gold marts (`obt_flood_control_serving`), `eda.json`, `stats.json`, and `ml_risk.json`. Explore them in the [interactive Marimo notebook](https://jpsam07.github.io/infrapulse-ph/notebook/). Every anomaly is an objective data-quality or statistical audit signal, not a legal finding.
 
 ## 1. What: Scale, coverage bias, and data integrity
 
@@ -25,7 +25,7 @@ All numbers below come directly from governed `dbt-duckdb` Gold marts (`obt_floo
 
 ## 4. Now what: Actionable audit and engineering recommendations
 
-1. **Prioritize at-award delay audits using the calibrated ML queue (`tau* = 0.11`):** Auditing the top `10.11%` highest-risk 2024 contracts (`238` contracts) flagged strictly from at-award features captures **`67.8%`** of severe delays (`> 90 days late`), delivering **`+0.1708` PR-AUC lift** over region/work-type heuristics (`0.2429` vs `0.0721`) and an estimated **`PHP 9.30M`** net audit value.
+1. **Use the delay model to order reviews, not to replace them:** At the threshold chosen on 2023 data, it flags `640` of the 2024 contracts (`27.20%`) and catches `76.3%` of severe delays (95% interval `65.4%` to `87.3%`). Only about 1 flag in 14 is a severe delay. It ranks better than region and work-type averages (PR-AUC `0.2083` (95% interval `0.1304` to `0.3158`) vs `0.0907`), but the test year has only `59` severe delays. See [METHODOLOGY.md](METHODOLOGY.md) for limits.
 2. **Focus fiscal variance reviews on the `116` material over-ABC contracts (`> +1%`):** Filtering out the `509` centavo-rounding rows concentrates reviewer hours on the `PHP 6.07B` subset where reported cost materially exceeds the RA 9184/12009 ceiling.
 3. **Require physical structure codes and PSGC validation at tender publication:** Enforcing structured work-type codes (revetment, floodwall, pumping station, slope protection, dredging, dike) and PSA PSGC province-to-region lookup at data entry would eliminate `60` geographic errors and `64.45%` label opacity at the source.
 4. **Close the human-review loop:** As reviewers resolve escalated items in `human_review_queue`, run `infrapulse sync-feedback` to write verified labels back into `gold_verified_work_type_overrides` and `eval/feedback_labels.jsonl`, improving Tier 1 Supervised NLP coverage over time.

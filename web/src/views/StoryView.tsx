@@ -249,7 +249,7 @@ export function StoryView({
         ];
       case 'ch6':
         return [
-          { label: 'Eval Macro F1', value: evalReport.macro_f1.toFixed(4) },
+          { label: 'Rule agreement F1', value: evalReport.macro_f1.toFixed(4) },
           { label: 'Full-ledger escalated', value: `${eda.full_ledger_triage.escalated_pct.toFixed(2)}%` },
           { label: 'Auto-approved', value: eda.full_ledger_triage.auto_approved_count.toLocaleString() },
         ];
@@ -925,14 +925,14 @@ export function StoryView({
                 Chapter 6 of 6
               </span>
               <span className="px-2 py-0.5 rounded-full text-[11px] uppercase tracking-wider font-medium bg-ok-bg text-ok-ink">
-                Macro F1 {evalReport.macro_f1.toFixed(4)}
+                Rule agreement F1 {evalReport.macro_f1.toFixed(4)}
               </span>
             </div>
 
             <h2 id="ch6-heading" className="font-editorial text-xl font-semibold text-ink-primary">
               Rainfall vs spend, and reading{' '}
               {eda.full_ledger_triage.generic_type_of_work_count.toLocaleString()} generic titles
-              safely with AI and humans
+              with rules and human review
             </h2>
 
             <p className="text-sm font-medium text-ink-primary">
@@ -943,7 +943,7 @@ export function StoryView({
                 {eda.full_ledger_triage.generic_type_of_work_count.toLocaleString()}
               </span>{' '}
               contracts ({eda.full_ledger_triage.generic_type_of_work_pct.toFixed(2)}%) share one
-              vague label, our evaluated AI triage routes{' '}
+              vague label, our rule-based triage routes{' '}
               <span className="font-mono-tabular">
                 {eda.full_ledger_triage.escalated_count.toLocaleString()}
               </span>{' '}
@@ -958,12 +958,11 @@ export function StoryView({
               Pairing Open-Meteo daily precipitation and PAGASA &gt;= 50 mm heavy-rain days with
               regional spend raises practical budget questions, while noting that flat, populated
               river basins (like Pampanga and Bulacan in Region III) flood from upstream mountain
-              runoff even when local rain is lower. On our 150-row hand-labeled evaluation set, the
-              6-class classifier scores{' '}
-              <span className="font-mono-tabular">{evalReport.macro_f1.toFixed(4)}</span> Macro F1
-              and <span className="font-mono-tabular">{evalReport.expected_calibration_error.toFixed(4)}</span>{' '}
-              ECE ({evalReport.escalation_rate_pct.toFixed(2)}% escalated, catching all 3 errors
-              below 80% confidence). Running that exact model across all 9,855 contracts
+              runoff even when local rain is lower. The 6-class rules agree with
+              150 rule-derived labels at{' '}
+              <span className="font-mono-tabular">{evalReport.macro_f1.toFixed(4)}</span> Macro F1.
+              That checks stability, not accuracy. The ML &amp; AI Lab shows a separate blind check. Running
+              the same rules across all 9,855 contracts
               auto-approves{' '}
               <span className="font-mono-tabular">
                 {eda.full_ledger_triage.auto_approved_count.toLocaleString()}
@@ -976,7 +975,7 @@ export function StoryView({
               over-ABC, 599 high-value (&gt;= PHP 100M), and 60 PSGC mismatch triggers.
             </p>
 
-            <div className="rounded border border-hairline bg-canvas p-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div className="rounded border border-hairline bg-canvas p-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
               <TermExplainer
                 label="PAGASA >= 50 mm"
                 term="PAGASA >= 50 mm"
@@ -985,12 +984,7 @@ export function StoryView({
               <TermExplainer
                 label="Macro F1"
                 term="Macro F1"
-                explanation="Unweighted average accuracy balance across all 6 flood-control classes, giving rare categories like dredging equal weight to large ones."
-              />
-              <TermExplainer
-                label="ECE"
-                term="ECE"
-                explanation="Expected Calibration Error measures how closely predicted confidence matches real-world accuracy. Lower values mean confidence scores are trustworthy."
+                explanation="Average score across all 6 flood-control classes, weighted equally. Here it measures agreement with rule-derived labels, not accuracy."
               />
             </div>
 
@@ -1009,7 +1003,7 @@ export function StoryView({
                 onClick={() => onNavigate('ai')}
                 className="min-h-[44px] px-4 rounded bg-active text-on-active text-xs font-semibold cursor-pointer hover:opacity-90 transition-opacity"
               >
-                Open AI Triage Lab
+                Open ML &amp; AI Lab
               </button>
               <a
                 href={NOTEBOOK_URL}
@@ -1017,7 +1011,7 @@ export function StoryView({
                 rel="noopener noreferrer"
                 className="min-h-[44px] px-4 inline-flex items-center rounded border border-hairline bg-card text-ink-primary text-xs font-semibold hover:bg-subtle transition-colors"
               >
-                Try the triage simulator in Marimo
+                Open interactive Marimo notebook
               </a>
             </div>
           </article>

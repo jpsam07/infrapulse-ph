@@ -6,7 +6,7 @@
 
 ## Overview
 
-Phase 11 delivers `CAP-13` and `CAP-14` (`ADR-0010`, `ADR-0012`), adding Tier 2 Dagster software-defined assets, config-driven reusable medallion ETL templates, bounded local PySpark batch and Structured Streaming parity, runtime OpenLineage v2 events, OPA Rego RBAC/masking policies, OpenTofu HCL for SeaweedFS, FastAPI OpenTelemetry and Prometheus telemetry, composable Docker Compose profiles, and automated chaos recovery tests while keeping default Tier 1 CI zero-JVM and under 15 seconds.
+Phase 11 delivers `CAP-13` and `CAP-14` (`ADR-0010`, `ADR-0012`), adding Tier 2 Dagster software-defined assets, config-driven reusable medallion ETL templates, bounded local PySpark batch and Structured Streaming parity, runtime OpenLineage v2 events, OPA Rego RBAC/masking policies, OpenTofu HCL for SeaweedFS, FastAPI OpenTelemetry and Prometheus telemetry, composable Docker Compose profiles, and automated chaos recovery tests while keeping default Tier 1 CI zero-JVM.
 
 ## Orchestration, templates, and PySpark parity (CAP-13)
 
@@ -18,7 +18,7 @@ Phase 11 delivers `CAP-13` and `CAP-14` (`ADR-0010`, `ADR-0012`), adding Tier 2 
 
 - **Runtime OpenLineage v2:** `src/infrapulse/openlineage_emitter.py` emits `START`, `COMPLETE`, and `FAIL` JSONL events carrying `schema`, `columnLineage` (from `src/infrapulse/lineage.py`), and `errorMessage` facets, with best-effort Marquez HTTP delivery when `OPENLINEAGE_URL` is configured.
 - **OPA Rego and OpenTofu HCL:** `policies/opa/lakehouse_access.rego` and unit tests enforce default-deny RBAC and column masking across `public_viewer`, `auditor`, and `platform_admin`. `infra/opentofu/` declares `bronze`, `silver`, `gold`, `quarantine`, and `lakehouse` SeaweedFS buckets with versioning, lifecycle expiration, and least-privilege policies using `TF_VAR_*` inputs.
-- **API telemetry and Docker Compose:** `src/infrapulse/api.py` wraps requests in OpenTelemetry spans (`opentelemetry-api==1.46.2`, `opentelemetry-sdk==1.46.2`) and serves isolated-registry Prometheus `/metrics` (`prometheus-client==0.27.0`). `docker-compose.yml` splits opt-in Tier 2 services into `--profile lakehouse` (`seaweedfs`, `postgres` with `pgvector:pg17`, `api`, `dagster`, `mlflow`) and `--profile governance` (`unity-catalog`, `marquez`, `opa`, `prometheus`), verified via `docker compose --profile lakehouse --profile governance config`.
+- **API telemetry and Docker Compose:** `src/infrapulse/api.py` wraps requests in OpenTelemetry spans (`opentelemetry-api==1.46.2`, `opentelemetry-sdk==1.46.2`) and serves isolated-registry Prometheus `/metrics` (`prometheus-client==0.27.0`). `docker-compose.yml` splits opt-in Tier 2 services into `--profile lakehouse` (`seaweedfs`, `postgres` with `pgvector:pg17`, `api`, `dagster`, `mlflow`) and `--profile governance` (`unity-catalog`, `marquez`, `opa`, `prometheus`), verified via `docker compose --profile lakehouse --profile governance config`. `ADR-0013` later replaced the second profile with `--profile observability` (`marquez`, `opa`, `prometheus`) and removed `unity-catalog`.
 - **Chaos recovery:** `tests/test_chaos_recovery.py` verifies AWAP rollback on injected audit failure (with OpenLineage `FAIL` event), poison-pill quarantine isolation with `0.00` PHP drift, and idempotent retry recovery after a simulated Bronze crash.
 
 ## See also

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import * as echarts from 'echarts';
+import type * as echarts from 'echarts';
+import { init } from '../utils/echarts';
 
 interface EChartBoxProps {
   option: echarts.EChartsOption;
@@ -19,7 +20,7 @@ export function EChartBox({ option, height = 320, ariaLabel }: EChartBoxProps) {
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const instance = echarts.init(el);
+    const instance = init(el);
     chartRef.current = instance;
     instance.setOption({ animation: !prefersReduced, ...option });
 

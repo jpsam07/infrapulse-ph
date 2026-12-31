@@ -4,6 +4,8 @@ In Phases 3 to 9, dataset schemas and SLA thresholds were hardcoded in Python (`
 
 We will adopt a minimum viable 100% FOSS governance plane split cleanly across our Two-Tier Execution Contract. In Tier 1 (offline, zero-daemon), contracts move to versioned **Open Data Contract Standard (ODCS)** YAML (`contracts/bettergov_flood_control.odcs.yaml`), pipeline runs emit runtime **OpenLineage** JSON events (`START`, `COMPLETE`, `FAIL` with schema and column-lineage facets), **OPA** Rego policies (`policies/opa/`) are unit-tested against role-based access and column-masking rules, FastAPI exposes **OpenTelemetry** spans and **Prometheus `/metrics`**, and **OpenTofu** HCL (`infra/opentofu/`) defines SeaweedFS buckets and least-privilege policies. In Tier 2 (`--profile governance`), opt-in containers run **Unity Catalog OSS** (`infrapulse.silver.*` three-level namespace), **Marquez** (OpenLineage UI), an OPA server, and Prometheus.
 
+**Amendment (2026-12-31, `ADR-0013`):** The profile is now `--profile observability` (`make observability-up`) and runs Marquez, OPA, and Prometheus. The Unity Catalog OSS container was removed because nothing registered tables in it.
+
 ## Considered options
 
 - **Run Unity Catalog OSS, Marquez, OPA, and Prometheus in the default profile:** Increases baseline RAM past 4 GB and slows local iteration for contributors who only need the core lakehouse.

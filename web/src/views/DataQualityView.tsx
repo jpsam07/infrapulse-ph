@@ -26,7 +26,7 @@ export function DataQualityView({ dq, summary, lineage, searchEval }: DataQualit
           Data quality, provenance, and lineage monitor
         </h1>
         <p className="text-sm text-ink-secondary">
-          Every public spreadsheet passes 6 automated checks: broken math stops in Quarantine, while
+          Every public spreadsheet passes 7 automated checks: broken math stops in Quarantine, while
           real-world budget and geography anomalies stay visible for public audit.
         </p>
       </div>

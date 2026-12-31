@@ -22,7 +22,7 @@ Accepted architecture decision records (ADRs) and six-layer system boundaries.
 
 | Article | Summary | Updated |
 |---|---|---|
-| [Accepted architecture decisions and layers](architecture/accepted-decisions-and-layers.md) | ADRs 0001 to 0014, Two-Tier Execution Contract, dbt Gold semantic serving, Reverse ETL, ML/NLP/LLM separation | 2026-12-31 |
+| [Accepted architecture decisions and layers](architecture/accepted-decisions-and-layers.md) | ADRs 0001 to 0015, Two-Tier Execution Contract, dbt Gold semantic serving, Reverse ETL, ML/NLP/LLM separation | 2026-12-31 |
 | [Phase 11 orchestration, governance, IaC, and PySpark parity](architecture/phase-11-orchestration-governance-and-spark.md) | Dagster assets, medallion ETL template, PySpark parity, OpenLineage, OPA, OpenTofu, OTel/Prometheus, Docker Compose profiles, chaos suite | 2026-12-31 |
 
 ## warehouse
@@ -41,9 +41,9 @@ Verified 6-class AI triage evaluation metrics, Hybrid Semantic Search IR benchma
 
 | Article | Summary | Updated |
 |---|---|---|
-| [AI triage evaluation and FastAPI](applied-ai/triage-eval-and-api.md) | 0.9802 macro F1, 0.1364 ECE, 28.67% escalation, 3 misclassified rows, and `/api/v1` endpoints | 2026-12-28 |
-| [Phase 12 Hybrid Semantic Search, pgvector OLTP, and Delta feature store](applied-ai/phase-12-hybrid-search-pgvector-and-features.md) | SQLAlchemy 2.0 + Alembic stores, BM25 + dense + RRF (`Recall@5`/`MRR`/`NDCG@5` = 1.0), Delta-pinned features + MLflow, `/api/v1/search/hybrid`, and web receipts | 2026-12-31 |
-| [Production ML, inferential statistics, 3-tier NLP, and full-corpus search](applied-ai/production-ml-nlp-and-search.md) | Mix-rate decomposition, leakage-free delay ML (`0.2429` PR-AUC, `tau* = 0.11`, drift), 3-tier NLP, full-corpus `9,698` search | 2026-12-31 |
+| [AI triage evaluation and FastAPI](applied-ai/triage-eval-and-api.md) | 0.9802 F1 agreement with rule-derived labels, 28.67% escalation, and `/api/v1` endpoints | 2026-12-28 |
+| [Phase 12 Hybrid Semantic Search, pgvector OLTP, and Delta feature store](applied-ai/phase-12-hybrid-search-pgvector-and-features.md) | SQLAlchemy 2.0 + Alembic stores, BM25 + dense + RRF (scores superseded), Delta-pinned features + MLflow, `/api/v1/search/hybrid`, and web receipts | 2026-12-31 |
+| [Production ML, inferential statistics, 3-tier NLP, and full-corpus search](applied-ai/production-ml-nlp-and-search.md) | Mix-rate decomposition, point-in-time delay ML (`0.2083` PR-AUC, `0.1304` to `0.3158`), rule-agreement scores, BM25 default search | 2026-12-31 |
 
 ## eda
 

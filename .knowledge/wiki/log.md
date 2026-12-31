@@ -96,3 +96,12 @@
 - Updated: Accepted architecture decisions and layers
 - Updated: Civic-ledger web application
 - Updated: index.md
+
+## [2026-12-31] ingest | Audit corrections (ADR-0015)
+- Disposition: Updated
+- Raw: raw/applied-ai/2026-12-31-audit-corrections.md
+- Updated: Production ML, inferential statistics, 3-tier NLP, and full-corpus search
+- Updated: AI triage evaluation and FastAPI
+- Updated: Accepted architecture decisions and layers
+- Updated: Civic-ledger web application
+- Updated: index.md

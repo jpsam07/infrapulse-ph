@@ -13,6 +13,7 @@ import duckdb
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, inspect
+from sqlalchemy.pool import NullPool
 
 from infrapulse.api import create_app
 from infrapulse.features import export_feature_snapshot
@@ -54,7 +55,7 @@ def test_alembic_upgrade_downgrade_and_reupgrade_sqlite(tmp_path: Path) -> None:
     )
     assert up.returncode == 0, up.stderr
 
-    engine = create_engine(url, future=True)
+    engine = create_engine(url, future=True, poolclass=NullPool)
     tables = set(inspect(engine).get_table_names())
     assert {"human_review_queue", "review_audit_log", "project_embeddings"}.issubset(tables)
 
@@ -239,6 +240,11 @@ def test_fastapi_hybrid_search_and_review_audit_endpoints(tmp_path: Path) -> Non
     assert "rrf_score" in body["items"][0]
     assert "bm25_rank" in body["items"][0]
     assert "dense_rank" in body["items"][0]
+
+    default = client.get("/api/v1/search", params={"q": "flood control", "limit": 5}).json()
+    assert default["mode"] == "bm25"
+    assert default["items"][0]["bm25_rank"] == 1
+    assert default["items"][0]["dense_rank"] is None
 
     # 2. Invalid empty query returns RFC 7807 ProblemDetail
     bad = client.get("/api/v1/search/hybrid", params={"q": ""})

@@ -3,7 +3,7 @@
   "info": {
     "title": "InfraPulse PH API",
     "description": "Philippine public flood-control infrastructure warehouse, data-quality audit, evaluated AI work-type triage, transactional human-in-the-loop review, Hybrid Semantic Search (BM25 + dense + RRF), and observability API.",
-    "version": "0.6.0"
+    "version": "2.0.0"
   },
   "paths": {
     "/health": {
@@ -390,12 +390,89 @@
         }
       }
     },
+    "/api/v1/search": {
+      "get": {
+        "tags": [
+          "Search"
+        ],
+        "summary": "Search Bm25",
+        "description": "Default search. BM25 beats hybrid on the committed 15-query evaluation set.",
+        "operationId": "search_bm25_api_v1_search_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Contract ID, location, or flood-control search query",
+              "title": "Q"
+            },
+            "description": "Contract ID, location, or flood-control search query"
+          },
+          {
+            "name": "region_key",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region Key"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 10,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Search Bm25 Api V1 Search Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/search/hybrid": {
       "get": {
         "tags": [
           "Hybrid Search"
         ],
         "summary": "Search Hybrid",
+        "description": "Experimental: BM25 plus dense vectors fused with RRF. Scores below BM25 alone so far.",
         "operationId": "search_hybrid_api_v1_search_hybrid_get",
         "parameters": [
           {

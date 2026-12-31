@@ -313,7 +313,13 @@ def export_bi_artifacts(
         dq_rule_counts = [
             {"rule_name": r[0], "severity": r[1], "count": int(r[2])}
             for r in con.execute(
-                "SELECT rule_name, severity, COUNT(*) FROM dq_findings GROUP BY 1, 2 ORDER BY 3 DESC"
+                """
+                SELECT rule_name, severity, COUNT(*)
+                FROM dq_findings
+                WHERE batch_id = (SELECT batch_id FROM meta_dq_runs ORDER BY evaluated_at DESC LIMIT 1)
+                GROUP BY 1, 2
+                ORDER BY 3 DESC, 1
+                """
             ).fetchall()
         ]
         quarantine_sample = [
@@ -325,7 +331,12 @@ def export_bi_artifacts(
                 "reason": r[4],
             }
             for r in con.execute(
-                "SELECT batch_id, global_id, contract_id, rule_name, reason FROM quarantine_projects LIMIT 100"
+                """
+                SELECT batch_id, global_id, contract_id, rule_name, reason
+                FROM quarantine_projects
+                WHERE batch_id = (SELECT batch_id FROM meta_dq_runs ORDER BY evaluated_at DESC LIMIT 1)
+                LIMIT 100
+                """
             ).fetchall()
         ]
         (web_dir / "dq.json").write_text(

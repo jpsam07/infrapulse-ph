@@ -20,9 +20,9 @@ jobs:
   build-and-export:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
 
@@ -36,14 +36,15 @@ jobs:
           uv run dbt build --project-dir dbt --profiles-dir dbt
           uv run infrapulse export-bi
           mkdir -p web/public/data
-          cp data/exports/web/summary.json data/exports/web/projects.json data/exports/web/dq.json data/exports/web/eda.json web/public/data/
+          cp data/exports/web/*.json web/public/data/
           cp eval/baseline.json web/public/data/eval.json
+          cp eval/blind_baseline.json web/public/data/blind_eval.json
           cp data/exports/lineage_manifest.json web/public/data/lineage.json
 
       - name: Build browser-executed Marimo html-wasm notebook into web/public/notebook
         run: uv run infrapulse export-notebook
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
@@ -53,12 +54,15 @@ jobs:
         working-directory: web
         run: npm ci && npm run build
 
-      - name: Verify Marimo WASM notebook and legacy redirect exist in web/dist
+      - name: Verify notebook, legacy redirect, and every data file the app fetches exist in web/dist
         run: |
           test -f web/dist/notebook/index.html
           test -f web/dist/notebooks/flood-control-story.html
+          for f in summary projects dq eda stats ml_risk search_eval eval blind_eval lineage; do
+            test -s "web/dist/data/$f.json" || { echo "Missing web/dist/data/$f.json" >&2; exit 1; }
+          done
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: web/dist
 
@@ -70,4 +74,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

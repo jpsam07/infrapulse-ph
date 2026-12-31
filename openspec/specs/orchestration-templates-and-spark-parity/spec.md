@@ -40,4 +40,4 @@ The system SHALL provide `src/infrapulse/spark_runner.py` and `tests/test_spark_
 
 #### Scenario: Default Tier 1 pytest excludes spark tests
 - **WHEN** a contributor or CI runs default `uv run pytest -v` without `-m spark`
-- **THEN** `@pytest.mark.spark` tests are deselected automatically so Tier 1 CI stays zero-JVM and under 15 seconds
+- **THEN** `@pytest.mark.spark` tests are deselected automatically so Tier 1 CI stays zero-JVM
