@@ -88,3 +88,11 @@
 - Raw: raw/product/2026-12-31-phase13-executive-packaging-and-vault-sync.md
 - Created: Phase 13 executive packaging, Archify diagrams, and vault sync
 - Updated: index.md
+
+## [2026-12-31] ingest | Production lifecycle overhaul (Phases A through F, ADR-0013 & ADR-0014)
+- Disposition: New + Updated
+- Raw: raw/product/2026-12-31-production-lifecycle-overhaul-verification.md
+- Created: Production ML, inferential statistics, 3-tier NLP, and full-corpus search
+- Updated: Accepted architecture decisions and layers
+- Updated: Civic-ledger web application
+- Updated: index.md

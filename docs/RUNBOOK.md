@@ -8,19 +8,17 @@ Run from the repository root:
 
 ```bash
 uv run infrapulse fetch
-uv run infrapulse build --enforce-sla
-uv run dbt build --project-dir dbt --profiles-dir dbt
-uv run infrapulse export-bi
+make full-refresh
 uv run infrapulse eval --check-baseline eval/baseline.json
+uv run infrapulse eval-ml --check-baseline eval/ml_baseline.json
+uv run infrapulse eval-search --check-baseline eval/search_baseline.json
 ```
 
-Sync the exported Gold JSON snapshots and build the browser-executed Marimo WASM notebook (`--mode run --show-code` with 9 interactive Apache ECharts charts) when developing (`npm run dev`) or previewing (`npm run preview`) locally:
+`make full-refresh` runs `infrapulse build --enforce-sla`, `infrapulse sync-feedback` (Reverse ETL from `human_review_queue` to Gold overrides), `dbt build` (`61/61` checks), and `infrapulse export-bi --require-dbt`.
+
+Sync the browser-executed Marimo WASM notebook (`--mode run --show-code`) when developing (`npm run dev`) or previewing (`npm run preview`) locally:
 
 ```bash
-mkdir -p web/public/data
-cp data/exports/web/summary.json data/exports/web/eda.json data/exports/web/projects.json data/exports/web/dq.json web/public/data/
-cp eval/baseline.json web/public/data/eval.json
-cp data/exports/lineage_manifest.json web/public/data/lineage.json
 uv run infrapulse export-notebook
 cd web && npm run build && npm run preview
 ```
@@ -35,10 +33,11 @@ Local development:
 uv run uvicorn infrapulse.api:app --host 127.0.0.1 --port 8000
 ```
 
-Docker container:
+Docker Compose profiles:
 
 ```bash
-docker compose up --build
+make lakehouse-up       # SeaweedFS, Postgres 17 + pgvector, Dagster, MLflow OSS, Apache Superset, FastAPI
+make observability-up   # Adds Marquez (OpenLineage), OPA, and Prometheus
 curl -f http://127.0.0.1:8000/health
 curl -f http://127.0.0.1:8000/ready
 ```

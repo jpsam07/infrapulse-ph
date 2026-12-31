@@ -13,7 +13,7 @@ Read these three files first (combined budget stays under 500 lines):
 Load deeper docs only when the task enters their scope:
 
 - Product scope, personas, KPIs, and non-goals: [PRODUCT.md](PRODUCT.md)
-- Plain-English domain primer and interview defense: [docs/START-HERE.md](docs/START-HERE.md), [docs/WHY-AND-HOW.md](docs/WHY-AND-HOW.md), [docs/INTERVIEW-PLAYBOOK.md](docs/INTERVIEW-PLAYBOOK.md)
+- Plain-English tutorial, tradeoffs, methodology, and findings: [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md), [docs/DESIGN-TRADEOFFS.md](docs/DESIGN-TRADEOFFS.md), [docs/METHODOLOGY.md](docs/METHODOLOGY.md), [docs/FINDINGS.md](docs/FINDINGS.md)
 - Module boundaries, ownership, and build DAG: [CAPABILITY-MAP.md](CAPABILITY-MAP.md)
 - Canonical domain vocabulary: [GLOSSARY.md](GLOSSARY.md)
 - UI design system and WCAG rules (Phase 2+): [DESIGN.md](DESIGN.md)

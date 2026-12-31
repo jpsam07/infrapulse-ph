@@ -70,10 +70,10 @@ Color is a scarce semantic resource. Never use saturated brand colors for large 
 - **Bento cards:** `background: var(--surface-card)`, `border: 1px solid var(--border-hairline)`, `border-radius: 8px`, internal padding `20px` to `24px`. Zero heavy drop shadows (`shadow-md`, `shadow-lg`, `shadow-xl` are banned).
 - **Navigation (Trunk Test compliant):** Persistent top header displaying the custom InfraPulse PH SVG logo mark, site identity (`InfraPulse PH`), verified snapshot pill (`9,855 Contracts`), five top-level tabs with clear active state, and the Sun/Moon Light/Dark theme toggle:
   1. `Story` (Phased plain-English EDA scrollytelling with sticky ECharts visuals, honest caveats, and deep links into explorer views)
-  2. `Overview` (Executive KPIs, regional spend vs rainfall, contractor HHI)
+  2. `Overview` (Executive KPIs, normalized `Leaflet` regional choropleth with interval toggle and paired sorted bars, mix-rate inferential callout, regional spend vs rainfall scatter with direct outlier labels)
   3. `Projects` (Deterministic faceted combobox explorer across all 9,855 validated projects)
   4. `Data Quality` (6-rule DQ gate pass rates, SLA run history, quarantine log, SHA-256 provenance, column lineage)
-  5. `AI Triage Lab` (Confusion matrix, per-class precision/recall, ISO 4217 formatted currency simulator and 4-trigger escalation)
+  5. `ML & AI Lab` (Classical Tabular ML delay-risk evaluator + additive drivers + drift monitor, 3-tier work-type classification ladder + live ISO 4217 4-trigger simulator, and full-corpus Hybrid Search benchmark)
 - **No dev-only controls in public UI:** Never expose local server URL inputs or debug toggles in the public navigation bar.
 
 ## Chart, search, and form ergonomics
@@ -99,3 +99,15 @@ Color is a scarce semantic resource. Never use saturated brand colors for large 
 - Zero emojis in UI copy, headings, table cells, or alt text.
 - Zero placeholder data ("Acme Builders", "Lorem ipsum", fabricated KPIs). Every rendered number traces back to `data/exports/` or the live FastAPI backend.
 - Zero `rounded-full` primary buttons or oversized pill cards (pills reserved strictly for compact status tags).
+
+## Brand identity and logo assets
+
+The InfraPulse PH mark combines a three-column civic-ledger frame (Bronze, Silver, Gold) intersected by an ascending pulse waveform in Spend Blue and Rainfall Teal. Maintain clear space equal to at least `25%` of mark width on all sides; never apply drop shadows, glows, gradients, or stretched aspect ratios.
+
+| Asset | Path | Purpose |
+|---|---|---|
+| Standalone mark | `docs/assets/brand/logo-mark.svg` | Header icon, square avatars, small lockups |
+| Light / Dark wordmark | `docs/assets/brand/logo-light.svg`, `logo-dark.svg` | Light and Dark documentation lockups |
+| README hero banner | `docs/assets/brand/repo-banner-light.svg`, `repo-banner-dark.svg` | GitHub README top banner |
+| GitHub social preview | `docs/assets/brand/social-preview.png` | GitHub repository social preview (`1280x640`) |
+| Web favicon & OG card | `web/public/favicon.svg`, `web/public/og-image.png` | Browser tabs, bookmarks, link previews (`1200x630`) |

@@ -21,7 +21,7 @@
   <rect width="1280" height="604" rx="12" fill="#F8F7F4"/>
   <rect width="1280" height="604" rx="12" fill="url(#cloud-to-oss-equivalence-light-dots)"/>
   <rect x="1" y="1" width="1278" height="602" rx="11" fill="none" stroke="#E4E2DC" stroke-width="1.2"/>
-  <text x="36" y="38" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11" font-weight="600" letter-spacing="1.2" fill="#1B5E9E">CLOUD-TO-FOSS ROSETTA STONE &amp; FINOPS TCO</text>
+  <text x="36" y="38" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11" font-weight="600" letter-spacing="1.2" fill="#1B5E9E">CLOUD EQUIVALENCE &amp; OPERATING COST (FOSS)</text>
   <text x="36" y="68" font-family="Georgia, 'Newsreader', serif" font-size="25" font-weight="600" fill="#14171A">Enterprise Cloud Capabilities Mapped to 100% Open-Source Equivalents</text>
   <text x="36" y="90" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="13" fill="#4F565E">Open wire protocols (S3, Delta/Iceberg, SQL, OpenLineage, OTLP, Rego) preserve cloud portability at $0/month Tier 1 cost.</text>
   <text x="48" y="132" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#697077">CAPABILITY LAYER</text>
@@ -47,14 +47,14 @@
   <text x="312" y="280" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11.5" fill="#14171A">dbt Cloud + MWAA / Workflows</text>
   <path d="M 686 276 L 722 276" fill="none" stroke="#0F766E" stroke-width="1.6" marker-end="url(#cloud-to-oss-equivalence-light-arr-teal)"/>
   <rect x="724" y="254" width="520" height="44" rx="6" fill="#E6F4EA" stroke="#1E603A" stroke-width="1.2"/>
-  <text x="738" y="280" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#14171A">dbt-duckdb (46 tests) + Dagster + GH Actions</text>
+  <text x="738" y="280" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#14171A">dbt-duckdb (61/61) + Dagster + GH Actions</text>
   <rect x="36" y="308" width="244" height="44" rx="6" fill="#F2F0EC" stroke="#C8C4BA" stroke-width="1"/>
   <text x="50" y="334" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="12.5" font-weight="600" fill="#14171A">Catalog + Lineage</text>
   <rect x="298" y="308" width="388" height="44" rx="6" fill="#FEF3C7" stroke="#92400E" stroke-width="1.1"/>
   <text x="312" y="334" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11.5" fill="#14171A">Unity Catalog / Glue + Purview</text>
   <path d="M 686 330 L 722 330" fill="none" stroke="#0F766E" stroke-width="1.6" marker-end="url(#cloud-to-oss-equivalence-light-arr-teal)"/>
   <rect x="724" y="308" width="520" height="44" rx="6" fill="#E6F4EA" stroke="#1E603A" stroke-width="1.2"/>
-  <text x="738" y="334" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#14171A">OpenLineage v2 + Unity Catalog OSS + Marquez</text>
+  <text x="738" y="334" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#14171A">OpenLineage v2 + Marquez + OPA + Superset</text>
   <rect x="36" y="362" width="244" height="44" rx="6" fill="#F2F0EC" stroke="#C8C4BA" stroke-width="1"/>
   <text x="50" y="388" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="12.5" font-weight="600" fill="#14171A">Policy + IaC</text>
   <rect x="298" y="362" width="388" height="44" rx="6" fill="#FEF3C7" stroke="#92400E" stroke-width="1.1"/>
