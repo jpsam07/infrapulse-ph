@@ -6,7 +6,7 @@
 
 ## Overview
 
-Architecture Decision Records 0001 to 0018 (0016 and 0018 are still proposed) set InfraPulse PH's Two-Tier Execution Contract on a 100% free open-source stack from public dataset acquisition, zero-JVM Delta Lake storage, and governed `dbt` Gold semantic serving through leakage-free ML/NLP, Reverse ETL feedback, and static geospatial web serving.
+Eighteen accepted Architecture Decision Records (ADRs 0001 to 0018) set InfraPulse PH's Two-Tier Execution Contract on a 100% free open-source stack from public dataset acquisition, zero-JVM Delta Lake storage, and governed `dbt` Gold semantic serving through leakage-free ML/NLP, Reverse ETL feedback, and static geospatial web serving.
 
 ## Accepted decisions
 
@@ -25,9 +25,9 @@ Architecture Decision Records 0001 to 0018 (0016 and 0018 are still proposed) se
 13. **ADR-0013 (`dbt` Gold semantic serving and closed-loop Reverse ETL):** Establishes `dbt` Gold marts and `obt_flood_control_serving` (`61/61` checks, `0.00 PHP` drift) as the sole semantic serving source via `src/infrapulse/semantic.py`, adds `infrapulse sync-feedback` writing resolved human reviews to `gold_verified_work_type_overrides`, adds Delta `compact_and_vacuum()`, and right-sizes Tier 2 Compose (`Apache Superset` in `--profile lakehouse`, wired `--profile observability`).
 14. **ADR-0014 (Applied DS, ML, NLP, and LLM separation):** Separates deterministic heuristics (`0.9802` agreement F1 with rule-derived labels), inferential statistics (`stats.py`), Classical Tabular ML (`ml_risk.py`, corrected to `0.2083` vs `0.0907` PR-AUC by `ADR-0015`), offline Supervised NLP (`0.8825` OOF / `0.8706` holdout), LLM escalation with prompt-injection guard, and full-corpus `9,698`-contract hybrid search evaluation.
 15. **ADR-0015 (Point-in-time evaluation and BM25 default):** Chooses the threshold on 2023, uses only outcomes settled at scoring time, reports classifier scores as rule agreement, and makes BM25 the default search.
-16. **ADR-0016 (One-day schedule tolerance, proposed):** Counts 0 and +1 day as on time and headlines delays over 30 days.
+16. **ADR-0016 (One-day schedule tolerance):** Counts 0 and +1 day as on time and headlines delays over 30 days.
 17. **ADR-0017 (Completion window and project grain):** States that the source lists only projects completed `2022-07-01` to `2025-05-30`, and calls rows projects (`9,855`) apart from contracts (`9,698`).
-18. **ADR-0018 (API key, proposed):** Protects review, quarantine, LLM triage, and retraining endpoints with `X-API-Key`. The Docker image refuses them when no key is configured.
+18. **ADR-0018 (API key):** Protects review, quarantine, LLM triage, and retraining endpoints with `X-API-Key`. The Docker image refuses them when no key is configured.
 
 ## Six-layer stack
 
