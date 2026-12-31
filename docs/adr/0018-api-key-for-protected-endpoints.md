@@ -1,6 +1,6 @@
 # ADR-0018: Protect writes and costly endpoints with one API key
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2027-01-01
 
 ## Context

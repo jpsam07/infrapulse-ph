@@ -121,3 +121,7 @@
 - Raw: raw/architecture/2027-01-01-production-hardening.md
 - Updated: Accepted architecture decisions and layers
 - Updated: index.md
+
+## [2027-01-01] update | ADRs 0016 to 0018 accepted
+- Disposition: Updated
+- Updated: Accepted architecture decisions and layers
