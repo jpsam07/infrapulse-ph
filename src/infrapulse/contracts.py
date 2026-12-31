@@ -1,35 +1,19 @@
-"""Declarative Pydantic v2 data contracts, schema drift detection, and DQ SLA gates."""
+"""Declarative ODCS YAML and Pydantic v2 data contracts, schema drift detection, reconciliation, and DQ SLA gates."""
 
 from __future__ import annotations
 
 from collections.abc import Sequence
+from decimal import Decimal
+from functools import lru_cache
+from pathlib import Path
 from typing import Any, Literal
 
 import duckdb
+import yaml
 from pydantic import BaseModel, Field
 
-REQUIRED_BETTERGOV_COLUMNS: tuple[str, ...] = (
-    "GlobalID",
-    "InfraYear",
-    "Region",
-    "Province",
-    "Municipality",
-    "ImplementingOffice",
-    "ProjectID",
-    "ProjectDescription",
-    "TypeofWork",
-    "Longitude",
-    "Latitude",
-    "ContractID",
-    "ABC",
-    "ContractCost",
-    "CompletionDateOriginal",
-    "CompletionDateActual",
-    "StartDate",
-    "Contractor",
-    "FundingYear",
-    "LegislativeDistrict",
-    "DistrictEngineeringOffice",
+DEFAULT_ODCS_CONTRACT_PATH = (
+    Path(__file__).resolve().parents[2] / "contracts" / "bettergov_flood_control.odcs.yaml"
 )
 
 REQUIRED_MANIFEST_SOURCES: tuple[str, ...] = (
@@ -46,6 +30,83 @@ class SchemaDriftError(ValueError):
 
 class DQSlaViolationError(RuntimeError):
     """Raised when a pipeline run breaches blocking DQ SLA thresholds under strict enforcement."""
+
+
+class FinancialReconciliationError(RuntimeError):
+    """Raised when centavo-exact DECIMAL(18,2) reconciliation fails across Bronze, Silver, and Quarantine."""
+
+
+class OdcsColumnSpec(BaseModel):
+    """Single column specification in an ODCS YAML contract."""
+
+    name: str = Field(min_length=1)
+    logicalType: str = Field(min_length=1)
+    physicalType: str = Field(min_length=1)
+    required: bool = True
+    primaryKey: bool = False
+
+
+class OdcsTableSpec(BaseModel):
+    """Table/dataset schema entry in an ODCS YAML contract."""
+
+    name: str = Field(min_length=1)
+    physicalType: str = Field(min_length=1)
+    description: str = ""
+    properties: list[OdcsColumnSpec] = Field(min_length=1)
+
+
+class OdcsSlaSpec(BaseModel):
+    """SLA thresholds declared in an ODCS YAML contract."""
+
+    max_quarantine_rate_pct: float = Field(default=5.0, ge=0.0, le=100.0)
+    min_silver_rows: int = Field(default=1, ge=0)
+    warn_psgc_mismatch_pct: float = Field(default=2.0, ge=0.0, le=100.0)
+    warn_cost_exceeds_abc_pct: float = Field(default=10.0, ge=0.0, le=100.0)
+    financial_reconciliation_tolerance_php: Decimal = Field(default=Decimal("0.00"), ge=Decimal("0.00"))
+
+
+class OdcsDataContract(BaseModel):
+    """Versioned Open Data Contract Standard (ODCS v3) contract."""
+
+    apiVersion: str = Field(min_length=1)
+    kind: Literal["DataContract"] = "DataContract"
+    id: str = Field(min_length=1)
+    version: str = Field(min_length=1)
+    status: str = Field(min_length=1)
+    name: str = Field(min_length=1)
+    domain: str = Field(min_length=1)
+    schema_tables: list[OdcsTableSpec] = Field(alias="schema", min_length=1)
+    slaProperties: OdcsSlaSpec
+
+    def required_columns(self, table_name: str = "bettergov_flood_control") -> tuple[str, ...]:
+        for table in self.schema_tables:
+            if table.name == table_name:
+                return tuple(col.name for col in table.properties if col.required)
+        raise KeyError(f"Table '{table_name}' not found in ODCS contract '{self.id}'")
+
+    def to_sla_thresholds(self) -> DQSlaThresholds:
+        return DQSlaThresholds(
+            max_quarantine_rate_pct=self.slaProperties.max_quarantine_rate_pct,
+            min_silver_rows=self.slaProperties.min_silver_rows,
+            warn_psgc_mismatch_pct=self.slaProperties.warn_psgc_mismatch_pct,
+            warn_cost_exceeds_abc_pct=self.slaProperties.warn_cost_exceeds_abc_pct,
+        )
+
+
+@lru_cache(maxsize=4)
+def load_odcs_contract(contract_path: Path = DEFAULT_ODCS_CONTRACT_PATH) -> OdcsDataContract:
+    """Load and validate an ODCS YAML contract from disk."""
+    raw = yaml.safe_load(contract_path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        raise ValueError(f"ODCS contract at {contract_path} must be a YAML mapping")
+    return OdcsDataContract.model_validate(raw)
+
+
+def _default_required_columns() -> tuple[str, ...]:
+    return load_odcs_contract().required_columns("bettergov_flood_control")
+
+
+REQUIRED_BETTERGOV_COLUMNS: tuple[str, ...] = _default_required_columns()
 
 
 class SourceManifestEntry(BaseModel):
@@ -70,12 +131,41 @@ class ProvenanceManifest(BaseModel):
 
 
 class DQSlaThresholds(BaseModel):
-    """ADR-0002 SLA gate thresholds for blocking failures and hygiene warnings."""
+    """ADR-0002 / ODCS SLA gate thresholds for blocking failures and hygiene warnings."""
 
     max_quarantine_rate_pct: float = Field(default=5.0, ge=0.0, le=100.0)
     min_silver_rows: int = Field(default=1, ge=0)
     warn_psgc_mismatch_pct: float = Field(default=2.0, ge=0.0, le=100.0)
     warn_cost_exceeds_abc_pct: float = Field(default=10.0, ge=0.0, le=100.0)
+
+
+class FinancialReconciliationResult(BaseModel):
+    """Centavo-exact DECIMAL(18,2) conservation receipt across Bronze, Silver, and Quarantine."""
+
+    bronze_parseable_abc_php: Decimal
+    silver_abc_php: Decimal
+    quarantine_parseable_abc_php: Decimal
+    abc_diff_php: Decimal
+    bronze_parseable_cost_php: Decimal
+    silver_cost_php: Decimal
+    quarantine_parseable_cost_php: Decimal
+    cost_diff_php: Decimal
+    tolerance_php: Decimal = Decimal("0.00")
+    reconciled: bool
+
+    def to_json_dict(self) -> dict[str, Any]:
+        return {
+            "bronze_parseable_abc_php": f"{self.bronze_parseable_abc_php:.2f}",
+            "silver_abc_php": f"{self.silver_abc_php:.2f}",
+            "quarantine_parseable_abc_php": f"{self.quarantine_parseable_abc_php:.2f}",
+            "abc_diff_php": f"{self.abc_diff_php:.2f}",
+            "bronze_parseable_cost_php": f"{self.bronze_parseable_cost_php:.2f}",
+            "silver_cost_php": f"{self.silver_cost_php:.2f}",
+            "quarantine_parseable_cost_php": f"{self.quarantine_parseable_cost_php:.2f}",
+            "cost_diff_php": f"{self.cost_diff_php:.2f}",
+            "tolerance_php": f"{self.tolerance_php:.2f}",
+            "reconciled": self.reconciled,
+        }
 
 
 class DQSlaEvaluation(BaseModel):
@@ -104,13 +194,20 @@ class SqlAssertionResult(BaseModel):
     detail: str
 
 
-def validate_csv_schema(headers: Sequence[str]) -> list[str]:
-    """Return missing required BetterGov CSV columns; raises SchemaDriftError if any are missing."""
+def validate_csv_schema(
+    headers: Sequence[str],
+    contract: OdcsDataContract | None = None,
+) -> list[str]:
+    """Return missing required BetterGov CSV columns from ODCS YAML; raises SchemaDriftError if any are missing."""
+    active_contract = contract or load_odcs_contract()
+    required = active_contract.required_columns("bettergov_flood_control")
     present = {h.strip() for h in headers if h}
-    missing = [col for col in REQUIRED_BETTERGOV_COLUMNS if col not in present]
+    missing = [col for col in required if col not in present]
     if missing:
         raise SchemaDriftError(
-            f"BetterGov CSV schema drift detected; missing required columns: {', '.join(missing)}"
+            f"BetterGov CSV schema drift detected against ODCS contract "
+            f"'{active_contract.id}@{active_contract.version}'; "
+            f"missing required columns: {', '.join(missing)}"
         )
     return missing
 
@@ -125,8 +222,8 @@ def evaluate_dq_sla(
     cost_exceeds_abc_count: int,
     thresholds: DQSlaThresholds | None = None,
 ) -> DQSlaEvaluation:
-    """Evaluate batch counts against ADR-0002 blocking and warning SLA thresholds."""
-    limits = thresholds or DQSlaThresholds()
+    """Evaluate batch counts against ODCS/ADR-0002 blocking and warning SLA thresholds."""
+    limits = thresholds or load_odcs_contract().to_sla_thresholds()
     quarantine_rate_pct = round((100.0 * quarantined_rows / bronze_rows), 4) if bronze_rows > 0 else 0.0
     psgc_mismatch_pct = round((100.0 * psgc_mismatch_count / silver_rows), 4) if silver_rows > 0 else 0.0
     cost_exceeds_abc_pct = round((100.0 * cost_exceeds_abc_count / silver_rows), 4) if silver_rows > 0 else 0.0
@@ -193,6 +290,11 @@ def run_warehouse_sql_assertions(con: duckdb.DuckDBPyConnection) -> list[SqlAsse
             "silver_positive_amounts",
             "SELECT COUNT(*) FROM silver_flood_projects WHERE abc_php IS NULL OR abc_php <= 0 OR contract_cost_php IS NULL OR contract_cost_php <= 0",
             "Every Silver project must have positive abc_php and contract_cost_php",
+        ),
+        (
+            "silver_exact_decimal_types",
+            "SELECT COUNT(*) FROM duckdb_columns() WHERE table_name = 'silver_flood_projects' AND column_name IN ('abc_php', 'contract_cost_php') AND data_type <> 'DECIMAL(18,2)'",
+            "abc_php and contract_cost_php in silver_flood_projects must be exact DECIMAL(18,2)",
         ),
         (
             "silver_valid_date_order",

@@ -61,3 +61,11 @@
 - Updated: Civic-ledger web application
 - Updated: Accepted architecture decisions and layers
 - Updated: Flood-control EDA data story
+
+## [2026-12-31] ingest | Phase 10 lakehouse core, ODCS YAML, DECIMAL(18,2) AWAP, dlt, delta-rs + Iceberg, SCD2, and cumulative marts
+- Disposition: New
+- Raw: raw/warehouse/2026-12-31-phase10-lakehouse-and-financial-integrity.md
+- Raw: raw/architecture/phase10-foss-deps-receipt.json
+- Raw: raw/architecture/2026-12-31-adrs-0008-to-0012-summary.md
+- Created: Phase 10 lakehouse core and financial integrity
+- Updated: Accepted architecture decisions and layers
