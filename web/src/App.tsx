@@ -6,7 +6,9 @@ import type {
   DqData,
   EdaReport,
   EvalReport,
+  InferentialStatsReport,
   LineageManifest,
+  MlRiskReport,
   ProjectDeepLinkFilter,
   ProjectRecord,
   RawProjectsPayload,
@@ -25,7 +27,7 @@ const NAV_TABS: { id: ActiveTab; label: string }[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'projects', label: 'Projects' },
   { id: 'dq', label: 'Data Quality' },
-  { id: 'ai', label: 'AI Triage Lab' },
+  { id: 'ai', label: 'ML & AI Lab' },
 ];
 
 const OPTIONAL_DEV_API_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
@@ -41,6 +43,8 @@ export function App() {
   const [evalReport, setEvalReport] = useState<EvalReport | null>(null);
   const [lineage, setLineage] = useState<LineageManifest | null>(null);
   const [searchEval, setSearchEval] = useState<SearchEvalBundle | null>(null);
+  const [mlRisk, setMlRisk] = useState<MlRiskReport | null>(null);
+  const [statsReport, setStatsReport] = useState<InferentialStatsReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -59,7 +63,7 @@ export function App() {
     let cancelled = false;
     async function load() {
       try {
-        const [sumRes, edaRes, projRes, dqRes, evalRes, linRes, searchEvalRes] = await Promise.all([
+        const [sumRes, edaRes, projRes, dqRes, evalRes, linRes, searchEvalRes, mlRes, statsRes] = await Promise.all([
           fetch('./data/summary.json'),
           fetch('./data/eda.json'),
           fetch('./data/projects.json'),
@@ -67,6 +71,8 @@ export function App() {
           fetch('./data/eval.json'),
           fetch('./data/lineage.json'),
           fetch('./data/search_eval.json'),
+          fetch('./data/ml_risk.json'),
+          fetch('./data/stats.json'),
         ]);
         if (!sumRes.ok || !edaRes.ok || !projRes.ok || !dqRes.ok || !evalRes.ok) {
           throw new Error('Static Gold snapshot files could not be loaded.');
@@ -82,6 +88,8 @@ export function App() {
         const searchEvalJson = searchEvalRes.ok
           ? ((await searchEvalRes.json()) as SearchEvalBundle)
           : null;
+        const mlJson = mlRes.ok ? ((await mlRes.json()) as MlRiskReport) : null;
+        const statsJson = statsRes.ok ? ((await statsRes.json()) as InferentialStatsReport) : null;
 
         if (!cancelled) {
           setSummary(sumJson);
@@ -91,6 +99,8 @@ export function App() {
           setEvalReport(evalJson);
           setLineage(linJson);
           setSearchEval(searchEvalJson);
+          setMlRisk(mlJson);
+          setStatsReport(statsJson);
           setLoading(false);
         }
       } catch (err) {
@@ -229,7 +239,11 @@ export function App() {
               />
             )}
             {activeTab === 'overview' && (
-              <OverviewView summary={summary} chartPalette={chartPalette} />
+              <OverviewView
+                summary={summary}
+                statsReport={statsReport}
+                chartPalette={chartPalette}
+              />
             )}
             {activeTab === 'projects' && (
               <ProjectsView projects={projects} initialFilter={projectsPreset} />
@@ -245,6 +259,7 @@ export function App() {
             {activeTab === 'ai' && (
               <AiTriageView
                 evalReport={evalReport}
+                mlRisk={mlRisk}
                 projects={projects}
                 searchEval={searchEval}
                 liveApiBaseUrl={OPTIONAL_DEV_API_URL}

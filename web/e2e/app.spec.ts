@@ -150,6 +150,14 @@ test.describe('InfraPulse PH portfolio data app', () => {
 
     await page.getByRole('button', { name: 'Explain HHI' }).click();
     await expect(page.getByText(/Herfindahl-Hirschman Index measures market share/)).toBeVisible();
+    await expect(
+      page.locator('[aria-label="Interactive Leaflet choropleth map of Philippine administrative regions"]')
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Equal interval' }).click();
+    await expect(page.getByRole('button', { name: 'Equal interval' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
     await expectZeroAxeViolations(page, 'Overview tab');
 
     // 3. Projects & Anomaly Explorer (deterministic faceted comboboxes)
@@ -183,13 +191,18 @@ test.describe('InfraPulse PH portfolio data app', () => {
     await expect(page.getByText('bettergov_flood_control.csv')).toBeVisible();
     await expectZeroAxeViolations(page, 'Data Quality tab');
 
-    // 5. AI Evaluation & Human-in-the-Loop Triage Lab (ISO 4217 live currency formatting)
-    await page.getByRole('button', { name: 'AI Triage Lab', exact: true }).click();
+    // 5. ML & AI Lab (Classical ML + 3-tier classification + full-corpus Hybrid Search + ISO 4217)
+    await page.getByRole('button', { name: 'ML & AI Lab', exact: true }).click();
     await expect(page.locator('h1')).toHaveCount(1);
     await expect(
-      page.getByRole('heading', { name: 'AI evaluation and human-in-the-loop triage lab' })
+      page.getByRole('heading', {
+        name: 'ML & AI Lab: Classical tabular risk, 3-tier classification, and full-corpus search',
+      })
     ).toBeVisible();
-    await expect(page.getByText('98.02%')).toBeVisible();
+    await expect(page.getByText('98.02%', { exact: true })).toBeVisible();
+    await expect(page.getByText(/Classical Tabular ML: Severe schedule delay risk/)).toBeVisible();
+    await expect(page.getByText(/Honest 3-tier work-type classification ladder/)).toBeVisible();
+    await expect(page.getByText(/Full-corpus Hybrid Semantic Search/)).toBeVisible();
 
     const abcInput = page.locator('#triage-abc');
     const costInput = page.locator('#triage-cost');
