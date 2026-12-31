@@ -10,9 +10,9 @@ Public Philippine flood-control spreadsheets contain real defects that distort a
 
 ## Delivered platform surfaces
 
-1. **Medallion warehouse and contracts (`src/infrapulse/`, `dbt/`):** SHA-256 provenance manifests, Bronze/Silver/Gold DuckDB star schema, 6-rule DQ gate with quarantine isolation, Pydantic v2 contracts, SQL assertions, `dbt-duckdb` models with 21 tests, and Parquet/CSV/JSON exports.
-2. **Evaluated applied AI and API (`triage.py`, `eval.py`, `api.py`):** 6-class structure taxonomy evaluated on 150 hand-labeled real contracts (`0.9802` Macro F1), 4-trigger human-review queue, and FastAPI `/api/v1` with RFC 7807 errors.
-3. **Interactive civic-ledger web app and EDA story (`web/`, `notebooks/`):** Static React + TypeScript + ECharts app with Light/Dark WCAG 2.2 AA themes, browser-executed Marimo `html-wasm` (`--mode run --show-code`) EDA notebook at `/notebook/` with 9 interactive Apache ECharts visuals (`notebooks/01_flood_control_story.py`, with legacy redirect and Vite dev routing), and phased plain-English scrollytelling backed by verified Gold JSON receipts (`ADR-0006`, `ADR-0007`).
+1. **Governed lakehouse and semantic truth (`src/infrapulse/`, `dbt/`):** SHA-256 provenance manifests, ODCS v3 YAML + Pydantic v2 contracts, `dlt` incremental merge, exact `DECIMAL(18,2)` DuckDB + zero-JVM `delta-rs` (`compact_and_vacuum()`) + Iceberg v2 export, `dbt-duckdb` Gold marts (`61/61` checks including `obt_flood_control_serving`, SCD2, cumulative awards, and `gold_verified_work_type_overrides`), and `infrapulse sync-feedback` Reverse ETL (`ADR-0013`).
+2. **Applied DS, Classical ML, 3-tier NLP, and Hybrid Search (`stats.py`, `ml_risk.py`, `triage.py`, `search.py`, `api.py`):** Mix-rate decomposition, bootstrap CIs, FDR permutation tests, leakage-free at-award Severe Delay Risk (`0.2429` vs `0.0721` PR-AUC, `tau* = 0.11`, PSI/KS drift), honest 3-tier classification ladder (Heuristic / Supervised NLP / LLM), full-corpus `9,698`-contract hybrid search, and FastAPI `/api/v1` with OTel/Prometheus (`ADR-0014`).
+3. **Geospatial civic ledger, BI, and Marimo WASM (`web/`, `notebooks/`, `docker-compose.yml`):** Static React + TypeScript + `Leaflet` + Apache ECharts app (`Story`, `Overview` + normalized regional choropleth, `Projects`, `Data Quality`, `ML & AI Lab`), browser-executed Marimo WASM `/notebook/`, and opt-in Tier 2 `Apache Superset` + `Dagster` + `PostgreSQL 17 + pgvector` + `MLflow OSS` + `Marquez`/`OPA`/`Prometheus`.
 
 ## Real public data sources
 

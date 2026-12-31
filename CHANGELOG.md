@@ -2,6 +2,22 @@
 
 All notable changes to InfraPulse PH are documented here. Entries are grouped by user impact following Keep a Changelog and Semantic Versioning.
 
+## [2.0.0] - 2026-12-31
+
+### Added
+- **Governed `dbt` semantic serving and Reverse ETL (`ADR-0013`):** Added `dbt/models/marts/obt_flood_control_serving.sql`, `gold_verified_work_type_overrides.sql`, `assert_obt_matches_fact_centavos.sql` (`61/61` dbt checks passing), `src/infrapulse/semantic.py`, `infrapulse sync-feedback`, Delta `compact_and_vacuum()`, standardized four lifecycle timestamps, and wired `--use-dlt` ingestion.
+- **Inferential statistics and leakage-free Classical Tabular ML (`ADR-0014`):** Added `src/infrapulse/stats.py` (mix-rate decomposition residual `5.33e-15`, bootstrap 95% CIs, Benjamini-Hochberg FDR permutation tests) and `src/infrapulse/ml_risk.py` (chronological `<= 2023 -> 2024` Severe Delay Risk: PR-AUC `0.0721 -> 0.2429`, ROC-AUC `0.8564`, `tau* = 0.11`, additive per-contract drivers, PSI/KS drift, MLflow logging).
+- **Honest 3-tier classification ladder and full-corpus Hybrid Search:** Separated Tier 0 Heuristic Rules (`0.9802` macro F1), Tier 1 Offline Supervised NLP (`0.8825` 5-fold OOF / `0.8706` 70/30 holdout macro F1), and Tier 2 Pluggable LLM Adapter with prompt-injection guard; upgraded `search.py` evaluation to the full `9,698`-contract corpus comparing BM25, Dense SVD-64, and Hybrid RRF.
+- **Geospatial storytelling and `ML & AI Lab` UI:** Added normalized `Leaflet` (`BSD-2-Clause`) Philippine regional choropleth (`web/src/components/PhilippinesRegionalMap.tsx` + `web/public/geo/ph_regions.geojson`) with interval toggle and paired sorted bar chart, Tell-Show-Why chart titles, direct scatter outlier labels, and 3-panel `ML & AI Lab`.
+- **Diataxis documentation suite:** Published `docs/GETTING-STARTED.md`, `docs/DESIGN-TRADEOFFS.md`, `docs/METHODOLOGY.md`, and `docs/FINDINGS.md`, merged Cloud Equivalence & Operating Cost into `docs/ARCHITECTURE.md`, and merged Brand & Logo specs into `DESIGN.md`.
+
+### Changed
+- **Right-sized Tier 2 Docker Compose:** Added `Apache Superset` to `--profile lakehouse`, wired `--profile observability` (`Marquez`, `OPA`, `Prometheus`), and removed unwired container theater.
+- **Refreshed visual assets:** Regenerated custom Light/Dark SVGs, interactive Archify HTML explorers, and Light/Dark Playwright desktop screenshots.
+
+### Removed
+- Removed personal job-search and redundant public docs (`LOOM-WALKTHROUGH.md`, `INTERVIEW-PLAYBOOK.md`, `PORTFOLIO-CASE-STUDY.md`, `ROSETTA-STONE-FINOPS.md`, `EXECUTIVE-BRIEF.md`, `BRAND.md`, `EDA-STORY-CONTEXT.md`, `EDA-STORY-BLUEPRINT.md`).
+
 ## [1.5.0] - 2026-12-29
 
 ### Added

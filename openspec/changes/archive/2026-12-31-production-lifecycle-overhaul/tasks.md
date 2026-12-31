@@ -28,11 +28,11 @@
 
 ## Phase E: Public documentation overhaul, diagrams, and fresh screenshots (`docs/public-repo-overhaul`)
 
-- [ ] E.1 Relocate private career-prep docs (`docs/LOOM-WALKTHROUGH.md`, `docs/INTERVIEW-PLAYBOOK.md`, `docs/PORTFOLIO-CASE-STUDY.md`) to the private career repo and confirm backup copies exist before removing personal/redundant/gimmicky docs from `infrapulse-ph`.
-- [ ] E.2 Rebuild Diataxis public docs (`README.md`, `docs/GETTING-STARTED.md`, `docs/ARCHITECTURE.md` with Cloud Equivalence & Operating Cost, `docs/DESIGN-TRADEOFFS.md`, `docs/METHODOLOGY.md`, `docs/FINDINGS.md`, synced reference docs) with full plain-English prose verification.
-- [ ] E.3 Regenerate custom Light/Dark SVGs (`docs/assets/diagrams/`) and interactive Archify HTML explorers (`web/public/diagrams/`, zero Mermaid), capture fresh Light/Dark Playwright screenshots (`docs/assets/screenshots/`), and verify `bash tool/check_docs.sh`.
+- [x] E.1 Relocate private career-prep docs (`docs/LOOM-WALKTHROUGH.md`, `docs/INTERVIEW-PLAYBOOK.md`, `docs/PORTFOLIO-CASE-STUDY.md`) to the private career repo and confirm backup copies exist before removing personal/redundant/gimmicky docs from `infrapulse-ph`.
+- [x] E.2 Rebuild Diataxis public docs (`README.md`, `docs/GETTING-STARTED.md`, `docs/ARCHITECTURE.md` with Cloud Equivalence & Operating Cost, `docs/DESIGN-TRADEOFFS.md`, `docs/METHODOLOGY.md`, `docs/FINDINGS.md`, synced reference docs) with full plain-English prose verification.
+- [x] E.3 Regenerate custom Light/Dark SVGs (`docs/assets/diagrams/`) and interactive Archify HTML explorers (`web/public/diagrams/`, zero Mermaid), capture fresh Light/Dark Playwright screenshots (`docs/assets/screenshots/`), and verify `bash tool/check_docs.sh`.
 
 ## Phase F: Context engineering, Karpathy wiki, Obsidian vault, and `/teach` sync (`chore/vault-and-teach-sync`)
 
-- [ ] F.1 Save immutable verification receipts in `.knowledge/raw/`, update `.knowledge/wiki/`, `index.md`, `log.md`, `conductor/*`, and `AGENTS.md` (startup context strictly under 500 lines), archive OpenSpec change, and verify with `check_evidence.py`, `bash tool/check_docs.sh`, and `openspec validate --all --strict`.
-- [ ] F.2 Update `/Users/joaquinsamson/Dev/tech-resources/vault/foss-stacks/stacks/infrapulse-ph-two-tier-lakehouse.md` (Obsidian Flavored Markdown, public-only) and author 3 interactive Tufte `/teach` lessons + printable reference cheat sheets + learning records in `/Users/joaquinsamson/Dev/tech-resources/vault/study/`.
+- [x] F.1 Save immutable verification receipts in `.knowledge/raw/`, update `.knowledge/wiki/`, `index.md`, `log.md`, `conductor/*`, and `AGENTS.md` (startup context strictly under 500 lines), archive OpenSpec change, and verify with `check_evidence.py`, `bash tool/check_docs.sh`, and `openspec validate --all --strict`.
+- [x] F.2 Update `/Users/joaquinsamson/Dev/tech-resources/vault/foss-stacks/stacks/infrapulse-ph-two-tier-lakehouse.md` (Obsidian Flavored Markdown, public-only) and author 3 interactive Tufte `/teach` lessons + printable reference cheat sheets + learning records in `/Users/joaquinsamson/Dev/tech-resources/vault/study/`.
