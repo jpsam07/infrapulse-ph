@@ -126,6 +126,10 @@ _Avoid_: Duplicate join bug
 A three-stage warehouse pattern separating raw receipts (**Bronze layer**), cleaned and checked records (**Silver layer**), and summary analytics tables (**Gold layer**).
 _Avoid_: Three-folder setup
 
+**One Big Table (OBT)**:
+A wide, pre-joined analytical serving table built from governed **Gold layer** facts and conformed dimensions so dashboards, exports, and machine-learning queries scan one consistent dataset without repeating joins.
+_Avoid_: Unmodeled flat dump
+
 **Open Data Contract Standard (ODCS)**:
 A vendor-neutral YAML specification hosted by the Linux Foundation Bitol project for declaring dataset schemas, data types, quality rules, and service-level agreements as versioned code validated at runtime and in CI.
 _Avoid_: Informal config YAML
@@ -149,6 +153,10 @@ _Avoid_: Trash table, error log
 **Reconciliation vs. validation**:
 Validation checks individual rows against format, range, or business rules (such as non-negative cost), whereas reconciliation proves cross-layer conservation of totals (such as exact centavo `DECIMAL(18,2)` equality between **Bronze layer** spend and the sum of **Silver layer** plus **Quarantine** spend).
 _Avoid_: Row checking only
+
+**Reverse ETL**:
+Syncing analyst-approved records or model outputs from operational systems back into the analytical **Gold layer** and evaluation datasets so human corrections improve future reporting and training.
+_Avoid_: Manual database patch
 
 **RFC 7807 problem detail**:
 A standardized HTTP error response format (`application/problem+json`) carrying machine-readable error type, title, status code, and plain-English explanation.
@@ -192,6 +200,14 @@ _Avoid_: Folder listing
 The alignment between a model's stated confidence percentage and how often its predictions are actually right on labeled data.
 _Avoid_: Score tuning
 
+**Cost-matrix threshold**:
+The decision probability cutoff (`tau*`) chosen to maximize net operational value by weighing the real cost of a missed high-risk project against the cost of reviewing a false alarm.
+_Avoid_: Arbitrary 0.5 cutoff
+
+**Drift monitoring (PSI and KS)**:
+Measuring whether incoming feature or prediction distributions have shifted away from a historical training cohort using the Population Stability Index (PSI) and the two-sample Kolmogorov-Smirnov (KS) statistic.
+_Avoid_: Accuracy guesswork
+
 **Evaluation set**:
 A stratified, human-labeled dataset of real **Flood-control project** records used to measure classification quality and catch accuracy drops offline.
 _Avoid_: Test prompt list
@@ -212,11 +228,35 @@ _Avoid_: Keyword-only search
 The unweighted average of per-class F1 scores across all **Work-type taxonomy** categories, giving rare categories equal weight with common ones.
 _Avoid_: Average accuracy
 
+**PR-AUC (Precision-Recall Area Under the Curve)**:
+A summary ranking metric measuring precision across all recall levels for imbalanced binary outcomes (such as severe schedule delays), where standard accuracy or ROC-AUC can look misleadingly high.
+_Avoid_: Raw accuracy
+
+**SHAP (SHapley Additive exPlanations)**:
+A game-theoretic attribution method that breaks a single model prediction into additive per-feature contributions showing which factors pushed a contract's risk score up or down.
+_Avoid_: Global feature guess
+
+**Temporal leakage**:
+Accidentally giving a predictive model information that would not exist at decision time (such as using actual completion dates to predict delay risk at contract award), inflating offline scores while failing in production.
+_Avoid_: Training bonus
+
 **Work-type taxonomy**:
 The canonical six-class classification of Philippine **Flood-control project** structures (`floodwall_revetment`, `drainage_pumping`, `slope_protection`, `dredging_desilting`, `dike_levee`, `multi_scope_unclear`) used to normalize free-text DPWH descriptions.
 _Avoid_: Tag list
 
 ## Statistical analysis and data storytelling
+
+**Benjamini-Hochberg FDR (False Discovery Rate)**:
+A multiple-testing adjustment that controls the expected share of false positives when running many statistical comparisons (such as testing all Philippine regions at once) without being overly conservative.
+_Avoid_: Raw unadjusted p-values
+
+**Bootstrap confidence interval**:
+An uncertainty range estimated by repeatedly resampling observed records with replacement, well suited to skewed metrics such as **Median** contract cost and group ratios where normal-distribution formulas fail.
+_Avoid_: Margin of error guess
+
+**Choropleth normalization**:
+Expressing map values as rates, shares, or per-project averages rather than raw counts so regions with more contracts or larger populations do not visually dominate the map by size alone.
+_Avoid_: Raw count shading
 
 **Coverage bias**:
 A distortion in trends caused by uneven data collection across years or regions (such as partial reporting in `2018-2020` and `2025`), where low counts reflect missing records rather than real-world drops.
@@ -234,13 +274,25 @@ _Avoid_: Local monopoly score
 The median distance of every value from the dataset's **Median**, providing a stable measure of spread when extreme contracts skew the standard deviation.
 _Avoid_: Average error
 
+**Map area bias**:
+A visual distortion in geographic maps where physically large provinces or regions draw more attention than small, dense, high-spend regions such as NCR; mitigated by pairing maps with sorted bar charts.
+_Avoid_: Map clutter
+
 **Median**:
 The exact middle value when all records are sorted from smallest to largest, showing the typical contract even when a few unusually large projects pull the average upward.
 _Avoid_: Average
 
+**Mix-rate decomposition**:
+A mathematical breakdown separating an overall metric change into true within-group rate shifts, changes in group composition (mix), and their interaction.
+_Avoid_: Headline trend assumption
+
 **Outlier sensitivity**:
 Comparing metrics with and without extreme values (such as mean versus median or trimmed mean) to measure how much a few unusual records influence a headline number without silently deleting them.
 _Avoid_: Dropping bad rows
+
+**Permutation test**:
+A nonparametric hypothesis test that shuffles group labels many times to measure how often an observed difference (such as regional delay medians) could occur by chance without assuming a bell curve.
+_Avoid_: Assumed t-test
 
 **Right-skewed distribution**:
 A data shape where most contracts cluster around smaller or moderate values while a long tail of very expensive projects pulls the mean above the **Median**.
@@ -249,6 +301,10 @@ _Avoid_: Lopsided chart
 **Scrollytelling**:
 A guided reading layout where a sticky chart updates step by step as the reader scrolls through plain-English story sections, degrading cleanly to static stacked content when motion is reduced.
 _Avoid_: Scroll animation gimmick
+
+**Simpson's paradox**:
+A statistical reversal where a trend appears inside individual subgroups (such as solo vs. joint-venture contracts or regions) but disappears or flips direction when groups are combined without checking composition shifts.
+_Avoid_: Aggregation quirk
 
 ## Web interface and visual architecture
 

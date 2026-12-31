@@ -32,3 +32,5 @@ Create an ADR only when all three criteria hold:
 | [0010](0010-dagster-tier2-orchestration-and-pyspark-parity.md) | Adopt Dagster for Tier 2 orchestration and config-driven ETL templates with PySpark parity | Accepted | 2026-12-31 |
 | [0011](0011-sqlalchemy-postgres-pgvector-oltp-and-hybrid-search.md) | Adopt SQLAlchemy 2.0 and PostgreSQL + pgvector for concurrent HITL state and Hybrid Semantic Search | Accepted | 2026-12-31 |
 | [0012](0012-openlineage-odcs-unity-catalog-opa-and-opentofu-governance.md) | Adopt OpenLineage, ODCS YAML, Unity Catalog OSS, OPA, and OpenTofu as the FOSS governance plane | Accepted | 2026-12-31 |
+| [0013](0013-dbt-gold-semantic-serving-and-closed-loop-feedback.md) | Unify serving on dbt Gold marts, close the HITL Reverse ETL loop, and right-size Tier 2 | Accepted | 2026-12-31 |
+| [0014](0014-applied-ds-ml-nlp-llm-separation-and-honest-evals.md) | Separate heuristics, classical tabular ML, supervised NLP, and LLM escalation with honest evals | Accepted | 2026-12-31 |
