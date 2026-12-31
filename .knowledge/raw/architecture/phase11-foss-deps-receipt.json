@@ -1,0 +1,31 @@
+{
+  "captured_at_utc": "2026-12-31T08:03:00Z",
+  "purpose": "Phase 11 OSI-approved FOSS Python dependency verification receipt",
+  "packages": {
+    "prometheus-client": {
+      "version": "0.27.0",
+      "license": "Apache-2.0 AND BSD-2-Clause",
+      "role": "Prometheus /metrics text exposition for FastAPI observability"
+    },
+    "opentelemetry-api": {
+      "version": "1.46.2",
+      "license": "Apache-2.0",
+      "role": "OpenTelemetry tracing API for FastAPI spans"
+    },
+    "opentelemetry-sdk": {
+      "version": "1.46.2",
+      "license": "Apache-2.0",
+      "role": "OpenTelemetry in-process tracer SDK for offline Tier 1 and Tier 2 export"
+    },
+    "pyspark": {
+      "version": ">=3.5.0 (optional dependency-group spark)",
+      "license": "Apache-2.0",
+      "role": "Bounded local PySpark batch MERGE INTO and Structured Streaming parity (pytest -m spark)"
+    },
+    "dagster": {
+      "version": ">=1.9.0 (optional dependency-group orchestration)",
+      "license": "Apache-2.0",
+      "role": "Tier 2 software-defined assets and infra_year partition backfills"
+    }
+  }
+}

@@ -24,6 +24,10 @@ from infrapulse.contracts import (
     summarize_sql_assertions,
     validate_csv_schema,
 )
+from infrapulse.openlineage_emitter import (
+    OpenLineageEmitter,
+    build_default_warehouse_datasets,
+)
 
 CENTAVO = Decimal("0.01")
 
@@ -541,6 +545,7 @@ def build_warehouse(
     enforce_sla: bool = False,
     sla_thresholds: DQSlaThresholds | None = None,
     ingestion_ts: dt.datetime | None = None,
+    openlineage_path: Path | None = None,
 ) -> dict[str, Any]:
     """Ingest real raw files into DuckDB Bronze, apply DQ Gate + DECIMAL(18,2) reconciliation + AWAP Gold."""
     db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -548,6 +553,18 @@ def build_warehouse(
     run_batch = batch_id or dt.datetime.now(dt.UTC).strftime("batch-%Y%m%dT%H%M%SZ")
     now_ts = (ingestion_ts or dt.datetime.now(dt.UTC)).replace(tzinfo=None)
     run_id = f"{run_batch}-{dt.datetime.now(dt.UTC).strftime('%H%M%S%f')}"
+
+    ol_emitter = OpenLineageEmitter(output_path=openlineage_path) if openlineage_path is not None else None
+    ol_inputs, ol_outputs = build_default_warehouse_datasets() if ol_emitter is not None else ([], [])
+    ol_run_id = ol_emitter.new_run_id() if ol_emitter is not None else ""
+    if ol_emitter is not None:
+        ol_emitter.emit(
+            event_type="START",
+            job_name="infrapulse_medallion_build",
+            run_id=ol_run_id,
+            inputs=ol_inputs,
+            outputs=ol_outputs,
+        )
 
     con = duckdb.connect(str(db_path))
     try:
@@ -956,6 +973,15 @@ def build_warehouse(
                 """,
                 [dt.datetime.now(dt.UTC).replace(tzinfo=None), str(exc), run_id],
             )
+            if ol_emitter is not None:
+                ol_emitter.emit(
+                    event_type="FAIL",
+                    job_name="infrapulse_medallion_build",
+                    run_id=ol_run_id,
+                    inputs=ol_inputs,
+                    outputs=ol_outputs,
+                    error_message=str(exc),
+                )
             raise
 
         sql_assertions = summarize_sql_assertions(run_warehouse_sql_assertions(con))
@@ -981,8 +1007,25 @@ def build_warehouse(
         )
 
         if enforce_sla and sla_eval.status == "FAIL":
-            raise DQSlaViolationError(
-                f"Batch {run_batch} failed DQ SLA gate: {'; '.join(sla_eval.violations)}"
+            err_msg = f"Batch {run_batch} failed DQ SLA gate: {'; '.join(sla_eval.violations)}"
+            if ol_emitter is not None:
+                ol_emitter.emit(
+                    event_type="FAIL",
+                    job_name="infrapulse_medallion_build",
+                    run_id=ol_run_id,
+                    inputs=ol_inputs,
+                    outputs=ol_outputs,
+                    error_message=err_msg,
+                )
+            raise DQSlaViolationError(err_msg)
+
+        if ol_emitter is not None:
+            ol_emitter.emit(
+                event_type="COMPLETE",
+                job_name="infrapulse_medallion_build",
+                run_id=ol_run_id,
+                inputs=ol_inputs,
+                outputs=ol_outputs,
             )
 
         silver_total_row = con.execute("SELECT COUNT(*) FROM silver_flood_projects").fetchone()

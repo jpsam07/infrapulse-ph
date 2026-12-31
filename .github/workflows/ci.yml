@@ -56,3 +56,29 @@ jobs:
       - name: Typecheck and build static portfolio app
         working-directory: web
         run: npm run build
+
+  spark-parity:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java 17 for bounded local PySpark
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python 3.11
+        run: uv python install 3.11
+
+      - name: Install core and spark parity dependencies
+        run: uv sync --frozen --group spark
+
+      - name: Run bounded local PySpark batch MERGE INTO and Structured Streaming parity tests
+        run: uv run pytest -m spark -v

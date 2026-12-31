@@ -5,14 +5,19 @@ from __future__ import annotations
 import json
 import os
 import threading
+import time
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
 
 import duckdb
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from opentelemetry import trace
+from opentelemetry.sdk.trace import TracerProvider
+from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Counter, Gauge, Histogram, generate_latest
 from pydantic import BaseModel
 
 from infrapulse.triage import (
@@ -72,16 +77,47 @@ def _connect_read(db_path: Path) -> duckdb.DuckDBPyConnection:
     return duckdb.connect(str(db_path), read_only=True)
 
 
-def create_app(db_path: Path | None = None) -> FastAPI:
+def create_app(
+    db_path: Path | None = None,
+    tracer_provider: TracerProvider | None = None,
+) -> FastAPI:
     """Create a configured FastAPI application bound to a DuckDB warehouse path."""
     resolved_db = db_path or Path(os.getenv("INFRAPULSE_DB_PATH", str(DEFAULT_DB_PATH)))
+    registry = CollectorRegistry()
+    http_requests_total = Counter(
+        "infrapulse_http_requests_total",
+        "Total HTTP requests handled by InfraPulse PH API",
+        ["method", "path", "status"],
+        registry=registry,
+    )
+    http_request_duration = Histogram(
+        "infrapulse_http_request_duration_seconds",
+        "HTTP request latency in seconds",
+        ["method", "path"],
+        registry=registry,
+    )
+    dq_quarantine_gauge = Gauge(
+        "infrapulse_dq_quarantine_rows",
+        "Current quarantined row count in DuckDB warehouse",
+        registry=registry,
+    )
+    review_queue_pending_gauge = Gauge(
+        "infrapulse_review_queue_pending",
+        "Current pending human-in-the-loop review items",
+        registry=registry,
+    )
+    tracer = (
+        tracer_provider.get_tracer("infrapulse.api")
+        if tracer_provider is not None
+        else trace.get_tracer("infrapulse.api")
+    )
 
     app = FastAPI(
         title="InfraPulse PH API",
-        version="0.4.0",
+        version="0.5.0",
         description=(
             "Philippine public flood-control infrastructure warehouse, data-quality audit, "
-            "evaluated AI work-type triage, and human-in-the-loop review API."
+            "evaluated AI work-type triage, human-in-the-loop review, and observability API."
         ),
     )
 
@@ -92,6 +128,27 @@ def create_app(db_path: Path | None = None) -> FastAPI:
         allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
         allow_headers=["*"],
     )
+
+    @app.middleware("http")
+    async def telemetry_middleware(
+        request: Request,
+        call_next: Callable[[Request], Awaitable[Response]],
+    ) -> Response:
+        started = time.perf_counter()
+        route_path = request.url.path
+        with tracer.start_as_current_span(f"{request.method} {route_path}") as span:
+            span.set_attribute("http.method", request.method)
+            span.set_attribute("http.route", route_path)
+            response = await call_next(request)
+            elapsed = time.perf_counter() - started
+            span.set_attribute("http.status_code", response.status_code)
+            http_requests_total.labels(
+                method=request.method,
+                path=route_path,
+                status=str(response.status_code),
+            ).inc()
+            http_request_duration.labels(method=request.method, path=route_path).observe(elapsed)
+            return response
 
     @app.exception_handler(HTTPException)
     async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
@@ -128,6 +185,33 @@ def create_app(db_path: Path | None = None) -> FastAPI:
     @app.get("/health", tags=["Health"])
     def health() -> dict[str, str]:
         return {"status": "ok", "service": "infrapulse-ph"}
+
+    @app.get("/metrics", tags=["Observability"], include_in_schema=False)
+    def metrics() -> Response:
+        if resolved_db.is_file():
+            try:
+                con = duckdb.connect(str(resolved_db), read_only=True)
+                try:
+                    q_row = con.execute("SELECT COUNT(*) FROM quarantine_records").fetchone()
+                    if q_row:
+                        dq_quarantine_gauge.set(float(q_row[0]))
+                    tbls = {
+                        r[0]
+                        for r in con.execute(
+                            "SELECT table_name FROM information_schema.tables WHERE table_schema = 'main'"
+                        ).fetchall()
+                    }
+                    if "human_review_queue" in tbls:
+                        r_row = con.execute(
+                            "SELECT COUNT(*) FROM human_review_queue WHERE status = 'pending'"
+                        ).fetchone()
+                        if r_row:
+                            review_queue_pending_gauge.set(float(r_row[0]))
+                finally:
+                    con.close()
+            except Exception:
+                pass
+        return Response(content=generate_latest(registry), media_type=CONTENT_TYPE_LATEST)
 
     @app.get("/ready", tags=["Health"])
     def ready() -> dict[str, Any]:

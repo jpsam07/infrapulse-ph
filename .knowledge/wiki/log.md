@@ -69,3 +69,9 @@
 - Raw: raw/architecture/2026-12-31-adrs-0008-to-0012-summary.md
 - Created: Phase 10 lakehouse core and financial integrity
 - Updated: Accepted architecture decisions and layers
+
+## [2026-12-31] ingest | Phase 11 orchestration, governance, IaC, and PySpark parity
+- Disposition: New
+- Raw: raw/architecture/2026-12-31-phase11-orchestration-governance-and-spark.md
+- Raw: raw/architecture/phase11-foss-deps-receipt.json
+- Updated: index.md

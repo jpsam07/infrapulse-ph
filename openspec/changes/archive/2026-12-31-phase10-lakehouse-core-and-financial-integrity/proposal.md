@@ -2,7 +2,7 @@
 
 InfraPulse PH currently stores `abc_php` and `contract_cost_php` as binary floating-point `DOUBLE` values (`src/infrapulse/warehouse.py`), embeds dataset schemas and SLA thresholds in Python (`src/infrapulse/contracts.py`), exports plain local Parquet files without an ACID transaction log (`src/infrapulse/export.py`), and overwrites dimensions in place without revision history or multi-year contractor accumulation. On PHP 547.60B of real Philippine flood-control contracts, floating-point drift prevents centavo-exact financial reconciliation, plain Parquet lacks atomic rollback and time travel, and in-place overwrites lose agency revision history.
 
-Phase 10 upgrades the Tier 1 core lakehouse (`$0`, offline, zero-JVM, under 10 seconds in CI) to production-grade financial integrity, open table formats, atomic publishing, and historical dimensional modeling per [ADR-0008](../../../docs/adr/0008-delta-rs-xtable-and-seaweedfs-lakehouse.md) and [ADR-0009](../../../docs/adr/0009-decimal-financial-integrity-awap-scd2-and-cumulative-marts.md).
+Phase 10 upgrades the Tier 1 core lakehouse (`$0`, offline, zero-JVM, under 10 seconds in CI) to production-grade financial integrity, open table formats, atomic publishing, and historical dimensional modeling per [ADR-0008](../../../../docs/adr/0008-delta-rs-xtable-and-seaweedfs-lakehouse.md) and [ADR-0009](../../../../docs/adr/0009-decimal-financial-integrity-awap-scd2-and-cumulative-marts.md).
 
 ## What Changes
 

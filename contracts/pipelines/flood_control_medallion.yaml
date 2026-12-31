@@ -1,0 +1,30 @@
+apiVersion: infrapulse.ph/v1
+kind: MedallionPipelineSpec
+name: bettergov-flood-control-medallion
+version: "1.0.0"
+engine: duckdb
+primary_key: global_id
+business_key: contract_id
+contract_path: contracts/bettergov_flood_control.odcs.yaml
+monetary_columns:
+  - abc_php
+  - contract_cost_php
+partition_column: infra_year
+awap_enabled: true
+enforce_sla: false
+layers:
+  bronze: bronze_flood_projects
+  silver: silver_flood_projects
+  quarantine: quarantine_flood_projects
+  gold:
+    - fact_flood_projects
+    - dim_location
+    - dim_contractor
+    - dim_work_type
+dq_rules:
+  - missing_global_id
+  - duplicate_global_id
+  - invalid_abc_or_cost
+  - negative_duration
+  - psgc_region_province_mismatch
+  - missing_municipality
