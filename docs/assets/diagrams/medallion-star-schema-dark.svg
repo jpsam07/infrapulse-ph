@@ -1,120 +1,148 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 564" width="1200" height="564" role="img" aria-labelledby="medallion-star-schema-dark-title medallion-star-schema-dark-desc">
-  <title id="medallion-star-schema-dark-title">InfraPulse PH Gold Star Schema and Governance Tables</title>
-  <desc id="medallion-star-schema-dark-desc">Entity-relationship diagram of DuckDB dimensions (dim_location_psgc, dim_contractor, dim_date), facts (fact_flood_projects, fact_weather_daily), and governance tables (meta_dq_runs, quarantine, human_review_queue).</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 548" width="1280" height="548" role="img" aria-labelledby="medallion-star-schema-dark-title medallion-star-schema-dark-desc">
+  <title id="medallion-star-schema-dark-title">InfraPulse PH Medallion Star Schema, SCD2, Cumulative, and OLTP/pgvector Model</title>
+  <desc id="medallion-star-schema-dark-desc">Data model from Bronze and Quarantine through DECIMAL(18,2) Silver snapshots, Gold star schema, dbt SCD2 and cumulative marts, to Alembic OLTP and pgvector tables.</desc>
   <defs>
     <pattern id="medallion-star-schema-dark-dots" width="24" height="24" patternUnits="userSpaceOnUse">
-      <circle cx="2" cy="2" r="1" fill="#2A3038"/>
+      <circle cx="2" cy="2" r="1" fill="#262B31"/>
     </pattern>
     <marker id="medallion-star-schema-dark-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#B3B9C1"/>
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#B8C0CC"/>
     </marker>
-    <marker id="medallion-star-schema-dark-arr-spend" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <marker id="medallion-star-schema-dark-arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#60A5FA"/>
     </marker>
-    <marker id="medallion-star-schema-dark-arr-danger" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#FCA5A5"/>
-    </marker>
-    <marker id="medallion-star-schema-dark-arr-rain" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <marker id="medallion-star-schema-dark-arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#2DD4BF"/>
     </marker>
+    <marker id="medallion-star-schema-dark-arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#F87171"/>
+    </marker>
   </defs>
-  <rect width="1200" height="564" rx="12" fill="#111315"/>
-  <rect width="1200" height="564" rx="12" fill="url(#medallion-star-schema-dark-dots)"/>
-  <rect x="1" y="1" width="1198" height="562" rx="11" fill="none" stroke="#2E343B" stroke-width="1.2"/>
-  <text x="36" y="38" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11" font-weight="600" letter-spacing="1.2" fill="#60A5FA">GOLD STAR SCHEMA &amp; GOVERNANCE</text>
-  <text x="36" y="68" font-family="Georgia, 'Newsreader', serif" font-size="26" font-weight="600" fill="#F2F0EC">DuckDB Dimensional Model and Audit Tables</text>
-  <text x="36" y="90" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="13" fill="#B3B9C1">Grain-verified facts joined to PSA PSGC, contractor, and calendar dimensions alongside transactional quarantine and HITL audit logs.</text>
-  <path d="M 424 196 L 340 196" fill="none" stroke="#60A5FA" stroke-width="1.6" marker-end="url(#medallion-star-schema-dark-arr-spend)"/>
-  <rect x="365.4" y="171" width="33.2" height="18" rx="3" fill="#111315"/>
-  <text x="382" y="183.5" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="9.5" font-weight="600" fill="#60A5FA">N:1</text>
-  <path d="M 424 260 L 380 260 L 380 340 L 340 340" fill="none" stroke="#60A5FA" stroke-width="1.6" marker-end="url(#medallion-star-schema-dark-arr-spend)"/>
-  <path d="M 424 440 L 368 440 L 368 232 L 340 232" fill="none" stroke="#2DD4BF" stroke-width="1.6" marker-end="url(#medallion-star-schema-dark-arr-rain)"/>
-  <path d="M 424 468 L 340 468" fill="none" stroke="#2DD4BF" stroke-width="1.6" marker-end="url(#medallion-star-schema-dark-arr-rain)"/>
-  <rect x="365.4" y="443" width="33.2" height="18" rx="3" fill="#111315"/>
-  <text x="382" y="455.5" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="9.5" font-weight="600" fill="#2DD4BF">N:1</text>
-  <path d="M 756 208 L 844 208" fill="none" stroke="#FCA5A5" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#medallion-star-schema-dark-arr-danger)"/>
-  <rect x="777.0" y="183" width="46.0" height="18" rx="3" fill="#111315"/>
-  <text x="800" y="195.5" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="9.5" font-weight="600" fill="#FCA5A5">AUDIT</text>
-  <path d="M 756 264 L 800 264 L 800 412 L 844 412" fill="none" stroke="#FCD34D" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#medallion-star-schema-dark-arr)"/>
-  <rect x="780.2" y="345" width="39.6" height="18" rx="3" fill="#111315"/>
-  <text x="800" y="357.5" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="9.5" font-weight="600" fill="#FCD34D">HITL</text>
+  <rect width="1280" height="548" rx="12" fill="#14171A"/>
+  <rect width="1280" height="548" rx="12" fill="url(#medallion-star-schema-dark-dots)"/>
+  <rect x="1" y="1" width="1278" height="546" rx="11" fill="none" stroke="#2A3038" stroke-width="1.2"/>
+  <text x="36" y="38" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11" font-weight="600" letter-spacing="1.2" fill="#60A5FA">LAKEHOUSE &amp; OLTP DATA MODEL</text>
+  <text x="36" y="68" font-family="Georgia, 'Newsreader', serif" font-size="25" font-weight="600" fill="#F3F4F6">Medallion Star Schema, Real-Data SCD2, Cumulative Mart, and pgvector</text>
+  <text x="36" y="90" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="13" fill="#B8C0CC">Zero-drift DECIMAL(18,2) financial grain paired with versioned SCD2 dimensions, 2018-2025 cumulative arrays, and dual-dialect OLTP stores.</text>
+  <rect x="32" y="114" width="260" height="410" rx="8" fill="#1C2127" opacity="0.65"/>
+  <text x="46" y="136" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" font-weight="600" fill="#8E98A4">BRONZE + QUARANTINE</text>
+  <rect x="312" y="114" width="260" height="410" rx="8" fill="#1C2127" opacity="0.65"/>
+  <text x="326" y="136" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" font-weight="600" fill="#8E98A4">SILVER + SNAPSHOTS</text>
+  <rect x="592" y="114" width="340" height="410" rx="8" fill="#1C2127" opacity="0.65"/>
+  <text x="606" y="136" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" font-weight="600" fill="#8E98A4">GOLD STAR + DBT MARTS</text>
+  <rect x="952" y="114" width="296" height="410" rx="8" fill="#1C2127" opacity="0.65"/>
+  <text x="966" y="136" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" font-weight="600" fill="#8E98A4">OLTP + PGVECTOR</text>
   <g>
-    <rect x="36" y="128" width="304" height="124" rx="8" fill="#191C20" stroke="#434C56" stroke-width="1.4"/>
-    <rect x="36" y="128" width="304" height="34" rx="8" fill="#22262B"/>
-    <line x1="36" y1="162" x2="340" y2="162" stroke="#434C56" stroke-width="1"/>
-    <text x="48" y="149" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#F2F0EC">dim_location_psgc</text>
-    <text x="328" y="149" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="9.5" font-weight="600" fill="#B3B9C1">DIM</text>
-    <text x="48" y="182" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.5" fill="#F2F0EC">PK region_key</text><text x="328" y="182" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" fill="#8E96A0">VARCHAR</text>
-    <text x="48" y="202" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.5" fill="#F2F0EC">PK province_key</text><text x="328" y="202" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" fill="#8E96A0">VARCHAR</text>
-    <text x="48" y="222" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.5" fill="#F2F0EC">psgc_province_code</text><text x="328" y="222" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" fill="#8E96A0">VARCHAR</text>
-    <text x="48" y="242" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.5" fill="#F2F0EC">psgc_expected_region_key</text><text x="328" y="242" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" fill="#8E96A0">VARCHAR</text>
+    <rect x="44" y="152" width="236" height="94" rx="8" fill="#14171A"/>
+    <rect x="44" y="152" width="236" height="94" rx="8" fill="#1E242B" stroke="#363E48" stroke-width="1.4"/>
+    <rect x="56" y="162" width="58" height="18" rx="3" fill="#2A313A"/>
+    <text x="85.0" y="174.5" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="9.5" font-weight="600" fill="#D1D5DB">BRONZE</text>
+    <text x="56" y="198" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="13" font-weight="600" fill="#F3F4F6">raw_flood_projects</text>
+    <text x="56" y="216" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.2" fill="#B8C0CC">9,855 raw DPWH rows</text>
+    <text x="56" y="231" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.0" fill="#8E98A4">SHA-256 manifest.json</text>
   </g>
   <g>
-    <rect x="36" y="288" width="304" height="104" rx="8" fill="#191C20" stroke="#434C56" stroke-width="1.4"/>
-    <rect x="36" y="288" width="304" height="34" rx="8" fill="#22262B"/>
-    <line x1="36" y1="322" x2="340" y2="322" stroke="#434C56" stroke-width="1"/>
-    <text x="48" y="309" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#F2F0EC">dim_contractor</text>
-    <text x="328" y="309" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="9.5" font-weight="600" fill="#B3B9C1">DIM</text>
-    <text x="48" y="342" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.5" fill="#F2F0EC">PK contractor_clean</text><text x="328" y="342" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" fill="#8E96A0">VARCHAR</text>
-    <text x="48" y="362" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.5" fill="#F2F0EC">is_joint_venture</text><text x="328" y="362" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" fill="#8E96A0">BOOLEAN</text>
-    <text x="48" y="382" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.5" fill="#F2F0EC">project_count</text><text x="328" y="382" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" fill="#8E96A0">INTEGER</text>
+    <rect x="44" y="268" width="236" height="94" rx="8" fill="#14171A"/>
+    <rect x="44" y="268" width="236" height="94" rx="8" fill="#1E242B" stroke="#363E48" stroke-width="1.4"/>
+    <rect x="56" y="278" width="58" height="18" rx="3" fill="#2A313A"/>
+    <text x="85.0" y="290.5" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="9.5" font-weight="600" fill="#D1D5DB">BRONZE</text>
+    <text x="56" y="314" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="13" font-weight="600" fill="#F3F4F6">raw_psgc + rainfall</text>
+    <text x="56" y="332" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.2" fill="#B8C0CC">PSGC geo + Open-Meteo</text>
+    <text x="56" y="347" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.0" fill="#8E98A4">Daily precipitation</text>
   </g>
   <g>
-    <rect x="36" y="424" width="304" height="104" rx="8" fill="#191C20" stroke="#434C56" stroke-width="1.4"/>
-    <rect x="36" y="424" width="304" height="34" rx="8" fill="#22262B"/>
-    <line x1="36" y1="458" x2="340" y2="458" stroke="#434C56" stroke-width="1"/>
-    <text x="48" y="445" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#F2F0EC">dim_date</text>
-    <text x="328" y="445" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="9.5" font-weight="600" fill="#B3B9C1">DIM</text>
-    <text x="48" y="478" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.5" fill="#F2F0EC">PK date_key</text><text x="328" y="478" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" fill="#8E96A0">DATE</text>
-    <text x="48" y="498" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.5" fill="#F2F0EC">calendar_year</text><text x="328" y="498" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" fill="#8E96A0">INTEGER</text>
-    <text x="48" y="518" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.5" fill="#F2F0EC">calendar_month</text><text x="328" y="518" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" fill="#8E96A0">INTEGER</text>
+    <rect x="44" y="384" width="236" height="94" rx="8" fill="#14171A"/>
+    <rect x="44" y="384" width="236" height="94" rx="8" fill="#32181A" stroke="#F87171" stroke-width="1.4"/>
+    <rect x="56" y="394" width="86" height="18" rx="3" fill="#F87171"/>
+    <text x="99.0" y="406.5" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="9.5" font-weight="600" fill="#0F1419">QUARANTINE</text>
+    <text x="56" y="430" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="13" font-weight="600" fill="#F3F4F6">quarantine_projects</text>
+    <text x="56" y="448" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.2" fill="#B8C0CC">Blocking DQ defects</text>
+    <text x="56" y="463" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.0" fill="#8E98A4">Reconciles 0.00 PHP</text>
   </g>
   <g>
-    <rect x="424" y="128" width="332" height="184" rx="8" fill="#191C20" stroke="#60A5FA" stroke-width="1.4"/>
-    <rect x="424" y="128" width="332" height="34" rx="8" fill="#17263A"/>
-    <line x1="424" y1="162" x2="756" y2="162" stroke="#60A5FA" stroke-width="1"/>
-    <text x="436" y="149" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#F2F0EC">fact_flood_projects</text>
-    <text x="744" y="149" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="9.5" font-weight="600" fill="#60A5FA">FACT</text>
-    <text x="436" y="182" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.5" fill="#F2F0EC">PK global_id</text><text x="744" y="182" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" fill="#8E96A0">VARCHAR</text>
-    <text x="436" y="202" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.5" fill="#F2F0EC">contract_id</text><text x="744" y="202" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" fill="#8E96A0">VARCHAR</text>
-    <text x="436" y="222" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.5" fill="#F2F0EC">FK region_key / contractor_clean</text><text x="744" y="222" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" fill="#8E96A0">VARCHAR</text>
-    <text x="436" y="242" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.5" fill="#F2F0EC">abc_php / contract_cost_php</text><text x="744" y="242" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" fill="#8E96A0">DOUBLE</text>
-    <text x="436" y="262" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.5" fill="#F2F0EC">budget_variance_pct</text><text x="744" y="262" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" fill="#8E96A0">DOUBLE</text>
-    <text x="436" y="282" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.5" fill="#F2F0EC">has_psgc_region_mismatch</text><text x="744" y="282" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" fill="#8E96A0">BOOLEAN</text>
-    <text x="436" y="302" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.5" fill="#F2F0EC">schedule_variance_days</text><text x="744" y="302" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" fill="#8E96A0">INTEGER</text>
+    <rect x="324" y="152" width="236" height="94" rx="8" fill="#14171A"/>
+    <rect x="324" y="152" width="236" height="94" rx="8" fill="#17273A" stroke="#60A5FA" stroke-width="1.4"/>
+    <rect x="336" y="162" width="58" height="18" rx="3" fill="#60A5FA"/>
+    <text x="365.0" y="174.5" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="9.5" font-weight="600" fill="#0F1419">SILVER</text>
+    <text x="336" y="198" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="13" font-weight="600" fill="#F3F4F6">silver_flood_projects</text>
+    <text x="336" y="216" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.2" fill="#B8C0CC">DECIMAL(18,2) exact</text>
+    <text x="336" y="231" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.0" fill="#8E98A4">Hygiene flags attached</text>
   </g>
   <g>
-    <rect x="424" y="384" width="332" height="124" rx="8" fill="#191C20" stroke="#2DD4BF" stroke-width="1.4"/>
-    <rect x="424" y="384" width="332" height="34" rx="8" fill="#112E2B"/>
-    <line x1="424" y1="418" x2="756" y2="418" stroke="#2DD4BF" stroke-width="1"/>
-    <text x="436" y="405" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#F2F0EC">fact_weather_daily</text>
-    <text x="744" y="405" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="9.5" font-weight="600" fill="#2DD4BF">FACT</text>
-    <text x="436" y="438" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.5" fill="#F2F0EC">PK/FK region_key</text><text x="744" y="438" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" fill="#8E96A0">VARCHAR</text>
-    <text x="436" y="458" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.5" fill="#F2F0EC">PK/FK weather_date</text><text x="744" y="458" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" fill="#8E96A0">DATE</text>
-    <text x="436" y="478" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.5" fill="#F2F0EC">precipitation_mm</text><text x="744" y="478" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" fill="#8E96A0">DOUBLE</text>
-    <text x="436" y="498" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.5" fill="#F2F0EC">is_heavy_rain_day (&gt;=50mm)</text><text x="744" y="498" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" fill="#8E96A0">BOOLEAN</text>
+    <rect x="324" y="268" width="236" height="94" rx="8" fill="#14171A"/>
+    <rect x="324" y="268" width="236" height="94" rx="8" fill="#132B2B" stroke="#2DD4BF" stroke-width="1.4"/>
+    <rect x="336" y="278" width="79" height="18" rx="3" fill="#2DD4BF"/>
+    <text x="375.5" y="290.5" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="9.5" font-weight="600" fill="#0F1419">SCD2 FEED</text>
+    <text x="336" y="314" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="13" font-weight="600" fill="#F3F4F6">silver_project_snapshots</text>
+    <text x="336" y="332" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.2" fill="#B8C0CC">ingestion_batch_ts</text>
+    <text x="336" y="347" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.0" fill="#8E98A4">SHA-256 record_hash</text>
   </g>
   <g>
-    <rect x="844" y="128" width="320" height="124" rx="8" fill="#191C20" stroke="#FCA5A5" stroke-width="1.4"/>
-    <rect x="844" y="128" width="320" height="34" rx="8" fill="#3B1619"/>
-    <line x1="844" y1="162" x2="1164" y2="162" stroke="#FCA5A5" stroke-width="1"/>
-    <text x="856" y="149" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#F2F0EC">meta_dq_runs &amp; quarantine</text>
-    <text x="1152" y="149" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="9.5" font-weight="600" fill="#FCA5A5">DQ / DLQ</text>
-    <text x="856" y="182" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.5" fill="#F2F0EC">PK batch_id</text><text x="1152" y="182" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" fill="#8E96A0">VARCHAR</text>
-    <text x="856" y="202" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.5" fill="#F2F0EC">bronze / silver / quarantined</text><text x="1152" y="202" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" fill="#8E96A0">INTEGER</text>
-    <text x="856" y="222" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.5" fill="#F2F0EC">sla_status (PASS/WARN/FAIL)</text><text x="1152" y="222" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" fill="#8E96A0">VARCHAR</text>
-    <text x="856" y="242" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.5" fill="#F2F0EC">rule_name + raw_payload</text><text x="1152" y="242" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" fill="#8E96A0">JSON</text>
+    <rect x="324" y="384" width="236" height="94" rx="8" fill="#14171A"/>
+    <rect x="324" y="384" width="236" height="94" rx="8" fill="#17273A" stroke="#60A5FA" stroke-width="1.4"/>
+    <rect x="336" y="394" width="79" height="18" rx="3" fill="#60A5FA"/>
+    <text x="375.5" y="406.5" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="9.5" font-weight="600" fill="#0F1419">LAKEHOUSE</text>
+    <text x="336" y="430" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="13" font-weight="600" fill="#F3F4F6">Delta Lake + Iceberg</text>
+    <text x="336" y="448" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.2" fill="#B8C0CC">delta-rs time travel</text>
+    <text x="336" y="463" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.0" fill="#8E98A4">Zero-copy v2 metadata</text>
   </g>
   <g>
-    <rect x="844" y="328" width="320" height="144" rx="8" fill="#191C20" stroke="#FCD34D" stroke-width="1.4"/>
-    <rect x="844" y="328" width="320" height="34" rx="8" fill="#3B2A10"/>
-    <line x1="844" y1="362" x2="1164" y2="362" stroke="#FCD34D" stroke-width="1"/>
-    <text x="856" y="349" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#F2F0EC">human_review_queue</text>
-    <text x="1152" y="349" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="9.5" font-weight="600" fill="#FCD34D">HITL AI</text>
-    <text x="856" y="382" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.5" fill="#F2F0EC">PK review_id</text><text x="1152" y="382" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" fill="#8E96A0">VARCHAR</text>
-    <text x="856" y="402" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.5" fill="#F2F0EC">FK global_id</text><text x="1152" y="402" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" fill="#8E96A0">VARCHAR</text>
-    <text x="856" y="422" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.5" fill="#F2F0EC">predicted_class / confidence</text><text x="1152" y="422" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" fill="#8E96A0">VARCHAR/DBL</text>
-    <text x="856" y="442" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.5" fill="#F2F0EC">escalation_reasons</text><text x="1152" y="442" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" fill="#8E96A0">JSON</text>
-    <text x="856" y="462" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.5" fill="#F2F0EC">review_status / reviewer_note</text><text x="1152" y="462" text-anchor="end" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" fill="#8E96A0">VARCHAR</text>
+    <rect x="604" y="152" width="316" height="94" rx="8" fill="#14171A"/>
+    <rect x="604" y="152" width="316" height="94" rx="8" fill="#17273A" stroke="#60A5FA" stroke-width="1.4"/>
+    <rect x="616" y="162" width="79" height="18" rx="3" fill="#60A5FA"/>
+    <text x="655.5" y="174.5" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="9.5" font-weight="600" fill="#0F1419">GOLD FACT</text>
+    <text x="616" y="198" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="13" font-weight="600" fill="#F3F4F6">fact_flood_projects</text>
+    <text x="616" y="216" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.2" fill="#B8C0CC">PK: global_id | FK: region, contractor</text>
+    <text x="616" y="231" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.0" fill="#8E98A4">AWAP atomic swap | PHP 547.60B</text>
   </g>
+  <g>
+    <rect x="604" y="268" width="316" height="94" rx="8" fill="#14171A"/>
+    <rect x="604" y="268" width="316" height="94" rx="8" fill="#132B2B" stroke="#2DD4BF" stroke-width="1.4"/>
+    <rect x="616" y="278" width="72" height="18" rx="3" fill="#2DD4BF"/>
+    <text x="652.0" y="290.5" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="9.5" font-weight="600" fill="#0F1419">DBT SCD2</text>
+    <text x="616" y="314" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="13" font-weight="600" fill="#F3F4F6">dim_project_status_scd2 &amp; contractor</text>
+    <text x="616" y="332" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.2" fill="#B8C0CC">valid_from / valid_to / is_current</text>
+    <text x="616" y="347" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.0" fill="#8E98A4">Real-data revision history</text>
+  </g>
+  <g>
+    <rect x="604" y="384" width="316" height="94" rx="8" fill="#14171A"/>
+    <rect x="604" y="384" width="316" height="94" rx="8" fill="#142B1E" stroke="#4ADE80" stroke-width="1.4"/>
+    <rect x="616" y="394" width="65" height="18" rx="3" fill="#4ADE80"/>
+    <text x="648.5" y="406.5" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="9.5" font-weight="600" fill="#0F1419">DBT CUM</text>
+    <text x="616" y="430" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="13" font-weight="600" fill="#F3F4F6">cum_contractor_annual_awards</text>
+    <text x="616" y="448" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.2" fill="#B8C0CC">8,634 rows (2018-2025 sequential)</text>
+    <text x="616" y="463" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.0" fill="#8E98A4">DECIMAL(18,2) + bitmask + rainfall fact</text>
+  </g>
+  <g>
+    <rect x="964" y="152" width="272" height="94" rx="8" fill="#14171A"/>
+    <rect x="964" y="152" width="272" height="94" rx="8" fill="#2F2411" stroke="#FBBF24" stroke-width="1.4"/>
+    <rect x="976" y="162" width="65" height="18" rx="3" fill="#FBBF24"/>
+    <text x="1008.5" y="174.5" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="9.5" font-weight="600" fill="#0F1419">ALEMBIC</text>
+    <text x="976" y="198" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="13" font-weight="600" fill="#F3F4F6">human_review_queue</text>
+    <text x="976" y="216" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.2" fill="#B8C0CC">4-trigger HITL escalation</text>
+    <text x="976" y="231" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.0" fill="#8E98A4">WAL SQLite / PostgreSQL 17</text>
+  </g>
+  <g>
+    <rect x="964" y="268" width="272" height="94" rx="8" fill="#14171A"/>
+    <rect x="964" y="268" width="272" height="94" rx="8" fill="#2F2411" stroke="#FBBF24" stroke-width="1.4"/>
+    <rect x="976" y="278" width="93" height="18" rx="3" fill="#FBBF24"/>
+    <text x="1022.5" y="290.5" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="9.5" font-weight="600" fill="#0F1419">APPEND-ONLY</text>
+    <text x="976" y="314" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="13" font-weight="600" fill="#F3F4F6">review_audit_log</text>
+    <text x="976" y="332" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.2" fill="#B8C0CC">Immutable enqueue/resolve</text>
+    <text x="976" y="347" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.0" fill="#8E98A4">GET /review-queue/{id}/audit</text>
+  </g>
+  <g>
+    <rect x="964" y="384" width="272" height="94" rx="8" fill="#14171A"/>
+    <rect x="964" y="384" width="272" height="94" rx="8" fill="#142B1E" stroke="#4ADE80" stroke-width="1.4"/>
+    <rect x="976" y="394" width="72" height="18" rx="3" fill="#4ADE80"/>
+    <text x="1012.0" y="406.5" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="9.5" font-weight="600" fill="#0F1419">PGVECTOR</text>
+    <text x="976" y="430" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="13" font-weight="600" fill="#F3F4F6">project_embeddings</text>
+    <text x="976" y="448" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.2" fill="#B8C0CC">VECTOR(128) HNSW cosine</text>
+    <text x="976" y="463" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.0" fill="#8E98A4">Hybrid BM25 + RRF (1.0 IR)</text>
+  </g>
+  <path d="M 280 198 L 324 198" fill="none" stroke="#60A5FA" stroke-width="1.6" marker-end="url(#medallion-star-schema-dark-arr-blue)"/>
+  <path d="M 560 198 L 604 198" fill="none" stroke="#60A5FA" stroke-width="1.6" marker-end="url(#medallion-star-schema-dark-arr-blue)"/>
+  <path d="M 560 314 L 604 314" fill="none" stroke="#2DD4BF" stroke-width="1.6" marker-end="url(#medallion-star-schema-dark-arr-teal)"/>
+  <path d="M 920 198 L 964 198" fill="none" stroke="#60A5FA" stroke-width="1.6" marker-end="url(#medallion-star-schema-dark-arr-blue)"/>
+  <path d="M 920 430 L 964 430" fill="none" stroke="#2DD4BF" stroke-width="1.6" marker-end="url(#medallion-star-schema-dark-arr-teal)"/>
 </svg>
