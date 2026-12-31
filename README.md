@@ -1,13 +1,13 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/repo-banner-dark.svg">
-  <img src="docs/assets/brand/repo-banner-light.svg" alt="InfraPulse PH banner: 9,855 Philippine flood-control contracts worth PHP 547.60B, 55.66 percent finished late, on a free open-source stack.">
+  <img src="docs/assets/brand/repo-banner-light.svg" alt="InfraPulse PH banner: 9,855 Philippine flood-control contracts worth PHP 547.60B, 911 finished more than 30 days late, on a free open-source stack.">
 </picture>
 
 # InfraPulse PH
 
 **Where did PHP 547.60 billion of Philippine flood-control money go, and did the work finish on time?** InfraPulse PH checks 9,855 public contracts from 2018 to 2025 and publishes the answers for citizens, journalists, and auditors.
 
-- **55.66% of contracts finished late.** That is 5,483 projects, and the longest delay is 1,628 days.
+- **911 contracts finished more than 30 days late.** That is 9.25% of dated contracts, and the longest delay is 1,628 days.
 - **64.45% share one vague label.** 6,352 contracts say only "Construction of Flood Mitigation Structure", so the public cannot tell what was built.
 - **116 contracts cost over 1% more than their approved budget.** Together they are worth PHP 6.07 billion. This is a signal to review, not proof of wrongdoing.
 
@@ -46,7 +46,26 @@ Built by **Joaquin Paulo Samson**, IT professional working in Python, SQL, and d
 
 **Core, used by the live site:** Python, DuckDB, dbt, scikit-learn, React, and GitHub Actions.
 
-**Optional experiments, not needed for 9,855 rows:** Delta Lake, PySpark, Dagster, PostgreSQL with pgvector, MLflow, Superset, OPA, OpenTofu, Marquez, and Prometheus. They run locally to test how the design would extend to larger data. [docs/DESIGN-TRADEOFFS.md](docs/DESIGN-TRADEOFFS.md) explains each choice.
+<details>
+<summary>Optional experiments, not needed for 9,855 rows</summary>
+
+Delta Lake, PySpark, Dagster, PostgreSQL with pgvector, MLflow, Superset, OPA, OpenTofu, Marquez, and Prometheus run locally to test how the design would extend to larger data. [docs/DESIGN-TRADEOFFS.md](docs/DESIGN-TRADEOFFS.md) explains each choice.
+
+```bash
+make lakehouse-up       # SeaweedFS, Postgres 17 + pgvector, Dagster, MLflow OSS, Apache Superset, FastAPI
+make observability-up   # Adds Marquez (OpenLineage), OPA, and Prometheus
+make spark-test         # Bounded local PySpark batch + Structured Streaming parity
+```
+
+</details>
+
+## How this was built, and what was wrong at first
+
+I built this with AI coding agents that work from [AGENTS.md](AGENTS.md) and written specs. Reviews of the first release found claims that were stronger than the data:
+
+- The delay model was evaluated with information it would not have had at award time. It now uses point-in-time data ([ADR-0015](docs/adr/0015-point-in-time-evaluation-and-bm25-default.md)).
+- Work-type scores were presented as accuracy when the labels followed the same rules. They are now called agreement.
+- "55.66% finished late" counted 4,269 contracts dated exactly one day after target. The headline now counts delays over 30 days ([ADR-0016](docs/adr/0016-one-day-schedule-tolerance.md)).
 
 ## Real public data sources and licenses
 
@@ -80,19 +99,11 @@ uv run infrapulse export-notebook
 cd web && npm install && npm run dev
 ```
 
-### 4. Optional experiments (Docker Compose)
-
-```bash
-make lakehouse-up       # SeaweedFS, Postgres 17 + pgvector, Dagster, MLflow OSS, Apache Superset, FastAPI
-make observability-up   # Adds Marquez (OpenLineage), OPA, and Prometheus
-make spark-test         # Bounded local PySpark batch + Structured Streaming parity
-```
-
 ## Documentation map (Diataxis)
 
 - **Tutorials:** [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md) (5-minute domain and local setup walkthrough) | [interactive Marimo notebook](https://jpsam07.github.io/infrapulse-ph/notebook/) ([source](notebooks/01_flood_control_story.py))
 - **How-to guides:** [docs/RUNBOOK.md](docs/RUNBOOK.md) (refresh, incident recovery, Docker profiles) | [docs/GIT-WORKFLOW.md](docs/GIT-WORKFLOW.md) (branch promotion policy)
-- **Explanations:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (system design and running costs) | [docs/DESIGN-TRADEOFFS.md](docs/DESIGN-TRADEOFFS.md) (engineering tradeoffs and production scorecard) | [docs/METHODOLOGY.md](docs/METHODOLOGY.md) (EDA, statistical inference, ML/NLP/LLM separation, geospatial honesty) | [docs/FINDINGS.md](docs/FINDINGS.md) (frozen civic analytical brief) | [docs/adr/README.md](docs/adr/README.md) (`15` ADRs)
+- **Explanations:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (system design and running costs) | [docs/DESIGN-TRADEOFFS.md](docs/DESIGN-TRADEOFFS.md) (engineering tradeoffs and production scorecard) | [docs/METHODOLOGY.md](docs/METHODOLOGY.md) (EDA, statistical inference, ML/NLP/LLM separation, geospatial honesty) | [docs/FINDINGS.md](docs/FINDINGS.md) (frozen civic analytical brief) | [docs/adr/README.md](docs/adr/README.md) (`16` ADRs)
 - **Reference:** [PRODUCT.md](PRODUCT.md) | [CAPABILITY-MAP.md](CAPABILITY-MAP.md) | [DESIGN.md](DESIGN.md) | [GLOSSARY.md](GLOSSARY.md) | [docs/DATA.md](docs/DATA.md) | [docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md) | [docs/SOURCE_TO_TARGET_MAPPING.md](docs/SOURCE_TO_TARGET_MAPPING.md) | [docs/BRD-FRD.md](docs/BRD-FRD.md) | [docs/openapi.json](docs/openapi.json) | [eval/README.md](eval/README.md) | [CHANGELOG.md](CHANGELOG.md)
 
 ## License

@@ -221,7 +221,8 @@ def export_bi_artifacts(
                 SUM(CASE WHEN has_missing_municipality THEN 1 ELSE 0 END) AS missing_municipality_count,
                 SUM(CASE WHEN contract_cost_php > abc_php THEN 1 ELSE 0 END) AS cost_exceeds_abc_count,
                 MIN(infra_year) AS min_year,
-                MAX(infra_year) AS max_year
+                MAX(infra_year) AS max_year,
+                SUM(CASE WHEN contract_cost_php > abc_php * 1.01 THEN 1 ELSE 0 END) AS material_over_abc_count
             FROM {proj_rel}
             """
         ).fetchone()
@@ -241,6 +242,7 @@ def export_bi_artifacts(
                 "psgc_mismatch_count": int(totals_row[2]),
                 "missing_municipality_count": int(totals_row[3]),
                 "cost_exceeds_abc_count": int(totals_row[4]),
+                "material_over_abc_count": int(totals_row[7]),
                 "min_year": totals_row[5],
                 "max_year": totals_row[6],
                 "national_hhi": float(national_hhi),

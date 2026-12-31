@@ -195,7 +195,7 @@ export function StoryView({
 
   const peak25to50 = eda.cost_distribution.buckets.find((b) => b.label === '25M-50M');
   const peak75to100 = eda.cost_distribution.buckets.find((b) => b.label === '75M-100M');
-  const late1to30 = eda.schedule_variance.buckets.find((b) => b.label === 'Late (1-30d)');
+  const late1to30 = eda.schedule_variance.buckets.find((b) => b.label === 'Late (2-30d)');
   const late31to180 = eda.schedule_variance.buckets.find((b) => b.label === 'Late (31-180d)');
   const lateOver180 = eda.schedule_variance.buckets.find((b) => b.label === 'Late (> 180d)');
   const earlyOver30 = eda.schedule_variance.buckets.find((b) => b.label === 'Early (> 30d)');
@@ -234,7 +234,7 @@ export function StoryView({
         ];
       case 'ch4':
         return [
-          { label: 'Finished late', value: `${eda.schedule_variance.late_pct.toFixed(2)}%` },
+          { label: 'Over 30 days late', value: `${eda.schedule_variance.over_30d_pct.toFixed(2)}%` },
           { label: 'Median vs mean', value: `+${eda.schedule_variance.median_days}d / ${eda.schedule_variance.mean_days}d` },
           { label: 'Max delay', value: `+${eda.schedule_variance.max_days?.toLocaleString() ?? 0}d` },
         ];
@@ -439,8 +439,8 @@ export function StoryView({
                 explanation="Skew caused when some years or groups are only partly recorded in a public dataset. Low 2018-2020 and 2025 counts reflect incomplete reporting, not real budget cuts."
               />
               <TermExplainer
-                label="Static Gold snapshot"
-                term="Static Gold snapshot"
+                label="Saved data snapshot"
+                term="Saved data snapshot"
                 explanation="Pre-computed JSON files exported from DuckDB Gold models so the browser loads verified metrics in milliseconds with zero paid backend servers."
               />
             </div>
@@ -727,63 +727,42 @@ export function StoryView({
                 Chapter 4 of 6
               </span>
               <span className="px-2 py-0.5 rounded-full text-[11px] uppercase tracking-wider font-medium bg-warn-bg text-warn-ink">
-                {eda.schedule_variance.late_count.toLocaleString()} late
+                {eda.schedule_variance.over_30d_count.toLocaleString()} over 30 days late
               </span>
             </div>
 
             <h2 id="ch4-heading" className="font-editorial text-xl font-semibold text-ink-primary">
-              Follow the clock ({eda.schedule_variance.late_count.toLocaleString()} late
-              completions, stretching up to 4.5 years)
+              Follow the clock ({eda.schedule_variance.over_30d_count.toLocaleString()} contracts
+              ran more than 30 days late)
             </h2>
 
             <p className="text-sm font-medium text-ink-primary">
-              Out of{' '}
-              <span className="font-mono-tabular">
-                {eda.schedule_variance.dated_count.toLocaleString()}
-              </span>{' '}
-              contracts with target dates,{' '}
-              <span className="font-mono-tabular">
-                {eda.schedule_variance.late_count.toLocaleString()}
-              </span>{' '}
-              ({eda.schedule_variance.late_pct.toFixed(2)}%) finished late,{' '}
-              <span className="font-mono-tabular">
-                {eda.schedule_variance.early_count.toLocaleString()}
-              </span>{' '}
-              finished early, and{' '}
-              <span className="font-mono-tabular">{eda.schedule_variance.on_time_count}</span>{' '}
-              finished on the exact target date.
+              Out of {eda.schedule_variance.dated_count.toLocaleString()} contracts with target
+              dates, {eda.schedule_variance.late_count.toLocaleString()} (
+              {eda.schedule_variance.late_pct.toFixed(2)}%) finished late,{' '}
+              {eda.schedule_variance.early_count.toLocaleString()} finished early, and{' '}
+              {eda.schedule_variance.on_time_count.toLocaleString()} were on time.
             </p>
 
             <p className="text-sm text-ink-secondary">
-              The median contract finished{' '}
-              <span className="font-mono-tabular">+{eda.schedule_variance.median_days}</span> day
-              late, while the average reads{' '}
-              <span className="font-mono-tabular">{eda.schedule_variance.mean_days}</span> days
-              early because{' '}
-              <span className="font-mono-tabular">
-                {earlyOver30?.count.toLocaleString() ?? '2,531'}
-              </span>{' '}
-              projects closed more than 30 days ahead of target (up to{' '}
-              <span className="font-mono-tabular">
-                {Math.abs(eda.schedule_variance.min_days ?? 327)}
-              </span>{' '}
-              days early). Most delays ({late1to30?.count.toLocaleString() ?? '4,572'}) slipped by 1
-              to 30 days, yet {late31to180?.count.toLocaleString() ?? '620'} ran 1 to 6 months late
-              and {lateOver180?.count.toLocaleString() ?? '291'} (PHP{' '}
-              {lateOver180?.spend_php_b?.toFixed(2) ?? '12.44'}B) ran more than 6 months behind
-              schedule. The four longest delays (<code className="font-mono-tabular">18EB0118</code>{' '}
-              at +{eda.schedule_variance.max_days?.toLocaleString() ?? '1,628'} days, plus{' '}
-              <code className="font-mono-tabular">18EB0112</code>,{' '}
-              <code className="font-mono-tabular">18EB0114</code>, and{' '}
-              <code className="font-mono-tabular">18EB0117</code>) all began on 2018-04-20 in
-              Occidental Mindoro.
+              On time includes {eda.schedule_variance.one_day_after_count.toLocaleString()} contracts
+              dated exactly one day after target. So large a spike, against almost none on other
+              nearby days, looks like a date recording convention rather than real delay, but the
+              source does not document it. Of the late contracts,{' '}
+              {late1to30?.count.toLocaleString()} slipped 2 to 30 days,{' '}
+              {late31to180?.count.toLocaleString()} ran 1 to 6 months late, and{' '}
+              {lateOver180?.count.toLocaleString()} (PHP {lateOver180?.spend_php_b?.toFixed(2)}B) ran
+              more than 6 months late. The longest delay is{' '}
+              {eda.schedule_variance.max_days?.toLocaleString()} days (
+              <code className="font-mono-tabular">18EB0118</code>).{' '}
+              {earlyOver30?.count.toLocaleString()} contracts finished more than 30 days early.
             </p>
 
             <div className="rounded border border-hairline bg-canvas p-3">
               <TermExplainer
                 label="Schedule variance"
                 term="Schedule variance"
-                explanation="Actual completion date minus original target completion date, in calendar days. Negative numbers mean early completion; positive numbers mean days late."
+                explanation="Actual completion date minus original target completion date, in calendar days. Negative numbers mean early completion; 0 or +1 counts as on time; +2 or more counts as late."
               />
             </div>
 

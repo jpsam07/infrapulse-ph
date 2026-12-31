@@ -49,6 +49,7 @@ export interface SummaryData {
     psgc_mismatch_count: number;
     missing_municipality_count: number;
     cost_exceeds_abc_count: number;
+    material_over_abc_count: number;
     min_year: number | null;
     max_year: number | null;
     national_hhi: number;
@@ -310,6 +311,9 @@ export interface ScheduleVarianceAudit {
   on_time_count: number;
   late_count: number;
   late_pct: number;
+  one_day_after_count: number;
+  over_30d_count: number;
+  over_30d_pct: number;
   min_days: number | null;
   q25_days: number | null;
   median_days: number | null;
