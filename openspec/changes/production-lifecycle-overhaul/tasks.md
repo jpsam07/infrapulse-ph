@@ -7,10 +7,10 @@
 
 ## Phase B: Serving semantic unification and closed-loop feedback (`feat/serving-semantic-unification`)
 
-- [ ] B.1 Add `dbt/models/marts/obt_flood_control_serving.sql`, `dbt/models/marts/gold_verified_work_type_overrides.sql`, and schema/singular assertions in `dbt/models/marts/_marts__models.yml`.
-- [ ] B.2 Cut over `src/infrapulse/export.py` and `src/infrapulse/api.py` from legacy `warehouse.py` views to governed `dbt` Gold marts and `obt_flood_control_serving`, and add `infrapulse sync-feedback` Reverse ETL write-back to Gold overrides and `eval/feedback_labels.jsonl`.
-- [ ] B.3 Add Delta Lake `compact_and_vacuum()` housekeeping in `src/infrapulse/lakehouse.py`, standardize four lifecycle timestamps (`event_time`, `ingestion_time`, `process_time`, `processing_time`), wire `dlt` ingestion into the main pipeline contract, and right-size `docker-compose.yml` (`Apache Superset` in `--profile lakehouse`, wired `--profile observability`, prune unwired container theater).
-- [ ] B.4 Add `tests/test_serving_semantic_and_feedback.py` and verify with `uv run ruff check .`, `uv run mypy src`, `uv run pytest -v`, and `uv run dbt build --project-dir dbt --profiles-dir dbt`.
+- [x] B.1 Add `dbt/models/marts/obt_flood_control_serving.sql`, `dbt/models/marts/gold_verified_work_type_overrides.sql`, and schema/singular assertions in `dbt/models/marts/_marts__models.yml`.
+- [x] B.2 Cut over `src/infrapulse/export.py` and `src/infrapulse/api.py` from legacy `warehouse.py` views to governed `dbt` Gold marts and `obt_flood_control_serving`, and add `infrapulse sync-feedback` Reverse ETL write-back to Gold overrides and `eval/feedback_labels.jsonl`.
+- [x] B.3 Add Delta Lake `compact_and_vacuum()` housekeeping in `src/infrapulse/lakehouse.py`, standardize four lifecycle timestamps (`event_time`, `ingestion_time`, `process_time`, `processing_time`), wire `dlt` ingestion into the main pipeline contract, and right-size `docker-compose.yml` (`Apache Superset` in `--profile lakehouse`, wired `--profile observability`, prune unwired container theater).
+- [x] B.4 Add `tests/test_serving_semantic_and_feedback.py` and verify with `uv run ruff check .`, `uv run mypy src`, `uv run pytest -v`, and `uv run dbt build --project-dir dbt --profiles-dir dbt`.
 
 ## Phase C: Applied DS, classical tabular ML, 3-tier classification, and full-corpus search (`feat/ds-ml-ai-lifecycle`)
 

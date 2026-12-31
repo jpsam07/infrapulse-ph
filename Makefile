@@ -1,28 +1,40 @@
-.PHONY: help verify lakehouse-up lakehouse-down governance-up spark-test
+.PHONY: help verify full-refresh lakehouse-up lakehouse-down observability-up spark-test screenshots
 
 help:
 	@echo "InfraPulse PH targets:"
-	@echo "  make verify         Run Tier 1 offline lint, tests, doc gates, and OpenSpec checks"
-	@echo "  make lakehouse-up   Start Tier 2 --profile lakehouse services (Docker Compose)"
-	@echo "  make lakehouse-down Stop Tier 2 Docker Compose services"
-	@echo "  make governance-up  Start Tier 2 --profile lakehouse and --profile governance services"
-	@echo "  make spark-test     Run bounded local PySpark batch and streaming parity tests"
+	@echo "  make verify            Run Tier 1 offline lint, tests, doc gates, and OpenSpec checks"
+	@echo "  make full-refresh      Build warehouse, sync feedback, build dbt Gold marts, and export BI/JSON"
+	@echo "  make lakehouse-up      Start Tier 2 --profile lakehouse services (Docker Compose)"
+	@echo "  make lakehouse-down    Stop Tier 2 Docker Compose services"
+	@echo "  make observability-up  Start Tier 2 --profile lakehouse and --profile observability services"
+	@echo "  make spark-test        Run bounded local PySpark batch and streaming parity tests"
+	@echo "  make screenshots       Run Playwright E2E and capture fresh Light/Dark screenshots"
 
 verify:
 	uv run ruff check .
+	uv run mypy src
 	uv run pytest -v
 	bash tool/check_docs.sh
 	bash tool/check_promotion_policy.sh
 	openspec validate --all --strict
 
+full-refresh:
+	uv run infrapulse build --enforce-sla
+	uv run infrapulse sync-feedback
+	uv run dbt build --project-dir dbt --profiles-dir dbt
+	uv run infrapulse export-bi --require-dbt
+
 lakehouse-up:
 	docker compose --profile lakehouse up -d
 
 lakehouse-down:
-	docker compose --profile lakehouse --profile governance down
+	docker compose --profile lakehouse --profile observability down
 
-governance-up:
-	docker compose --profile lakehouse --profile governance up -d
+observability-up:
+	docker compose --profile lakehouse --profile observability up -d
 
 spark-test:
 	uv run pytest -m spark -v
+
+screenshots:
+	cd web && npx playwright test

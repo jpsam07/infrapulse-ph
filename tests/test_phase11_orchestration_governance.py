@@ -167,19 +167,22 @@ def test_fastapi_opentelemetry_spans_and_prometheus_metrics(tmp_path: Path) -> N
     assert health_span.attributes.get("http.status_code") == 200
 
 
-def test_docker_compose_defines_composable_lakehouse_and_governance_profiles() -> None:
+def test_docker_compose_defines_composable_lakehouse_and_observability_profiles() -> None:
     compose = yaml.safe_load(Path("docker-compose.yml").read_text(encoding="utf-8"))
     services = compose["services"]
 
     lakehouse_services = {
         name for name, cfg in services.items() if "lakehouse" in cfg.get("profiles", [])
     }
-    governance_services = {
-        name for name, cfg in services.items() if "governance" in cfg.get("profiles", [])
+    observability_services = {
+        name for name, cfg in services.items() if "observability" in cfg.get("profiles", [])
     }
 
-    assert {"seaweedfs", "postgres", "api", "dagster", "mlflow"}.issubset(lakehouse_services)
-    assert {"unity-catalog", "marquez", "opa", "prometheus"}.issubset(governance_services)
+    assert {"seaweedfs", "postgres", "api", "dagster", "mlflow", "superset"}.issubset(
+        lakehouse_services
+    )
+    assert {"marquez", "opa", "prometheus"}.issubset(observability_services)
+    assert "unity-catalog" not in services
 
     # Guardrail: zero MinIO AGPL images
     for name, cfg in services.items():
