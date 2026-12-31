@@ -27,5 +27,9 @@ SELECT
     completion_date_actual,
     schedule_variance_days,
     latitude,
-    longitude
+    longitude,
+    event_time,
+    ingestion_time,
+    process_time,
+    processing_time
 FROM {{ source('infrapulse_main', 'silver_flood_projects') }}

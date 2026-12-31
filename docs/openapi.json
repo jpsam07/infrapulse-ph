@@ -687,6 +687,29 @@
           }
         }
       }
+    },
+    "/api/v1/review-queue/sync-feedback": {
+      "post": {
+        "tags": [
+          "Human Review"
+        ],
+        "summary": "Post Sync Feedback",
+        "operationId": "post_sync_feedback_api_v1_review_queue_sync_feedback_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Post Sync Feedback Api V1 Review Queue Sync Feedback Post"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
