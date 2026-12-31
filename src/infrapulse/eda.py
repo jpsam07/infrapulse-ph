@@ -119,6 +119,9 @@ class ScheduleVarianceAudit(BaseModel):
     on_time_count: int
     late_count: int
     late_pct: float
+    one_day_after_count: int
+    over_30d_count: int
+    over_30d_pct: float
     min_days: int | None
     q25_days: float | None
     median_days: float | None
@@ -676,14 +679,16 @@ def compute_eda_report(
                 COUNT(schedule_variance_days),
                 SUM(CASE WHEN schedule_variance_days IS NULL THEN 1 ELSE 0 END),
                 SUM(CASE WHEN schedule_variance_days < 0 THEN 1 ELSE 0 END),
-                SUM(CASE WHEN schedule_variance_days = 0 THEN 1 ELSE 0 END),
-                SUM(CASE WHEN schedule_variance_days > 0 THEN 1 ELSE 0 END),
+                SUM(CASE WHEN schedule_variance_days BETWEEN 0 AND 1 THEN 1 ELSE 0 END),
+                SUM(CASE WHEN schedule_variance_days > 1 THEN 1 ELSE 0 END),
                 MIN(schedule_variance_days),
                 ROUND(QUANTILE_CONT(schedule_variance_days, 0.25), 1),
                 ROUND(MEDIAN(schedule_variance_days), 1),
                 ROUND(AVG(schedule_variance_days), 1),
                 ROUND(QUANTILE_CONT(schedule_variance_days, 0.75), 1),
-                MAX(schedule_variance_days)
+                MAX(schedule_variance_days),
+                SUM(CASE WHEN schedule_variance_days = 1 THEN 1 ELSE 0 END),
+                SUM(CASE WHEN schedule_variance_days > 30 THEN 1 ELSE 0 END)
             FROM silver_flood_projects
             """,
         )
@@ -693,8 +698,8 @@ def compute_eda_report(
         sv_bucket_order = [
             "Early (> 30d)",
             "Early (1-30d)",
-            "On time (0d)",
-            "Late (1-30d)",
+            "On time (0 to +1d)",
+            "Late (2-30d)",
             "Late (31-180d)",
             "Late (> 180d)",
             "Missing target date",
@@ -708,8 +713,8 @@ def compute_eda_report(
                         WHEN schedule_variance_days IS NULL THEN 'Missing target date'
                         WHEN schedule_variance_days < -30 THEN 'Early (> 30d)'
                         WHEN schedule_variance_days < 0 THEN 'Early (1-30d)'
-                        WHEN schedule_variance_days = 0 THEN 'On time (0d)'
-                        WHEN schedule_variance_days <= 30 THEN 'Late (1-30d)'
+                        WHEN schedule_variance_days <= 1 THEN 'On time (0 to +1d)'
+                        WHEN schedule_variance_days <= 30 THEN 'Late (2-30d)'
                         WHEN schedule_variance_days <= 180 THEN 'Late (31-180d)'
                         ELSE 'Late (> 180d)'
                     END AS bucket,
@@ -736,6 +741,9 @@ def compute_eda_report(
             on_time_count=int(sv_stats[3] or 0),
             late_count=late_count,
             late_pct=_pct(late_count, dated_count),
+            one_day_after_count=int(sv_stats[11] or 0),
+            over_30d_count=int(sv_stats[12] or 0),
+            over_30d_pct=_pct(int(sv_stats[12] or 0), dated_count),
             min_days=int(sv_stats[5]) if sv_stats[5] is not None else None,
             q25_days=float(sv_stats[6]) if sv_stats[6] is not None else None,
             median_days=float(sv_stats[7]) if sv_stats[7] is not None else None,

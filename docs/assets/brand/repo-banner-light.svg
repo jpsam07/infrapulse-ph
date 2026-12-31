@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320" role="img" aria-labelledby="ip-banner-light-title ip-banner-light-desc">
   <title id="ip-banner-light-title">InfraPulse PH Repository Banner</title>
-  <desc id="ip-banner-light-desc">Civic-ledger banner summarizing InfraPulse PH verified public flood-control metrics: 9,855 contracts, PHP 547.60B, 55.66 percent finished late, and 100 percent free open-source stack.</desc>
+  <desc id="ip-banner-light-desc">Civic-ledger banner summarizing InfraPulse PH verified public flood-control metrics: 9,855 contracts, PHP 547.60B, 911 finished more than 30 days late, and 100 percent free open-source stack.</desc>
   <defs>
     <pattern id="ip-dot-light" width="24" height="24" patternUnits="userSpaceOnUse">
       <circle cx="2" cy="2" r="1" fill="#E4E2DC"/>
@@ -35,7 +35,7 @@
 
   <rect x="648" y="204" width="276" height="76" rx="8" fill="#FFFFFF" stroke="#E4E2DC" stroke-width="1.2"/>
   <text x="666" y="229" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="12" font-weight="600" fill="#4F565E">FINISHED PAST ORIGINAL DUE DATE</text>
-  <text x="666" y="261" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="24" font-weight="600" fill="#0F766E">55.66% Late</text>
+  <text x="666" y="261" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="24" font-weight="600" fill="#0F766E">911 Over 30d Late</text>
 
   <rect x="944" y="204" width="280" height="76" rx="8" fill="#FFFFFF" stroke="#E4E2DC" stroke-width="1.2"/>
   <text x="962" y="229" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="12" font-weight="600" fill="#4F565E">CLOUD COST &amp; API KEYS</text>

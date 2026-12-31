@@ -79,7 +79,7 @@ export function App() {
           fetch('./data/blind_eval.json'),
         ]);
         if (!sumRes.ok || !edaRes.ok || !projRes.ok || !dqRes.ok || !evalRes.ok) {
-          throw new Error('Static Gold snapshot files could not be loaded.');
+          throw new Error('The data files could not be loaded.');
         }
         const [sumJson, edaJson, projJson, dqJson, evalJson] = (await Promise.all([
           sumRes.json(),
@@ -218,7 +218,7 @@ export function App() {
       <main id="main-content" className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
         {loading && (
           <div role="status" className="ledger-card p-8 text-sm text-ink-secondary">
-            Loading verified Gold flood-control snapshot...
+            Loading flood-control data...
           </div>
         )}
 

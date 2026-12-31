@@ -210,7 +210,7 @@ export function AiTriageView({
             <div>
               <h2 id="ml-delay-heading" className="text-sm font-semibold text-ink-primary">
                 1. Classical Tabular ML: Severe schedule delay risk (&gt; 90 days late) beats
-                heuristic baseline by +{(mlRisk.pr_auc_lift * 100).toFixed(1)} PR-AUC points
+                heuristic baseline by +{(mlRisk.pr_auc_lift * 100).toFixed(1)} PR-AUC points (a 0 to 100 score for ranking rare cases)
               </h2>
               <p className="text-xs text-ink-secondary mt-0.5">
                 Uses only facts known when each contract started. Trained on settled contracts up to 2023 [

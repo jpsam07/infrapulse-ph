@@ -476,7 +476,7 @@ export function buildStoryChart(
     const buckets = eda.schedule_variance.buckets.filter((b) => b.label !== 'Missing target date');
     return {
       title: 'Actual vs original target completion schedule',
-      subtitle: `${eda.schedule_variance.late_count.toLocaleString()} finished late (${eda.schedule_variance.late_pct.toFixed(2)}%), including 291 over 6 months behind schedule.`,
+      subtitle: `${eda.schedule_variance.late_count.toLocaleString()} finished late (${eda.schedule_variance.late_pct.toFixed(2)}%); ${eda.schedule_variance.over_30d_count.toLocaleString()} by more than 30 days.`,
       ariaLabel:
         'Bar chart of schedule variance buckets from more than 30 days early to more than 180 days late across 9,851 dated contracts',
       option: {

@@ -60,7 +60,7 @@ uv sync
 make verify
 ```
 
-All linting (`ruff`), static typing (`mypy`), unit tests (`pytest`), documentation gates (`tool/check_docs.sh`), and OpenSpec checks run 100% offline with zero API keys.
+All linting (`ruff`), static typing (`mypy`), unit tests (`pytest`), documentation gates (`tool/check_docs.sh`), run 100% offline with zero API keys. OpenSpec checks also run if the optional `openspec` CLI is installed.
 
 ### Step 2: Build the live warehouse, dbt Gold marts, and exports
 
