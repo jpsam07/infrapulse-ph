@@ -76,11 +76,13 @@ jobs:
         run: docker run --rm -v "$PWD/policies/opa:/policies:ro" openpolicyagent/opa:1.0.0 test /policies -v
 
       - name: Validate OpenTofu configuration
+        if: ${{ !cancelled() }}
         run: |
           docker run --rm -v "$PWD/infra/opentofu:/src:ro" --entrypoint sh ghcr.io/opentofu/opentofu:1.9.0 -c \
             "cp -r /src /tmp/tofu && cd /tmp/tofu && tofu fmt -check && tofu init -backend=false -input=false && tofu validate"
 
       - name: Build images and wait for healthy API, PostgreSQL, Dagster, and OPA
+        if: ${{ !cancelled() }}
         run: docker compose --profile lakehouse --profile observability up -d --build --wait --wait-timeout 180 api dagster opa
 
       - name: Check the API key and a review write to PostgreSQL

@@ -18,7 +18,7 @@ All notable changes to InfraPulse PH are documented here. Entries are grouped by
 - **Regional map:** Official region boundaries replace hand-drawn shapes. BARMM appears in gray because the source files no projects under it.
 - **Data date:** The site shows when the source was last edited instead of the export date.
 - **Docker:** The API image includes the PostgreSQL driver, and Dagster gets its own dependencies. Both failed before.
-- **OPA policy:** Two conflicting `masked_columns` rules stopped the policy from loading.
+- **OPA policy:** Errors in the `masked_columns` rules stopped the policy from loading.
 - **Metrics:** Requests are labeled by route, and failed requests are counted.
 - **Findings:** Removed the retired `55.66%` late claim from the summary.
 - **Lateness (`ADR-0016`):** A schedule variance of 0 or +1 day now counts as on time, and headlines count delays over 30 days.
