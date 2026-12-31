@@ -1,6 +1,6 @@
 # ADR-0017: State the completion window and count rows as projects
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2027-01-01
 
 ## Context
