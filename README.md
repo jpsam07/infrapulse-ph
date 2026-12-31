@@ -5,10 +5,11 @@
 
 # InfraPulse PH
 
-**Auditable Philippine flood-control data warehouse, 6-rule data quality gate, evaluated 6-class AI triage pipeline, and dual-theme civic-ledger web application on a 100% free open-source stack.**
+**Auditable Philippine flood-control lakehouse, ODCS v3 contracts, exact `DECIMAL(18,2)` financial reconciliation, zero-JVM Delta Lake + Iceberg export, evaluated 6-class AI triage, Hybrid Semantic Search (`BM25` + dense + RRF), and dual-theme civic-ledger web application on a Two-Tier 100% free open-source stack.**
 
-InfraPulse PH checks **9,855 real Philippine DPWH flood-control contracts** worth **PHP 547.60 billion** against official PSA geographic codes and Open-Meteo historical rainfall. It catches broken dates, impossible province-region pairs, and over-budget contracts without hiding audit evidence, resolves a `64.5%` generic work-type label wall with evaluated AI + human review, and publishes an interactive public ledger at `$0` hosting cost.
+InfraPulse PH checks **9,855 real Philippine DPWH flood-control contracts** worth **PHP 547.60 billion** against official PSA geographic codes and Open-Meteo historical rainfall with **0.00 PHP centavo drift**. It enforces a **Two-Tier Execution Contract**: Tier 1 runs 100% offline in `< 15s` CI (`$0` hosting on GitHub Pages), while opt-in Tier 2 Docker Compose adds `SeaweedFS`, `PostgreSQL 17 + pgvector`, `Dagster`, `MLflow OSS`, `Unity Catalog OSS`, `Marquez`, `OPA`, `Prometheus`, and bounded local `PySpark` parity.
 
+- **Executive overview & FinOps TCO:** Read [docs/EXECUTIVE-BRIEF.md](docs/EXECUTIVE-BRIEF.md) (1-page executive summary), [docs/ROSETTA-STONE-FINOPS.md](docs/ROSETTA-STONE-FINOPS.md) (Cloud-to-FOSS Rosetta Stone and monthly TCO), and [docs/LOOM-WALKTHROUGH.md](docs/LOOM-WALKTHROUGH.md) (3-minute timed demo script).
 - **Live civic-ledger web app:** Open [https://jpsam07.github.io/infrapulse-ph/](https://jpsam07.github.io/infrapulse-ph/) (free GitHub Pages hosting, zero login).
 - **New to Philippine flood-control data or data engineering?** Start with [docs/START-HERE.md](docs/START-HERE.md) (plain-English primer tracing one real contract from raw CSV to dashboard).
 - **See the real data break and recover step by step:** Open the [live browser-executed Marimo WASM notebook](https://jpsam07.github.io/infrapulse-ph/notebook/) (published in `--mode run --show-code` with 9 interactive Apache ECharts visuals and live Pyodide widgets, or run locally via `uv run marimo run notebooks/01_flood_control_story.py`).
@@ -100,6 +101,7 @@ cd web && npm install && npm run dev
 
 ## Documentation index
 
+- Executive brief, Cloud-to-FOSS Rosetta Stone & FinOps TCO, and 3-minute walkthrough: [docs/EXECUTIVE-BRIEF.md](docs/EXECUTIVE-BRIEF.md), [docs/ROSETTA-STONE-FINOPS.md](docs/ROSETTA-STONE-FINOPS.md), [docs/LOOM-WALKTHROUGH.md](docs/LOOM-WALKTHROUGH.md)
 - Plain-English beginner primer (zero prior domain knowledge): [docs/START-HERE.md](docs/START-HERE.md)
 - Interactive Marimo EDA and data story: [notebooks/01_flood_control_story.py](notebooks/01_flood_control_story.py) (published live in browser WASM `--mode run --show-code` with 9 interactive Apache ECharts charts at [https://jpsam07.github.io/infrapulse-ph/notebook/](https://jpsam07.github.io/infrapulse-ph/notebook/) via `uv run infrapulse export-notebook`)
 - System design and 4-rung architectural tradeoffs: [docs/WHY-AND-HOW.md](docs/WHY-AND-HOW.md)
@@ -111,7 +113,7 @@ cd web && npm install && npm run dev
 - Civic-ledger dual-theme design system and WCAG 2.2 AA rules: [DESIGN.md](DESIGN.md)
 - Canonical domain vocabulary: [GLOSSARY.md](GLOSSARY.md)
 - Architecture, layer boundaries, and Cloud-to-OSS matrix: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- Architecture decision records (`0001` to `0007`): [docs/adr/README.md](docs/adr/README.md)
+- Architecture decision records (`0001` to `0012`): [docs/adr/README.md](docs/adr/README.md)
 - Phased EDA story context and shared 6-chapter blueprint: [docs/EDA-STORY-CONTEXT.md](docs/EDA-STORY-CONTEXT.md), [docs/EDA-STORY-BLUEPRINT.md](docs/EDA-STORY-BLUEPRINT.md)
 - Data provenance, star schema, mapping, and dictionary: [docs/DATA.md](docs/DATA.md), [docs/SOURCE_TO_TARGET_MAPPING.md](docs/SOURCE_TO_TARGET_MAPPING.md), [docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md)
 - Business requirements and ops runbook: [docs/BRD-FRD.md](docs/BRD-FRD.md), [docs/RUNBOOK.md](docs/RUNBOOK.md)
