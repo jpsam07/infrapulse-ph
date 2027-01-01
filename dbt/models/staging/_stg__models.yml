@@ -21,6 +21,20 @@ models:
         data_tests:
           - not_null
 
+  - name: stg_contract_status
+    description: "Flood-control contracts in every status, as of the reference date in the data contract."
+    columns:
+      - name: contract_id
+        data_tests:
+          - unique
+          - not_null
+      - name: status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Completed", "On-Going", "For Procurement", "Terminated", "Not Yet Started"]
+
   - name: stg_weather_daily
     description: "Daily regional precipitation and temperature with heavy-rain indicator (>= 50 mm)."
     columns:

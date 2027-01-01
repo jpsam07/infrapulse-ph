@@ -1,7 +1,7 @@
 # Philippine public data sources
 
 > Sources: InfraPulse PH Milestone 1 manifest verification, 2026-12-28; source stability and rate limit checks, 2027-01-01
-> Raw: [Public dataset schemas and Milestone 1 provenance manifest](../../raw/datasets/2026-12-28-public-dataset-schemas-and-manifest.md), [Production readiness audit receipt](../../raw/architecture/2027-01-01-production-readiness-audit.md), [Source stability and rate limits receipt](../../raw/datasets/2027-01-01-source-stability-and-rate-limits.md), [DPWH status source receipt](../../raw/datasets/2027-01-01-dpwh-status-source.md)
+> Raw: [Public dataset schemas and Milestone 1 provenance manifest](../../raw/datasets/2026-12-28-public-dataset-schemas-and-manifest.md), [Production readiness audit receipt](../../raw/architecture/2027-01-01-production-readiness-audit.md), [Source stability and rate limits receipt](../../raw/datasets/2027-01-01-source-stability-and-rate-limits.md), [DPWH status source receipt](../../raw/datasets/2027-01-01-dpwh-status-source.md), [Contract status tables receipt](../../raw/warehouse/2027-01-01-contract-status-tables.md)
 > Updated: 2027-01-01
 
 ## Overview
@@ -30,11 +30,12 @@ Open-Meteo's free plan allows 600 calls a minute. One download makes 8 requests 
 
 ## Source of unfinished contracts
 
-`bettergovph/dpwh-transparency-data` (Hugging Face, CC0) lists DPWH contracts in every status. The project pins revision `648ea96af4f7625d606fda0b78803917913a26b7` and its SHA-256 in `contracts/dpwh_contract_status.odcs.yaml`. The refresh downloads that file and checks it. No table or page uses it yet.
+`bettergovph/dpwh-transparency-data` (Hugging Face, CC0) lists DPWH contracts in every status. The project pins revision `648ea96af4f7625d606fda0b78803917913a26b7` and its SHA-256 in `contracts/dpwh_contract_status.odcs.yaml`. The refresh downloads that file and checks it. `src/infrapulse/contract_status.py` loads it into tables of its own, and the dbt models `fct_contract_status` and `mart_contract_status_summary` serve them. No page shows them yet.
 
 - **Selection:** `infraType` is `Flood Control and Drainage`. The `category` label is not safe, because 1,802 contracts moved to other labels between revisions.
 - **Unfinished contracts:** 6,723 ongoing, 829 for procurement, 136 terminated, and 118 not yet started.
 - **Due dates:** Every ongoing contract has an expiry date, which is the original due date plus one day. On 2025-10-27, 4,090 were past it. Extensions are not recorded, so the project does not call them late (`ADR-0020`). An earlier version of this article said that lateness could not be measured, because the list file has no such date.
+- **Checks on every build:** The build stops if fewer than 99% of shared contracts still show that one-day relation (9,679 of 9,693 did). Quarantined contracts have their own table, so the exported ledger files are identical with and without this source.
 - **No history:** None of 33,868 flood-control contracts changed status or progress between the revisions.
 - **Gap in the ledger:** 1,480 contracts completed inside the ledger's window, worth PHP 113.00B, are only in this source. The cause is unknown.
 

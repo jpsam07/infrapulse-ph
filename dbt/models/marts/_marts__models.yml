@@ -16,6 +16,27 @@ models:
                 to: ref('mart_regional_summary')
                 field: region_key
 
+  - name: fct_contract_status
+    description: "Gold contract-level status mart. A separate source and date from the ledger: never add the two."
+    columns:
+      - name: contract_id
+        data_tests:
+          - unique
+          - not_null
+      - name: region_key
+        data_tests:
+          - not_null
+
+  - name: mart_contract_status_summary
+    description: "Gold counts and contract cost by status and region, with contracts past their original due date."
+    columns:
+      - name: status
+        data_tests:
+          - not_null
+      - name: contract_count
+        data_tests:
+          - not_null
+
   - name: mart_regional_summary
     description: "Gold regional flood-control spend, anomaly counts, and national share."
     columns:

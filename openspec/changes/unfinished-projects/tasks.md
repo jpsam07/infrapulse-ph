@@ -14,9 +14,9 @@ Each code task starts with a failing test that uses real fixture rows and no net
 
 ## 3. Build the tables
 
-- [ ] 3.1 Load flood-control rows into Bronze and Silver with the quarantine rules and flags, and verify each rule on the fixture
-- [ ] 3.2 Add the due-date meaning check to the quality gate, and verify that a failure leaves both sources unchanged
-- [ ] 3.3 Add dbt models for contract status and its summary with tests, and verify that every ledger total is identical with and without the new source
+- [x] 3.1 Load flood-control rows into Bronze and Silver with the quarantine rules and flags, and verify each rule on the fixture
+- [x] 3.2 Add the due-date meaning check to the quality gate, and verify that a failure leaves both sources unchanged
+- [x] 3.3 Add dbt models for contract status and its summary with tests, and verify that every ledger total is identical with and without the new source
 
 ## 4. Show the view
 

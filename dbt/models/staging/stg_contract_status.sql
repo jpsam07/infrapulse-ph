@@ -1,0 +1,19 @@
+SELECT
+    contract_id,
+    batch_id,
+    status,
+    description,
+    region_key,
+    province_reported,
+    contractor,
+    infra_year,
+    contract_cost_php,
+    progress_pct,
+    start_date,
+    completion_date,
+    expiry_date,
+    reference_date,
+    is_past_original_due_date,
+    is_reported_complete,
+    is_completed_in_ledger
+FROM {{ source('infrapulse_main', 'silver_contract_status') }}

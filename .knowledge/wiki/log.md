@@ -192,3 +192,8 @@
 - Updated: Philippine public data sources
 - Updated: Accepted architecture decisions and layers
 - Updated: index.md
+
+## [2027-01-01] ingest | Contract status tables
+- Disposition: Updated
+- Raw: raw/warehouse/2027-01-01-contract-status-tables.md
+- Updated: Philippine public data sources

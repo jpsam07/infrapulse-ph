@@ -13,6 +13,7 @@ from typing import Any
 
 import duckdb
 
+from infrapulse.contract_status import CREATE_TABLES_SQL, load_contract_status
 from infrapulse.contracts import (
     DQSlaThresholds,
     DQSlaViolationError,
@@ -336,6 +337,7 @@ def _init_schema(con: duckdb.DuckDBPyConnection) -> None:
 
         CREATE SCHEMA IF NOT EXISTS gold_staging;
     """)
+    con.execute(CREATE_TABLES_SQL)
 
 
 def _build_gold_layer_awap(
@@ -959,6 +961,7 @@ def build_warehouse(
         # A batch that fails an enforced gate records why, but does not reach project history, Silver, or Gold
         gate_failed = enforce_sla and sla_eval.status == "FAIL"
         awap_receipt: dict[str, Any] = {}
+        status_receipt: dict[str, int] | None = None
 
         con.execute("BEGIN TRANSACTION")
         try:
@@ -1015,6 +1018,9 @@ def build_warehouse(
                         silver_rows,
                     )
                 awap_receipt = _build_gold_layer_awap(con, fail_gold_audit=fail_gold_audit)
+                status_receipt = load_contract_status(
+                    con, raw_dir, run_batch, normalize_region=normalize_region_key, enforce_sla=enforce_sla
+                )
             con.execute("COMMIT")
         except Exception as exc:
             try:
@@ -1109,6 +1115,7 @@ def build_warehouse(
             "financial_reconciliation": reconciliation.to_json_dict(),
             "awap": awap_receipt,
             "sql_assertions": sql_assertions,
+            "contract_status": status_receipt,
             "dlt_ingestion": dlt_receipt,
         }
         return summary
