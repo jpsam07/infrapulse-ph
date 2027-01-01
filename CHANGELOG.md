@@ -10,6 +10,7 @@ All notable changes to InfraPulse PH are documented here. Entries are grouped by
 - **Notebook charts:** The browser checks the ECharts file from the CDN against a fixed hash.
 
 ### Changed
+- **Opening headline:** The Story view opens with a finding, the share of spending in projects costing PHP 75M to 100M, in place of a generic title.
 - **Removed projects:** A project that leaves the source file, or becomes invalid, now leaves Silver and Gold too. Its earlier versions stay in project history.
 - **Dagster quality gate:** Dagster builds now stop when more than 5% of rows are quarantined, as `--enforce-sla` does.
 - **Dependencies:** Python 3.15 in the Docker images, FastAPI 0.170, Vite 8, TypeScript 7, MLflow 3, Superset 6, and newer Marquez and Prometheus.
@@ -32,6 +33,7 @@ All notable changes to InfraPulse PH are documented here. Entries are grouped by
 - **Backups:** `make backup-volumes` archives the Tier 2 Docker volumes before an image upgrade. The runbook has the restore steps.
 
 ### Fixed
+- **Link previews:** The share image now has a full web address. Sites that show previews may not load a relative one.
 - **Provinces with equal concentration:** They were exported in a random order, so the same data could give different files.
 - **Typed-in totals:** The site and notebook now read every source total from the published data. Before, a changed source left old numbers on the page and failed the browser tests.
 - **Region IV-B mismatches:** The story said 33. The data has 32.
