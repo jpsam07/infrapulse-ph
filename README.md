@@ -15,7 +15,7 @@
 
 **[Open the live app](https://jpsam07.github.io/infrapulse-ph/)** | [Open interactive Marimo notebook](https://jpsam07.github.io/infrapulse-ph/notebook/) | [Read the findings](docs/FINDINGS.md)
 
-Built by **Joaquin Paulo Samson**, IT professional working in Python, SQL, and data: [portfolio](https://jpsam07.github.io/) | [GitHub](https://github.com/jpsam07)
+Built by **Joaquin Paulo Samson**, data engineer working in Python, SQL, and dbt: [portfolio](https://jpsam07.github.io/) | [GitHub](https://github.com/jpsam07)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/overview-dark.png">
@@ -61,13 +61,19 @@ make spark-test         # Bounded local PySpark batch + Structured Streaming par
 
 </details>
 
+## My decisions
+
+- **Plain keyword search over hybrid search.** Hybrid search sounded more advanced, but it found the right contract less often (`0.77` against `1.00` on 15 test queries). I kept it as an experiment ([ADR-0015](docs/adr/0015-point-in-time-evaluation-and-bm25-default.md)).
+- **A lower model score I could defend.** The first delay model used information it would not have had when a contract started. Fixing that cut its score (PR-AUC) from `0.2429` to `0.2083`, and I published the lower number ([ADR-0015](docs/adr/0015-point-in-time-evaluation-and-bm25-default.md)).
+- **Removing tools nothing used.** I took out SeaweedFS, OpenTofu, and OPA because no part of the project depended on them ([ADR-0019](docs/adr/0019-remove-seaweedfs-opentofu-and-opa.md)).
+
+**What I got wrong:** I first reported that 55.66% of projects finished late. Most of those (4,269) were dated exactly one day after target, which looks like a recording habit. The headline now counts only delays over 30 days: 9.25% ([ADR-0016](docs/adr/0016-one-day-schedule-tolerance.md)).
+
 ## How this was built, and what was wrong at first
 
-I built this with AI coding agents that work from [AGENTS.md](AGENTS.md) and written specs. Reviews of the first release found claims that were stronger than the data:
+I built this with AI coding agents that work from [AGENTS.md](AGENTS.md) and written specs. Reviews of the first release also found these problems, now fixed:
 
-- The delay model was evaluated with information it would not have had at award time. It now uses point-in-time data ([ADR-0015](docs/adr/0015-point-in-time-evaluation-and-bm25-default.md)).
 - Work-type scores were presented as accuracy when the labels followed the same rules. They are now called agreement.
-- "55.66% finished late" counted 4,269 projects dated exactly one day after target. The headline now counts delays over 30 days ([ADR-0016](docs/adr/0016-one-day-schedule-tolerance.md)).
 - Thin early years were blamed on "partial public reporting", and project rows were called contracts. The cause is the source's completion window, and there are 9,698 contracts ([ADR-0017](docs/adr/0017-completion-window-and-project-grain.md)).
 - The regional map used hand-drawn shapes. It now uses official boundaries.
 

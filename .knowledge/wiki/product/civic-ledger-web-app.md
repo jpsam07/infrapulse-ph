@@ -1,8 +1,8 @@
 # Civic-ledger web application
 
 > Sources: InfraPulse PH Phases 5 through 9 and Production Overhaul web implementation, geospatial map, ML & AI Lab, and UX verification, 2026-12-28 to 2026-12-31
-> Raw: [Phase 5 and Phase 6 civic-ledger web app, branding, and verification](../../raw/product/2026-12-28-phase5-6-civic-ledger-web-and-brand.md), [Phase 7 clarity documentation and plain-English web UX closeout](../../raw/product/2026-12-28-phase7-clarity-and-ux-closeout.md), [Phase 8 Story tab, ADR-0006, and WCAG 2.2 AA verification receipt](../../raw/product/2026-12-29-phase8-story-tab-and-wcag-audit.md), [Phase 9 interactive Marimo html-wasm notebook and ADR-0007 verification receipt](../../raw/product/2026-12-29-phase9-marimo-wasm-notebook.md), [Marimo WASM edit mode, single-source links, Vite dev routing, and legacy redirect verification receipt (v1.4.1)](../../raw/product/2026-12-29-marimo-edit-mode-links-and-redirect.md), [Marimo WASM run --show-code mode and 9 interactive Apache ECharts visuals verification receipt (v1.5.0)](../../raw/product/2026-12-29-marimo-run-show-code-and-interactive-charts.md), [Production lifecycle overhaul verification receipt](../../raw/product/2026-12-31-production-lifecycle-overhaul-verification.md), [Current numbers and data dates receipt](../../raw/product/2027-01-01-current-numbers-and-data-dates.md), [Unfinished view receipt](../../raw/product/2027-01-01-unfinished-view.md)
-> Updated: 2027-01-01
+> Raw: [Phase 5 and Phase 6 civic-ledger web app, branding, and verification](../../raw/product/2026-12-28-phase5-6-civic-ledger-web-and-brand.md), [Phase 7 clarity documentation and plain-English web UX closeout](../../raw/product/2026-12-28-phase7-clarity-and-ux-closeout.md), [Phase 8 Story tab, ADR-0006, and WCAG 2.2 AA verification receipt](../../raw/product/2026-12-29-phase8-story-tab-and-wcag-audit.md), [Phase 9 interactive Marimo html-wasm notebook and ADR-0007 verification receipt](../../raw/product/2026-12-29-phase9-marimo-wasm-notebook.md), [Marimo WASM edit mode, single-source links, Vite dev routing, and legacy redirect verification receipt (v1.4.1)](../../raw/product/2026-12-29-marimo-edit-mode-links-and-redirect.md), [Marimo WASM run --show-code mode and 9 interactive Apache ECharts visuals verification receipt (v1.5.0)](../../raw/product/2026-12-29-marimo-run-show-code-and-interactive-charts.md), [Production lifecycle overhaul verification receipt](../../raw/product/2026-12-31-production-lifecycle-overhaul-verification.md), [Current numbers and data dates receipt](../../raw/product/2027-01-01-current-numbers-and-data-dates.md), [Unfinished view receipt](../../raw/product/2027-01-01-unfinished-view.md), [First impression fixes receipt](../../raw/product/2027-01-02-first-impression-fixes.md)
+> Updated: 2027-01-02
 
 ## Overview
 
@@ -17,6 +17,10 @@ The InfraPulse PH web app is a static React, TypeScript, Vite, Tailwind CSS, and
 5. **ML & AI Lab (`AiTriageView.tsx`):** Three-panel engineering lab covering (a) Classical Tabular ML Severe Delay Risk (`0.2083` vs `0.0907` PR-AUC with intervals, additive drivers, PSI/KS drift), (b) rule-agreement scores for the 3-Tier Work-Type Classification Ladder (Tier 0 Heuristic, Tier 1 Supervised NLP, Tier 2 LLM Escalation + live ISO 4217 4-trigger simulator), and (c) BM25 search over `9,698` contracts, with dense and hybrid scores shown for comparison.
 
 6. **Unfinished (`UnfinishedView.tsx`):** Shows flood-control contracts that are not completed, from the pinned DPWH status source and apart from the ledger (`ADR-0020`). The count of 4,090 contracts past their original due date stands beside its limits. Its file loads only when the view opens, and a missing file affects no other view. In the navigation it comes after Projects.
+
+## Opening headline and link previews
+
+The Story heading states a finding, with its share read from `eda.json` (39% on the current data). Link preview images use a full web address in `web/index.html`, so a fork must change it.
 
 ## Current numbers and data dates
 

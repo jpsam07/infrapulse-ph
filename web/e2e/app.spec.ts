@@ -33,7 +33,21 @@ async function published(page: Page) {
   return { totals: summary.totals, eda, evalReport, projects: summary.totals.project_count.toLocaleString('en-US') };
 }
 
+/** The opening headline, with its share read from the published file. */
+function storyHeadline(eda: EdaReport) {
+  const spend = eda.cost_distribution.buckets.find((b) => b.label === '75M-100M')?.spend_php_b ?? 0;
+  const share = ((100 * spend) / eda.cost_distribution.total_spend_php_b).toFixed(0);
+  return `${share}% of flood-control spending went to projects costing PHP 75M to 100M`;
+}
+
 test.describe('InfraPulse PH portfolio data app', () => {
+  test('gives link previews an absolute image address', async ({ page }) => {
+    await page.goto('/');
+    for (const selector of ['meta[property="og:image"]', 'meta[name="twitter:image"]']) {
+      await expect(page.locator(selector)).toHaveAttribute('content', /^https:\/\/.+\/og-image\.png$/);
+    }
+  });
+
   test('opens on the 6-chapter Story tab, syncs chapters and deep links, renders all five views, toggles themes, and passes WCAG 2.2 AA checks', async ({
     page,
     isMobile,
@@ -61,7 +75,7 @@ test.describe('InfraPulse PH portfolio data app', () => {
     // 1. Default Story view (Light mode + WCAG audit)
     await expect(page.locator('h1')).toHaveCount(1);
     await expect(
-      page.getByRole('heading', { name: 'Philippine flood-control data story' })
+      page.getByRole('heading', { name: storyHeadline(eda) })
     ).toBeVisible();
     await expect(page.locator('[data-chapter-id]')).toHaveCount(6);
     await expect(page.getByText('What this data cannot prove:')).toHaveCount(6);
@@ -332,7 +346,7 @@ test.describe('InfraPulse PH portfolio data app', () => {
     await page.goto('/');
 
     await expect(
-      page.getByRole('heading', { name: 'Philippine flood-control data story' })
+      page.getByRole('heading', { name: storyHeadline(eda) })
     ).toBeVisible();
 
     for (const id of ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6']) {
@@ -381,10 +395,11 @@ test.describe('InfraPulse PH portfolio data app', () => {
   });
 
   test('works without a run record', async ({ page }) => {
+    const { eda } = await published(page);
     await page.route('**/data/refresh.json', (route) => route.fulfill({ status: 404 }));
     await page.goto('/');
     await expect(page.getByRole('region', { name: 'Data dates' })).toContainText(/Last checked\s*unknown/);
-    await expect(page.getByRole('heading', { name: 'Philippine flood-control data story' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: storyHeadline(eda) })).toBeVisible();
     await expect(page.getByText(/may be out of date/)).toHaveCount(0);
   });
 
@@ -444,13 +459,14 @@ test.describe('InfraPulse PH portfolio data app', () => {
   });
 
   test('requests the unfinished contracts only when the view opens, and works without them', async ({ page }) => {
+    const { eda } = await published(page);
     const requests: string[] = [];
     await page.route('**/data/unfinished.json', (route) => {
       requests.push(route.request().url());
       return route.fulfill({ status: 404 });
     });
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: 'Philippine flood-control data story' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: storyHeadline(eda) })).toBeVisible();
     await page.getByRole('button', { name: 'Overview', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Executive flood-control ledger' })).toBeVisible();
     expect(requests).toHaveLength(0);
