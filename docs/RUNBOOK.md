@@ -88,6 +88,30 @@ uv run infrapulse fetch
 docker compose exec dagster dagster job execute -m orchestration.dagster.definitions -j medallion_pipeline_job
 ```
 
+#### Refresh the containers every week
+
+The schedule is off by default. To check the live sources every Monday at 02:17 UTC:
+
+1. Set `INFRAPULSE_REFRESH_SCHEDULE=on` in `.env`. Dagster refuses to load with any value other than `on` or `off`.
+2. Run `make lakehouse-up`. This replaces the Dagster container. The schedule `weekly_refresh` is then listed as running.
+
+Change the setting in `.env`, not on the Dagster page. A choice made on the page is lost when the container is replaced.
+
+To check the sources now, start `weekly_refresh_job`:
+
+```bash
+docker compose exec dagster dagster job execute -m orchestration.dagster.definitions -j weekly_refresh_job
+```
+
+If nothing changed since the last export, the job succeeds and skips the pipeline. If a build fails, the next run tries it again. If a source changed too much, `source_files` fails and shows the old and new values. Review the file, then accept it and run the pipeline on it:
+
+```bash
+docker compose exec dagster infrapulse fetch --accept-sha256=<sha256>
+docker compose exec dagster dagster job execute -m orchestration.dagster.definitions -j medallion_pipeline_job
+```
+
+#### Query the results
+
 In Superset, open SQL Lab and choose the `InfraPulse Gold` connection. It reads the exported Parquet files by path:
 
 ```sql
@@ -147,7 +171,7 @@ To roll back, revert the merge on a `fix/` branch and promote it the same way. F
 ### 1. Mid-pipeline crash after Bronze landing
 
 - **Symptom:** `meta_pipeline_runs` contains a row with `status = 'FAILED'`, while `silver_flood_projects` remains untouched at the prior consistent state.
-- **Recovery:** Re-run `uv run infrapulse build --batch-id <failed-batch-id>`. Because Bronze deletes by `batch_id` and Silver upserts inside a single DuckDB transaction keyed by `global_id`, the rerun is 100% idempotent with zero duplicate rows.
+- **Recovery:** Re-run `uv run infrapulse build`. The same download always gets the same batch ID, so the rerun replaces that batch's rows and adds no duplicates. If `data/raw/manifest.json` is missing or describes another CSV, pass `--batch-id <failed-batch-id>`.
 
 ### 2. Upstream CSV schema drift (`SchemaDriftError`)
 
@@ -156,16 +180,36 @@ To roll back, revert the merge on a `fix/` branch and promote it the same way. F
 
 ### 3. DQ SLA gate failure (`DQSlaViolationError`)
 
-- **Symptom:** `--enforce-sla` halts when `quarantine_rate_pct > 5.0%` or `silver_rows < 1`.
-- **Triage:** Query `quarantine_projects` grouped by `rule_name` (`SELECT rule_name, COUNT(*) FROM quarantine_projects GROUP BY 1`) and inspect sample `raw_payload` JSON rows. Do not relax ADR-0002 thresholds without recording a superseding ADR.
+- **Symptom:** `--enforce-sla` halts when `quarantine_rate_pct > 5.0%` or `silver_rows < 1`. Dagster builds always enforce this gate.
+- **Impact:** Silver, Gold, and project history keep the last good batch. The failed batch stays in Bronze, `quarantine_projects`, `dq_findings`, and `meta_dq_runs`, so you can see why it failed.
+- **Triage:** Take the batch ID from the error, query `SELECT rule_name, COUNT(*) FROM quarantine_projects WHERE batch_id = '<failed-batch-id>' GROUP BY 1`, and inspect sample `raw_payload` JSON rows. Do not relax ADR-0002 thresholds without recording a superseding ADR.
 
 ### 4. AI evaluation regression failure
 
 - **Symptom:** `infrapulse eval --check-baseline eval/baseline.json` reports `passed: false` (macro F1 or weighted F1 dropped by `> 0.01`).
 - **Triage:** Inspect `error_samples` in the eval output to see which taxonomy class regressed, fix the classifier logic or prompt, and confirm all 150 rows pass before updating `eval/baseline.json`.
 
-### 5. Weekly refresh or live-site check failure
+### 5. Data refresh failure
 
-- **Symptom:** The scheduled Pages workflow fails. GitHub emails the person who last edited its schedule.
-- **Impact:** A failure before the deploy step leaves the last good site online with older data.
-- **Triage:** If `infrapulse fetch` failed, check that the source URLs respond and re-run. If a browser test failed on a changed total, the publisher edited the data: review the change, then update the test and the findings together.
+- **Symptom:** An open issue labeled `data-refresh` names the failed step and links to the run. Later failures add comments, and the next good run closes it.
+- **Impact:** A failure before the deploy step leaves the last good site online with older data. After 14 days without a check, the site warns its visitors.
+- **Triage by failed step:**
+  - **Fetch, with old and new values in the issue:** The source changed more than the limits in `contracts/bettergov_flood_control.odcs.yaml` allow. [Review and accept it](#accept-a-large-source-change), or wait for the publisher to fix it.
+  - **Fetch, with another error:** Check that the URL in the error responds, then run the workflow again.
+  - **Browser tests:** They read their expected totals from the published files, so a changed total does not fail them. A page shows something other than the data.
+  - **Check the live site:** The new site is online, but a page is missing. Roll back as described above.
+
+#### Accept a large source change
+
+1. Download the file from the `url` in the source manifest, or from the publisher's repository. Check that the change is real.
+2. Run `shasum -a 256 <file>` and compare the result with the SHA-256 in the issue.
+3. On GitHub, open **Actions**, choose **Deploy Static Portfolio App (GitHub Pages)**, then **Run workflow** on `main`. Paste the SHA-256 and start it.
+
+The hash accepts only that exact file. If the source changes again before the run, the limits still apply. A release also stops at this check, so accept the change before you merge into `main`.
+
+#### Turn the weekly timer back on
+
+GitHub stops scheduled workflows after 60 days without repository activity. No issue opens, because nothing runs. The site's 14-day warning is the sign.
+
+1. Open **Actions**, choose the workflow, and select **Enable workflow**.
+2. Select **Run workflow** to check the sources now.

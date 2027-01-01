@@ -16,6 +16,17 @@ InfraPulse PH follows a strict branch promotion model so `main` stays deployable
 
 Promotion path: `feat|fix|docs|chore/<slug> -> dev -> main`. Never merge a feature branch directly into `main`.
 
+## Branch cleanup
+
+Only `main`, `dev`, and branches with unfinished work should exist. After a branch is merged into `dev`:
+
+1. GitHub deletes its remote branch when the pull request merges. Branch protection keeps `main` and `dev`.
+2. Run `git fetch --prune origin`, then `git merge-base --is-ancestor <branch> origin/dev`. Continue only if it exits `0`, which proves that `dev` has every commit.
+3. Check the branch's worktree, if it has one, for files worth keeping. Then run `git worktree remove <path>`.
+4. Run `git branch -d <branch>`. Do not force it with `-D`.
+
+Ask for approval before deleting any branch or worktree by hand.
+
 ## Mechanical enforcement
 
 Run `bash tool/check_promotion_policy.sh` locally and in `.github/workflows/promotion-policy.yml` to verify:

@@ -21,7 +21,7 @@ from infrapulse.eval import (
 )
 from infrapulse.export import export_bi_artifacts
 from infrapulse.features import export_feature_snapshot
-from infrapulse.fetch import fetch_all
+from infrapulse.fetch import SourceFetchError
 from infrapulse.ingest_dlt import ingest_raw_batch_dlt
 from infrapulse.lakehouse import compact_and_vacuum, export_lakehouse_delta_and_iceberg
 from infrapulse.ml_risk import (
@@ -37,6 +37,7 @@ from infrapulse.notebook_export import (
     DEFAULT_WASM_OUTPUT_DIR,
     export_wasm_notebook,
 )
+from infrapulse.refresh import ImplausibleChangeError, refresh_sources
 from infrapulse.search import (
     DEFAULT_EVAL_CORPUS_PATH,
     DEFAULT_SEARCH_BASELINE_PATH,
@@ -109,6 +110,17 @@ def main() -> None:
 
     p_fetch = sub.add_parser("fetch", help="Download real public PH datasets into data/raw")
     p_fetch.add_argument("--raw-dir", type=Path, default=DEFAULT_RAW_DIR)
+    p_fetch.add_argument(
+        "--published",
+        default=str(DEFAULT_EXPORT_DIR / "web"),
+        help="Folder or URL with the last published summary.json and refresh.json, to compare with",
+    )
+    p_fetch.add_argument("--commit", default=None, help="Code version. A different published version needs a new build")
+    p_fetch.add_argument("--accept-sha256", default=None, help="Accept an implausible change in the file with this hash")
+    p_fetch.add_argument(
+        "--allow-unreadable", action="store_true", help="Continue without comparing if the published data cannot be read"
+    )
+    p_fetch.add_argument("--always-build", action="store_true", help="Ask for a new build even if nothing changed")
 
     p_build = sub.add_parser("build", help="Build DuckDB Bronze/Silver/Gold warehouse with DQ gate")
     p_build.add_argument("--raw-dir", type=Path, default=DEFAULT_RAW_DIR)
@@ -249,8 +261,18 @@ def main() -> None:
 
     args = parser.parse_args()
     if args.cmd == "fetch":
-        manifest = fetch_all(args.raw_dir)
-        print(json.dumps(manifest, indent=2))
+        try:
+            refreshed = refresh_sources(
+                args.raw_dir,
+                args.published,
+                commit=args.commit,
+                accept_sha256=args.accept_sha256 or None,
+                allow_unreadable=args.allow_unreadable,
+                always_build=args.always_build,
+            )
+        except (SourceFetchError, ImplausibleChangeError, ValueError) as exc:
+            raise SystemExit(f"infrapulse fetch FAILED, no file was changed. {exc}") from exc
+        print(json.dumps(refreshed, indent=2))
     elif args.cmd == "build":
         summary = build_warehouse(
             args.raw_dir,

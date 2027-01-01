@@ -23,7 +23,7 @@ This document records the core engineering tradeoffs, rejected alternatives, fai
 
 - **Decision:** Isolate blocking arithmetic defects (`missing_primary_key`, `duplicate_global_id`, `invalid_cost`, `invalid_date_order`) into `quarantine_projects` with verbatim `raw_payload` JSON, while promoting real public-sector anomalies (`cost_exceeds_abc`, `has_psgc_region_mismatch`, `has_missing_municipality`) to Silver with explicit boolean flags and `dq_findings` audit rows (`ADR-0002`).
 - **Why:** Dropping `770` over-ABC projects or `60` PSGC mismatches would erase billions of pesos from public scrutiny. Conversely, letting negative costs or duplicate IDs into Gold would silently corrupt totals.
-- **SLA guardrails:** `--enforce-sla` halts the build if `quarantine_rate_pct > 5.0%` or `silver_rows < 1`, preventing silent upstream breakage from overwriting Gold (protected by AWAP atomic staging swaps).
+- **SLA guardrails:** `--enforce-sla` halts the build if `quarantine_rate_pct > 5.0%` or `silver_rows < 1`, so a broken source file cannot overwrite Gold. The gate runs before Silver, Gold, or project history change. Dagster builds always enforce it.
 
 ## 4. Right-sized Tier 2 Docker profiles vs container sprawl
 
@@ -65,11 +65,11 @@ Production-grade here means the live static site plus a self-host kit that someo
 |---|---|---|---|---|
 | **Truthful** | Every claim has a test or receipt, and every service has a real caller | Partly met | Point-in-time model evaluation, centavo reconciliation tests, and a check that the pipeline used every service | A person has not checked the 150 AI-assigned labels |
 | **Reproducible** | A clean clone passes `make verify` offline, and the containers run the whole pipeline | Met | Offline tests run in CI on Python 3.11 and 3.15, and CI runs the whole pipeline twice in the containers with identical totals | |
-| **Scheduled** | The batch runs on a timer, retries, skips unchanged sources, and reports failures | Partly met | A weekly workflow is defined, and reruns are idempotent | It has not run on its timer yet. The live fetch has no retries, and changed source totals fail the browser tests |
+| **Scheduled** | The batch runs on a timer, retries, skips unchanged sources, and reports failures | Partly met | The weekly workflow retries, compares the sources with the live site, reuses an unchanged site, and keeps one issue for each outage. Dagster has the same refresh as an option. Tests cover each decision, and reruns of the same files change nothing | The new workflow has not run on GitHub yet, by hand or on its timer |
 | **Recoverable** | Backup, restore, and rollback are tested | Not met | `make backup-volumes` archives the Docker volumes, and the [runbook](RUNBOOK.md) has restore and rollback steps | No automated restore test |
 | **Secure** | Keys, request limits, pinned dependencies, and scans for images and secrets | Partly met | API key (`ADR-0018`), locked dependencies, CodeQL, dependency audits, and GitHub secret scanning | No rate limit, image scan, or hash-pinned actions and images |
 | **Observable** | Structured logs, traces that reach somewhere, and tested alerts | Not met | Prometheus scrapes the API | Traces are created but not exported. No alert rules |
-| **Tested** | Browser tests run before `dev` merges, with coverage and page-size limits | Partly met | Python, dbt, browser, and WCAG 2.2 AA tests | Browser tests run only for releases. No coverage or page-size limit |
+| **Tested** | Browser tests run before `dev` merges, with coverage and page-size limits | Partly met | Python, dbt, browser, and WCAG 2.2 AA tests. The browser tests hold for changed source data | Browser tests run only for releases. No coverage or page-size limit |
 | **Free** | No paid account or card needed to run, test, or host | Met | CI and the live site use public data and no paid keys | |
 
 Out of scope: several tenants, high availability, single sign-on, and a publicly hosted API.

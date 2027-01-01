@@ -154,3 +154,34 @@
 - Updated: Phase 11 orchestration, governance, IaC, and PySpark parity
 - Updated: Accepted architecture decisions and layers
 - Updated: index.md
+
+## [2027-01-01] ingest | Source stability and rate limits
+- Disposition: Updated
+- Raw: raw/datasets/2027-01-01-source-stability-and-rate-limits.md
+- Updated: Philippine public data sources
+- Updated: index.md
+
+## [2027-01-01] ingest | Repeatable builds
+- Disposition: Updated
+- Raw: raw/warehouse/2027-01-01-repeatable-builds.md
+- Updated: Phase 10 lakehouse core and financial integrity
+- Updated: index.md
+
+## [2027-01-01] ingest | Current numbers and data dates
+- Disposition: Updated
+- Raw: raw/product/2027-01-01-current-numbers-and-data-dates.md
+- Updated: Civic-ledger web application
+- Updated: Flood-control EDA data story (Region IV-B mismatches corrected from 33 to 32)
+- Updated: index.md
+
+## [2027-01-01] ingest | Automated public refresh
+- Disposition: Updated
+- Raw: raw/architecture/2027-01-01-automated-public-refresh.md
+- Updated: Phase 11 orchestration, governance, IaC, and PySpark parity
+- Updated: index.md
+
+## [2027-01-01] ingest | Dagster weekly refresh
+- Disposition: Updated
+- Raw: raw/architecture/2027-01-01-dagster-weekly-refresh.md
+- Updated: Phase 11 orchestration, governance, IaC, and PySpark parity
+- Updated: index.md

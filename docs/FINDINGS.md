@@ -8,7 +8,7 @@ All numbers below come directly from governed `dbt-duckdb` Gold marts (`obt_floo
 
 - **Portfolio scale:** `9,855` projects under `9,698` contracts, with `2,409` distinct contractor names (joint ventures and spelling variants count separately), totaling `PHP 547.60B` (`0.00 PHP` centavo reconciliation drift across Bronze, Silver, and `dbt` Gold).
 - **Completion window:** Every project was completed from `2022-07-01` to `2025-05-30` ([ADR-0017](adr/0017-completion-window-and-project-grain.md)). That is why `92.9%` (`9,154` projects) belong to `2022` to `2024`. Older projects appear only if they finished after the window opened, and newer ones only if they finished before it closed. Yearly totals are not budgets.
-- **Data age:** The publisher last edited the source rows on `2025-08-04`.
+- **Data age:** These findings describe the source as last edited on `2025-08-04` and checked on `2027-01-01`. The live site shows current numbers and dates, so it may differ from this page after a source change.
 - **Recurring raw data defects:** `666` projects omit municipality, `60` fail PSA PSGC province-to-region validation (such as `24EE0036`, tagging a Roxas, Palawan river project under Isabela), and raw date fields mix Unix milliseconds, `MM/DD/YYYY`, and `YYYY-MM-DD` within the same row.
 
 ## 2. What: Contract sizing, ABC ceiling overages, and mix-rate decomposition

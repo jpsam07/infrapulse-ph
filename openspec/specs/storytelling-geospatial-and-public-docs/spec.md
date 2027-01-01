@@ -19,9 +19,16 @@ The system SHALL upgrade `AiTriageView.tsx` into `ML & AI Lab` presenting three 
 - **WHEN** `uv run infrapulse export-notebook` and `cd web && npm run build && npx playwright test` execute offline
 - **THEN** desktop and mobile views across `Story`, `Overview + Map`, `Projects + Hybrid Search`, `Data Quality`, `ML & AI Lab`, and `/notebook/` render cleanly with zero console errors and zero WCAG 2.2 AA violations
 
-### Requirement: Clean Diataxis public documentation, custom diagrams, and fresh screenshots
-The system SHALL remove private job-search and redundant docs from public `docs/` (after backing up personal prep notes outside the repo), maintain a Diataxis public documentation suite (`README.md`, `docs/GETTING-STARTED.md`, `docs/ARCHITECTURE.md`, `docs/DESIGN-TRADEOFFS.md`, `docs/METHODOLOGY.md`, `docs/FINDINGS.md`) free of delivery-phase narration and AI filler prose, regenerate custom Light/Dark SVGs and interactive Archify HTML diagrams (zero Mermaid), and capture fresh Light/Dark Playwright screenshots.
+### Requirement: Clean Diataxis public documentation
+The system SHALL remove private job-search and redundant docs from public `docs/` (after backing up personal prep notes outside the repo) and maintain a Diataxis public documentation suite (`README.md`, `docs/GETTING-STARTED.md`, `docs/ARCHITECTURE.md`, `docs/DESIGN-TRADEOFFS.md`, `docs/METHODOLOGY.md`, `docs/FINDINGS.md`) free of delivery-phase narration and AI filler prose.
 
 #### Scenario: Documentation and evidence gates pass cleanly
 - **WHEN** `bash tool/check_docs.sh`, `openspec validate --all --strict`, and `check_evidence.py .knowledge` run after documentation and `.knowledge/` sync
 - **THEN** all checks exit `0`, startup context (`AGENTS.md` + `conductor/tracks.md` + `.knowledge/wiki/index.md`) remains strictly under 500 lines, and zero broken links or banned prose patterns exist
+
+### Requirement: Custom diagrams and fresh screenshots
+The system SHALL regenerate custom Light/Dark SVGs and interactive Archify HTML diagrams (zero Mermaid), and capture fresh Light/Dark Playwright screenshots.
+
+#### Scenario: Visuals cover both themes
+- **WHEN** a reader opens the public documentation
+- **THEN** each custom SVG diagram and each screenshot has a Light and a Dark version, and no Mermaid block exists

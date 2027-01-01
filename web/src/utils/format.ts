@@ -17,6 +17,17 @@ export function formatPhpExact(value: number): string {
   })}`;
 }
 
+/** "2022-07-01" to "July 2022". */
+export function formatMonth(isoDate: string | null): string {
+  if (!isoDate) return 'an unknown month';
+  return new Date(isoDate).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+}
+
+/** "LAS PIÑAS CITY" to "Las Piñas City". */
+export function formatPlace(name: string): string {
+  return name.toLowerCase().replace(/(^|[\s(-])\S/g, (match) => match.toUpperCase());
+}
+
 export function formatClassLabel(raw: string): string {
   return raw
     .split('_')

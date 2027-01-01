@@ -8,6 +8,7 @@ import hashlib
 import json
 import time
 from collections.abc import Callable, Iterator
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +17,8 @@ import duckdb
 import httpx
 
 from infrapulse.contracts import load_odcs_contract, validate_csv_schema
+
+MAX_REQUESTED_WAIT_SECONDS = 120.0
 
 
 def sha256_file(path: Path) -> str:
@@ -27,37 +30,49 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _requested_wait(resp: httpx.Response, now: float) -> float:
+    """Return how many seconds the server asks clients to wait, or 0 if it does not say."""
+    retry_after = resp.headers.get("Retry-After", "")
+    reset = resp.headers.get("X-RateLimit-Reset", "") if resp.status_code == 429 else ""
+    try:
+        if retry_after.isdigit():
+            return float(retry_after)
+        if retry_after:
+            return parsedate_to_datetime(retry_after).timestamp() - now
+        return float(reset) - now if reset else 0.0
+    except ValueError:
+        return 0.0
+
+
 def fetch_with_backoff(
     url: str,
     *,
     requester: Callable[[str], httpx.Response] | None = None,
-    max_retries: int = 3,
-    base_delay_seconds: float = 0.05,
+    max_retries: int = 4,
+    base_delay_seconds: float = 5.0,
     sleep_fn: Callable[[float], None] = time.sleep,
+    now_fn: Callable[[], float] = time.time,
 ) -> httpx.Response:
-    """Fetch a URL with bounded exponential backoff on HTTP 429 and transient 5xx responses."""
+    """Fetch a URL, retrying connection errors, HTTP 429, and HTTP 5xx. Other errors fail at once.
+
+    The default waits add up to 75 seconds, so they outlast a one-minute rate limit.
+    """
     call = requester or (lambda target: httpx.get(target, timeout=30.0, follow_redirects=True))
-    last_exc: Exception | None = None
     for attempt in range(max_retries + 1):
+        delay = base_delay_seconds * (2**attempt)
         try:
             resp = call(url)
-            if resp.status_code in {429, 500, 502, 503, 504}:
-                if attempt < max_retries:
-                    retry_after = resp.headers.get("Retry-After")
-                    delay = float(retry_after) if (retry_after and retry_after.isdigit()) else base_delay_seconds * (2**attempt)
-                    sleep_fn(min(delay, 5.0))
-                    continue
-                resp.raise_for_status()
-            resp.raise_for_status()
-            return resp
-        except httpx.HTTPError as exc:
-            last_exc = exc
-            if attempt < max_retries:
-                sleep_fn(base_delay_seconds * (2**attempt))
-                continue
-            raise
-    assert last_exc is not None
-    raise last_exc
+        except httpx.TransportError:
+            if attempt == max_retries:
+                raise
+        else:
+            requested = _requested_wait(resp, now_fn())
+            retryable = resp.status_code == 429 or resp.status_code >= 500
+            if not retryable or attempt == max_retries or requested > MAX_REQUESTED_WAIT_SECONDS:
+                return resp.raise_for_status()
+            delay = max(delay, requested)
+        sleep_fn(delay)
+    raise AssertionError("unreachable")
 
 
 def parse_json_payloads_with_dlq(

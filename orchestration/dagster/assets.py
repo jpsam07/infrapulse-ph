@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -12,6 +13,7 @@ from infrapulse.export import export_bi_artifacts
 from infrapulse.features import export_feature_snapshot
 from infrapulse.ingest_dlt import ingest_raw_batch_dlt
 from infrapulse.lakehouse import export_lakehouse_delta_and_iceberg
+from infrapulse.refresh import refresh_sources
 from infrapulse.warehouse import build_warehouse
 from orchestration.dagster.partitions import INFRA_YEAR_PARTITIONS, materialize_infra_year_partition
 
@@ -29,9 +31,15 @@ class AssetSpec:
 
 ASSET_GRAPH_SPEC: tuple[AssetSpec, ...] = (
     AssetSpec(
-        key="raw_bettergov_dlt",
+        key="source_files",
         group_name="bronze_ingestion",
         deps=(),
+        description="Live sources, compared with the last export. Only weekly_refresh_job downloads them.",
+    ),
+    AssetSpec(
+        key="raw_bettergov_dlt",
+        group_name="bronze_ingestion",
+        deps=("source_files",),
         description="Incremental dlt merge ingestion of BetterGov DPWH flood-control CSV with 429 backoff and DLQ.",
     ),
     AssetSpec(
@@ -78,6 +86,23 @@ def _env_path(var_name: str, default: str) -> Path:
     return Path(os.getenv(var_name, default))
 
 
+def run_source_files() -> dict[str, Any]:
+    """Download the sources if they look plausible, and say whether the pipeline must run."""
+    raw_dir = _env_path("INFRAPULSE_RAW_DIR", "data/raw")
+    web_dir = _env_path("INFRAPULSE_EXPORT_DIR", "data/exports") / "web"
+    refreshed = refresh_sources(raw_dir, web_dir)
+    if not refreshed["build_needed"]:
+        shutil.copyfile(raw_dir / "refresh.json", web_dir / "refresh.json")  # No export follows to publish the check
+    return refreshed
+
+
+def refresh_schedule_is_on() -> bool:
+    setting = os.getenv("INFRAPULSE_REFRESH_SCHEDULE", "off")
+    if setting not in {"on", "off"}:
+        raise ValueError(f"INFRAPULSE_REFRESH_SCHEDULE must be on or off, not {setting!r}")
+    return setting == "on"
+
+
 def run_raw_bettergov_dlt(
     raw_dir: Path | None = None,
     db_path: Path | None = None,
@@ -100,6 +125,7 @@ def run_duckdb_awap_warehouse(
         raw_dir or _env_path("INFRAPULSE_RAW_DIR", "data/raw"),
         db_path or _env_path("INFRAPULSE_DB_PATH", "data/warehouse/infrapulse.duckdb"),
         batch_id=batch_id,
+        enforce_sla=True,
         openlineage_path=openlineage_path or _env_path("INFRAPULSE_LINEAGE_PATH", "data/lineage/openlineage_events.jsonl"),
     )
 
@@ -154,15 +180,23 @@ def run_infra_year_partition_slice(
     )
 
 
-def build_dagster_assets() -> tuple[list[Any], list[Any]]:
-    """Build native Dagster asset objects when Dagster is installed (Tier 2)."""
+def build_dagster_assets() -> tuple[list[Any], list[Any], list[Any]]:
+    """Build native Dagster assets, jobs, and schedules when Dagster is installed (Tier 2)."""
     import dagster as dg
 
     # The API opens the DuckDB file briefly to read it, which can block a writer. Every step is safe to repeat.
     retry = dg.RetryPolicy(max_retries=2, delay=5)
     infra_year_partitions = dg.StaticPartitionsDefinition(list(INFRA_YEAR_PARTITIONS))
 
-    @dg.asset(group_name="bronze_ingestion", retry_policy=retry)
+    # No retry policy: the download retries temporary errors itself, and a large change needs a person.
+    # Without an output, Dagster skips every later step, and the run still succeeds.
+    @dg.asset(group_name="bronze_ingestion", output_required=False)
+    def source_files():
+        refreshed = run_source_files()
+        if refreshed["build_needed"]:
+            yield dg.Output(refreshed["run"])
+
+    @dg.asset(group_name="bronze_ingestion", deps=[source_files], retry_policy=retry)
     def raw_bettergov_dlt() -> dict[str, Any]:
         return run_raw_bettergov_dlt()
 
@@ -211,4 +245,15 @@ def build_dagster_assets() -> tuple[list[Any], list[Any]]:
     pipeline_job = dg.define_asset_job(
         name="medallion_pipeline_job", selection=pipeline_assets, executor_def=dg.in_process_executor
     )
-    return [*pipeline_assets, infra_year_partition_slice], [pipeline_job, backfill_job]
+    refresh_job = dg.define_asset_job(
+        name="weekly_refresh_job", selection=[source_files, *pipeline_assets], executor_def=dg.in_process_executor
+    )
+    # DAGSTER_HOME is not on a volume, so a choice made on the Dagster page is lost with the container
+    schedule = dg.ScheduleDefinition(
+        name="weekly_refresh",
+        job=refresh_job,
+        cron_schedule="17 2 * * 1",
+        execution_timezone="UTC",
+        default_status=dg.DefaultScheduleStatus.RUNNING if refresh_schedule_is_on() else dg.DefaultScheduleStatus.STOPPED,
+    )
+    return [source_files, *pipeline_assets, infra_year_partition_slice], [pipeline_job, backfill_job, refresh_job], [schedule]
