@@ -4,6 +4,11 @@ All notable changes to InfraPulse PH are documented here. Entries are grouped by
 
 ## [Unreleased]
 
+### Security
+- **Docker Compose passwords:** The published default PostgreSQL password and Superset secret key are gone. `make lakehouse-up` writes random ones to `.env`, and Compose refuses to start without them. Existing stacks need the password change in the runbook.
+- **Unowned links:** API errors and lineage events no longer point to a domain and a GitHub account that nobody has registered. API errors now use the type `about:blank`.
+- **Notebook charts:** The browser checks the ECharts file from the CDN against a fixed hash.
+
 ### Changed
 - **Dependencies:** Python 3.15 in the Docker images, FastAPI 0.170, Vite 8, TypeScript 7, MLflow 3, Superset 6, SeaweedFS 4, and newer Marquez, OPA, and Prometheus.
 - **CI:** Starts and uses all nine containers (`tool/check_stack.sh`), and also runs the tests on the Python version the images ship. The check uses throwaway volumes and host ports, so it can run beside a real stack.
