@@ -1,6 +1,6 @@
 # Civic analytical findings: Philippine DPWH flood-control projects (completed July 2022 to May 2025)
 
-**Bottom line:** The source lists **9,855 completed flood-control projects** under **9,698 contracts**, worth **PHP 547.60 billion**. `911` (`9.25%`) finished more than 30 days late, or `8.07%` after removing projects that the source's date window selects for lateness. `64.45%` carry one vague work-type label. The national contractor market is spread out (`HHI = 28.99`), but four local markets cross the high-concentration threshold (`HHI >= 2,500`). Unfinished projects are not in the source, so nothing here measures stalled or abandoned work.
+**Bottom line:** The source lists **9,855 completed flood-control projects** under **9,698 contracts**, worth **PHP 547.60 billion**. `911` (`9.25%`) finished more than 30 days late, or `8.07%` after removing projects that the source's date window selects for lateness. `64.45%` carry one vague work-type label. The national contractor market is spread out (`HHI = 28.99`), but four local markets cross the high-concentration threshold (`HHI >= 2,500`). A second source lists `6,723` ongoing contracts, and `4,090` of them were past their original due date on `2025-10-27`.
 
 All numbers below come directly from governed `dbt-duckdb` Gold marts (`obt_flood_control_serving`), `eda.json`, `stats.json`, and `ml_risk.json`. Explore them in the [interactive Marimo notebook](https://jpsam07.github.io/infrapulse-ph/notebook/). Every anomaly is an objective data-quality or statistical audit signal, not a legal finding.
 
@@ -25,7 +25,16 @@ All numbers below come directly from governed `dbt-duckdb` Gold marts (`obt_floo
 - **Rainfall vs regional spending (observational):** Across `2021-2024`, **Region III** led total spending (`PHP 97.30B`, `2,282 mm/year` average rainfall) across wide alluvial floodplains, whereas **Region XI** recorded the highest rainfall (`3,666 mm/year`) with `PHP 20.53B` spent. Rainfall alone does not dictate budget allocation because river-basin topography, population exposure, and asset density act as unmeasured confounders.
 - **Label opacity:** `6,352` projects (`64.45%`) share the catch-all label `Construction of Flood Mitigation Structure`. Full-ledger triage routes `6,265` (`63.57%`) to human review instead of guessing on vague titles.
 
-## 4. Now what: Actionable audit and engineering recommendations
+## 4. Unfinished contracts, from a second source
+
+These numbers come from the [DPWH status file](DATA.md#dataset-inventory), not from the ledger. Never add the two together.
+
+- **Ongoing:** `6,723` flood-control contracts worth `PHP 522.42B`. Another `829` were for procurement, `136` terminated, and `118` not yet started.
+- **Past the original due date:** `4,090` ongoing contracts on `2025-10-27`. `3,127` of them reported less than 100% progress, worth `PHP 224.24B`. The other `963` reported 100%, so the work may be done and only the paperwork open.
+- **What this does not show:** Approved extensions and suspensions are not in the source, so past due does not mean at fault. The records describe `2025-10-27`, not today ([ADR-0020](adr/0020-compare-ongoing-contracts-with-their-original-due-date.md)).
+- **Open question:** The same source lists `1,480` contracts worth `PHP 113.00B` as completed inside the ledger's window, but the ledger does not have them. Ledger totals may therefore be too low. The cause is unknown.
+
+## 5. Now what: Actionable audit and engineering recommendations
 
 1. **Use the delay model to order reviews, not to replace them:** At the threshold chosen on 2023 data, it flags `640` of the 2024 projects (`27.20%`) and catches `76.3%` of severe delays (95% interval `65.4%` to `87.3%`). Only about 1 flag in 14 is a severe delay. It ranks better than region and work-type averages (PR-AUC `0.2083` (95% interval `0.1304` to `0.3158`) vs `0.0907`), but the test year has only `59` severe delays. See [METHODOLOGY.md](METHODOLOGY.md) for limits.
 2. **Focus fiscal variance reviews on the `116` material over-ABC projects (`> +1%`):** Filtering out the `509` centavo-rounding rows concentrates reviewer hours on the `PHP 6.07B` subset where reported cost materially exceeds the RA 9184/12009 ceiling.

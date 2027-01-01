@@ -12,6 +12,7 @@ from typing import Any
 
 import duckdb
 
+from infrapulse.contract_status import export_unfinished_contracts
 from infrapulse.eda import compute_eda_report
 from infrapulse.fetch import newest_edit_date
 from infrapulse.lineage import write_lineage_manifest
@@ -282,6 +283,9 @@ def export_bi_artifacts(
 
         if raw_dir and (raw_dir / "refresh.json").is_file():
             shutil.copyfile(raw_dir / "refresh.json", web_dir / "refresh.json")
+
+        if semantic_source == "dbt_gold_marts":
+            export_unfinished_contracts(con, web_dir, _json_default)
 
         # Compact project records for client-side explorer
         proj_cols = [

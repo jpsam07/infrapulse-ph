@@ -7,13 +7,18 @@ InfraPulse PH uses real, publicly licensed Philippine open datasets only. Zero s
 | Dataset | Local raw file | Upstream source | License | Milestone 1 verified count |
 |---|---|---|---|---|
 | DPWH Flood-Control Projects | `data/raw/bettergov_flood_control.csv` | BetterGov.PH (`bettergovph/bettergov`, sourced from public DPWH / `sumbongsapangulo.ph`) | MIT | 9,855 projects under 9,698 contracts, completed 2022-07-01 to 2025-05-30, last edited 2025-08-04 |
+| DPWH contracts in every status | `data/raw/dpwh_transparency_details.parquet` | `bettergovph/dpwh-transparency-data` on Hugging Face, pinned revision `648ea96a` | CC0-1.0 | 35,747 flood-control contracts out of 248,421, as of 2025-10-27 |
 | PSA PSGC Regions | `data/raw/psgc_regions.json` | PSA PSGC Open API (`psgc.gitlab.io/api/regions/`) | Public Government Classification | 17 regions |
 | PSA PSGC Provinces | `data/raw/psgc_provinces.json` | PSA PSGC Open API (`psgc.gitlab.io/api/provinces/`) | Public Government Classification | 81 provinces |
 | Historical Daily Rainfall | `data/raw/open_meteo_daily.json` | Open-Meteo Historical Archive (`archive-api.open-meteo.com/v1/archive`) | CC BY 4.0 | 11,688 daily rows (2021-01-01 to 2024-12-31, 8 regional hubs) |
 
 The web map also uses region boundaries from [geoBoundaries](https://www.geoboundaries.org/) PHL ADM1 (NAMRIA, PSA, and OCHA, 2020, CC BY 3.0 IGO). `tool/build_region_boundaries.py` simplifies them into `web/public/geo/ph_regions.geojson`.
 
-**What the DPWH file leaves out:** It lists only projects completed inside that window. Unfinished, stalled, and terminated projects are absent, and older projects appear only if they finished after July 2022 ([ADR-0017](adr/0017-completion-window-and-project-grain.md)).
+**What the ledger file leaves out:** It lists only projects completed inside that window. Unfinished, stalled, and terminated projects are absent, and older projects appear only if they finished after July 2022 ([ADR-0017](adr/0017-completion-window-and-project-grain.md)).
+
+**What the status file adds and leaves out:** It lists contracts in every status, and the site uses it only for the Unfinished view. Every ongoing contract has an expiry date, which is the ledger's original due date plus one day. Extensions, suspensions, and payments are not recorded, and its flood-control records stopped changing in late 2025 ([ADR-0020](adr/0020-compare-ongoing-contracts-with-their-original-due-date.md)). Its publisher collected it from the DPWH transparency portal with a scraper that varied its browser fingerprint. This project downloads only the published file.
+
+The two sources do not fully agree. The status file lists 1,480 flood-control contracts, worth PHP 113.00B, as completed inside the ledger's window that the ledger does not have. The cause is unknown.
 
 ## Provenance verification
 
@@ -27,6 +32,7 @@ The web map also uses region boundaries from [geoBoundaries](https://www.geoboun
 |---|---|
 | Arrival | An error that remains after the retries, or a server that asks for a wait of more than 120 seconds |
 | Content | Missing columns or rows, an error page instead of data, or a rainfall day that is missing, empty, or wrongly dated |
+| Pinned file | The status file has another SHA-256 than the one in `contracts/dpwh_contract_status.odcs.yaml`. It is downloaded only when a build needs it and `data/raw` does not hold it |
 | Plausibility, compared with the last published data | More than 5% more or fewer projects, more than 10% more or less total cost, fewer regions, provinces, or rainfall records, or an older newest edit date |
 
 The plausibility limits are in `contracts/bettergov_flood_control.odcs.yaml`. They are starting values, because the source has not changed since monitoring began. The [runbook](RUNBOOK.md#accept-a-large-source-change) explains how to accept a real change.

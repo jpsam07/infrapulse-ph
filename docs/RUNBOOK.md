@@ -14,7 +14,7 @@ uv run infrapulse eval-ml --check-baseline eval/ml_baseline.json
 uv run infrapulse eval-search --check-baseline eval/search_baseline.json
 ```
 
-`make full-refresh` runs `infrapulse build --enforce-sla`, `infrapulse sync-feedback` (Reverse ETL from `human_review_queue` to Gold overrides), `dbt build` (`61/61` checks), and `infrapulse export-bi --require-dbt`.
+`make full-refresh` runs `infrapulse build --enforce-sla`, `infrapulse sync-feedback` (Reverse ETL from `human_review_queue` to Gold overrides), `dbt build` (`75/75` checks), and `infrapulse export-bi --require-dbt`.
 
 Sync the browser-executed Marimo WASM notebook (`--mode run --show-code`) when developing (`npm run dev`) or previewing (`npm run preview`) locally:
 
@@ -213,3 +213,17 @@ GitHub stops scheduled workflows after 60 days without repository activity. No i
 
 1. Open **Actions**, choose the workflow, and select **Enable workflow**.
 2. Select **Run workflow** to check the sources now.
+
+### 6. Status source failure or a newer revision
+
+- **Symptom, SHA-256:** `infrapulse fetch` says that `dpwh_transparency_details.parquet` has another SHA-256 than the data contract. The download was damaged, or the publisher replaced the file. Run it again. If it fails again, do not change the pin without the review below.
+- **Symptom, original due date:** `infrapulse build` says that too few expiry dates match the ledger. The field may have changed its meaning. Silver and Gold keep the last good batch.
+- **Symptom, missing file:** The manifest lists the file, but `data/raw` does not hold it. Run `uv run infrapulse fetch --always-build`.
+- **Newer revision:** `newer_status_revision` in `data/raw/refresh.json` names it. The refresh never loads it by itself.
+
+To load a newer revision, review it in a pull request:
+
+1. Compare its columns, statuses, and number of flood-control contracts with the pinned file.
+2. Check whether the flood-control records changed since the pinned revision, and choose the newest completion date among them as the reference date.
+3. Update `revision`, `sha256`, `bytes`, `records`, and `reference_date` in `contracts/dpwh_contract_status.odcs.yaml`.
+4. Run `uv run infrapulse fetch --always-build` and `make full-refresh`, and compare the new counts with [FINDINGS.md](FINDINGS.md).

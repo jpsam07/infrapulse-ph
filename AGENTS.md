@@ -67,7 +67,7 @@ Then load the specialists that [docs/SKILL-ROUTING.md](docs/SKILL-ROUTING.md) li
 
 - `src/infrapulse/fetch.py` & `refresh.py`: Live public dataset acquisition, SHA-256 provenance manifest, and the plausibility gate against the last published data.
 - `src/infrapulse/contracts.py` & `lineage.py`: Pydantic v2 schema/manifest contracts, SQL assertions, DQ SLA gates, and column lineage.
-- `src/infrapulse/warehouse.py`: DuckDB Bronze, Silver, and Gold medallion builds, DQ gate, and quarantine isolation.
+- `src/infrapulse/warehouse.py` & `contract_status.py`: DuckDB Bronze, Silver, and Gold medallion builds, DQ gate, and quarantine isolation.
 - `src/infrapulse/export.py` & `dbt/`: `dbt-duckdb` Silver/Gold SQL models, partitioned Parquet/CSV BI exports, and static Gold JSON snapshots.
 - `src/infrapulse/triage.py`, `eval.py`, & `api.py`: 6-class flood-control taxonomy, offline eval gate, 4-trigger human-review queue, and FastAPI `/api/v1`.
 - `src/infrapulse/cli.py`, `notebooks/`, & `web/`: CLI entrypoints, reactive Marimo EDA storytelling notebook, and dual-theme React/ECharts web app per [CAPABILITY-MAP.md](CAPABILITY-MAP.md).

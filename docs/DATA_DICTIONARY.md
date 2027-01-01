@@ -37,6 +37,31 @@ Canonical table, view, and column definitions for the DuckDB medallion warehouse
 | `latitude` | `DOUBLE` | Yes | Project latitude in decimal degrees |
 | `longitude` | `DOUBLE` | Yes | Project longitude in decimal degrees |
 
+### `silver_contract_status` (Grain: 1 row per `contract_id`)
+
+A separate source from the ledger. Never add its totals to `silver_flood_projects` ([ADR-0020](adr/0020-compare-ongoing-contracts-with-their-original-due-date.md)).
+
+| Column | Type | Nullable | Description |
+|---|---|---|---|
+| `contract_id` | `VARCHAR` (PK) | No | DPWH contract ID |
+| `batch_id` | `VARCHAR` | No | Batch that wrote the row |
+| `status` | `VARCHAR` | No | `Completed`, `On-Going`, `For Procurement`, `Terminated`, or `Not Yet Started` |
+| `description` | `VARCHAR` | Yes | Contract description from the source |
+| `region_key` | `VARCHAR` | No | Normalized region, or `Central Office` |
+| `implementing_office` | `VARCHAR` | Yes | DPWH office, such as `Pangasinan 3rd DEO` |
+| `contractor` | `VARCHAR` | Yes | Contractor names from the source |
+| `infra_year` | `INTEGER` | Yes | Infrastructure year |
+| `contract_cost_php` | `DECIMAL(18,2)` | Yes | Contract cost. `NULL` when the source has `0` |
+| `progress_pct` | `DOUBLE` | No | Reported progress, 0 to 100 |
+| `start_date`, `completion_date` | `DATE` | Yes | Dates from the source |
+| `expiry_date` | `DATE` | Yes | Original due date. Always set for ongoing contracts |
+| `reference_date` | `DATE` | No | The date the records describe |
+| `is_past_original_due_date` | `BOOLEAN` | No | Ongoing, and `expiry_date` is before `reference_date` |
+| `is_reported_complete` | `BOOLEAN` | No | Ongoing at 100% progress |
+| `is_completed_in_ledger` | `BOOLEAN` | No | Ongoing here, completed in the ledger |
+
+`bronze_contract_status` holds the same contracts as published, and `quarantine_contract_status` holds rejected rows with their `rule_name`.
+
 ## Governance and metadata tables
 
 ### `meta_pipeline_runs` (Grain: 1 row per `run_id`)

@@ -68,12 +68,13 @@ Color is a scarce semantic resource. Never use saturated brand colors for large 
 
 - **Container width:** `max-w-7xl` (`1280px`) centered with `24px` desktop (`16px` mobile) horizontal gutters.
 - **Bento cards:** `background: var(--surface-card)`, `border: 1px solid var(--border-hairline)`, `border-radius: 8px`, internal padding `20px` to `24px`. Zero heavy drop shadows (`shadow-md`, `shadow-lg`, `shadow-xl` are banned).
-- **Navigation (Trunk Test compliant):** Persistent top header displaying the custom InfraPulse PH SVG logo mark, site identity (`InfraPulse PH`), project count pill (`9,855 completed projects`), five top-level tabs with clear active state, and the Sun/Moon Light/Dark theme toggle:
+- **Navigation (Trunk Test compliant):** Persistent top header displaying the custom InfraPulse PH SVG logo mark, site identity (`InfraPulse PH`), project count pill (`9,855 completed projects`), six top-level tabs with clear active state, and the Sun/Moon Light/Dark theme toggle:
   1. `Story` (Phased plain-English EDA scrollytelling with sticky ECharts visuals, honest caveats, and deep links into explorer views)
   2. `Overview` (Executive KPIs, normalized `Leaflet` regional choropleth with interval toggle and paired sorted bars, mix-rate inferential callout, regional spend vs rainfall scatter with direct outlier labels)
   3. `Projects` (Deterministic faceted combobox explorer across all 9,855 validated projects)
-  4. `Data Quality` (7-rule DQ gate pass rates, SLA run history, quarantine log, SHA-256 provenance, column lineage)
-  5. `ML & AI Lab` (Classical Tabular ML delay-risk evaluator + additive drivers + drift monitor, 3-tier work-type classification ladder + live ISO 4217 4-trigger simulator, and full-corpus Hybrid Search benchmark)
+  4. `Unfinished` (Contracts from the DPWH status source that are not completed: past-due count with its limits beside it, regions, and a filtered list. Loads its file when opened. Never says late or delayed, and never adds its totals to the ledger's, per ADR-0020)
+  5. `Data Quality` (7-rule DQ gate pass rates, SLA run history, quarantine log, SHA-256 provenance, column lineage)
+  6. `ML & AI Lab` (Classical Tabular ML delay-risk evaluator + additive drivers + drift monitor, 3-tier work-type classification ladder + live ISO 4217 4-trigger simulator, and full-corpus Hybrid Search benchmark)
 - **No dev-only controls in public UI:** Never expose local server URL inputs or debug toggles in the public navigation bar.
 
 ## Chart, search, and form ergonomics
@@ -90,7 +91,7 @@ Color is a scarce semantic resource. Never use saturated brand colors for large 
 
 - **Zero mystery-meat navigation:** Every icon button carries a visible text label or accessible `aria-label` + title tooltip; all interactive touch targets are at least `44x44 px`.
 - **Keyboard and screen-reader support:** Skip-to-content link as first focusable element, semantic landmarks (`<header>`, `<nav>`, `<main>`, `<footer>`), single `<h1>` per view, logical heading order, visible `2px solid var(--signal-spend)` focus ring (`outline-offset: 2px`), and full keyboard operation for tabs, comboboxes, sort headers, and theme toggle.
-- **Data dates:** Every view shows when the source was last edited, last checked, and last published. When the last check is more than 14 days old, a warning with `--signal-warn-*` colors and `role="status"` appears below the dates.
+- **Data dates:** Every view shows when the ledger's source was last edited, last checked, and last published. When the last check is more than 14 days old, a warning with `--signal-warn-*` colors and `role="status"` appears below the dates.
 - **Source totals:** Never type a total that depends on the source into a page or chart label. Read it from the published files. If an example is written by hand, show the date of its source data.
 - **Error, loading, and empty states:** Plain-English error banners stating what failed and how to recover, and helpful empty states with a one-click "Reset filters" button.
 - **Reduced motion:** Respect `@media (prefers-reduced-motion: reduce)` by disabling transitions and chart entry animations.

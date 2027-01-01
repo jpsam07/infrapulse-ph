@@ -72,6 +72,25 @@ export interface RefreshRecord {
   last_published_at_utc: string;
 }
 
+/** Contracts from the DPWH status source. Never add its totals to the ledger's (ADR-0020). */
+export interface UnfinishedData {
+  source: { repository: string; revision: string; license: string };
+  reference_date: string;
+  summary: {
+    status: string;
+    region_key: string;
+    contract_count: number;
+    contract_cost_php: number | null;
+    unknown_cost_count: number;
+    past_original_due_date_count: number;
+    past_due_and_unfinished_count: number;
+    past_due_and_unfinished_cost_php: number | null;
+    reported_complete_count: number;
+  }[];
+  columns: string[];
+  rows: (string | number | boolean | null)[][];
+}
+
 export interface ProjectRecord {
   global_id: string;
   contract_id: string;
@@ -650,4 +669,4 @@ export interface InferentialStatsReport {
   };
 }
 
-export type ActiveTab = 'story' | 'overview' | 'projects' | 'dq' | 'ai';
+export type ActiveTab = 'story' | 'overview' | 'projects' | 'unfinished' | 'dq' | 'ai';

@@ -27,3 +27,5 @@ The window also biases lateness. Of the 135 projects due before it opened, 127 f
 ## Consequences
 
 The project cannot say how many projects are unfinished or what the true late rate is. That needs a source that includes ongoing and terminated projects.
+
+**Update, 2027-01-01:** [ADR-0020](0020-compare-ongoing-contracts-with-their-original-due-date.md) adds such a source and counts unfinished contracts. It does not change the ledger. The true late rate is still unknown, because that source does not record extensions.

@@ -36,6 +36,10 @@ _Avoid_: Ticket, item
 A vertical reinforced concrete or masonry wall built along a riverbank or coast to hold back floodwater in dense urban areas where wide sloping earth dikes do not fit.
 _Avoid_: Concrete fence
 
+**Original due date**:
+The date a contract had to finish when it was signed, without later extensions. An ongoing contract after this date is "past its original due date".
+_Avoid_: Late, delayed, overdue (the sources do not record approved extensions)
+
 **PAGASA Yellow Weather Advisory**:
 The Philippine weather agency's daily rainfall alert tier triggered when 24-hour accumulated rain reaches 50 to 100 mm, signaling potential flooding in low-lying areas.
 _Avoid_: Rain notice
@@ -153,6 +157,10 @@ _Avoid_: Download log
 **Quarantine**:
 The isolated table holding source records rejected by blocking **DQ gate** rules so mathematically broken data never enters the **Silver layer** or **Gold layer**.
 _Avoid_: Trash table, error log
+
+**Reference date**:
+The date that the records of the status source describe (`2025-10-27`). It changes only when a person reviews a newer revision.
+_Avoid_: Today, as of now
 
 **Reconciliation vs. validation**:
 Validation checks individual rows against format, range, or business rules (such as non-negative cost), whereas reconciliation proves cross-layer conservation of totals (such as exact centavo `DECIMAL(18,2)` equality between **Bronze layer** spend and the sum of **Silver layer** plus **Quarantine** spend).

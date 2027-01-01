@@ -1,7 +1,7 @@
 # Phase 11 orchestration, governance, IaC, and PySpark parity
 
 > Sources: InfraPulse PH Phase 11 verification run, 2026-12-31
-> Raw: [Phase 11 orchestration, governance, IaC, PySpark parity, and chaos verification receipt](../../raw/architecture/2026-12-31-phase11-orchestration-governance-and-spark.md), [Phase 11 FOSS dependency receipt](../../raw/architecture/phase11-foss-deps-receipt.json), [Tier 2 stack check receipt](../../raw/architecture/2027-01-01-tier-2-stack-check.md), [Isolated stack check and volume backup receipt](../../raw/architecture/2027-01-01-isolated-stack-check.md), [Production readiness audit receipt](../../raw/architecture/2027-01-01-production-readiness-audit.md), [Tier 2 wiring receipt](../../raw/architecture/2027-01-01-tier-2-wiring.md), [Automated public refresh receipt](../../raw/architecture/2027-01-01-automated-public-refresh.md), [Dagster weekly refresh receipt](../../raw/architecture/2027-01-01-dagster-weekly-refresh.md)
+> Raw: [Phase 11 orchestration, governance, IaC, PySpark parity, and chaos verification receipt](../../raw/architecture/2026-12-31-phase11-orchestration-governance-and-spark.md), [Phase 11 FOSS dependency receipt](../../raw/architecture/phase11-foss-deps-receipt.json), [Tier 2 stack check receipt](../../raw/architecture/2027-01-01-tier-2-stack-check.md), [Isolated stack check and volume backup receipt](../../raw/architecture/2027-01-01-isolated-stack-check.md), [Production readiness audit receipt](../../raw/architecture/2027-01-01-production-readiness-audit.md), [Tier 2 wiring receipt](../../raw/architecture/2027-01-01-tier-2-wiring.md), [Automated public refresh receipt](../../raw/architecture/2027-01-01-automated-public-refresh.md), [Dagster weekly refresh receipt](../../raw/architecture/2027-01-01-dagster-weekly-refresh.md), [Contract status in the containers receipt](../../raw/architecture/2027-01-01-contract-status-containers.md)
 > Updated: 2027-01-01
 
 ## Overview
@@ -36,6 +36,8 @@ Phase 11 delivers `CAP-13` and `CAP-14` (`ADR-0010`, `ADR-0012`), adding Tier 2 
 `ADR-0019` removed SeaweedFS, OpenTofu, and OPA, so the sections above that describe them are history. The remaining services are all used by the application. `tool/check_stack.sh` proves it in CI: it runs `medallion_pipeline_job` twice in a throwaway Compose project, then finds the lineage in Marquez, the runs in MLflow, the totals in Superset, and a review in PostgreSQL.
 
 - **Dagster needs 2 GB.** It uses 754 MB when idle and peaked at 1,365 MB on the full dataset. Under the old 768 MB limit the job was killed. Steps run in one process, because DuckDB allows one writer.
+- **The status source fits.** On the real files, the pipeline with contracts in every status peaked at 641 MB, without the Dagster page.
+- **Known gap in the logs:** Console lines stop when `bi_exports` starts, although the remaining steps run and succeed.
 - **A healthy page is not a working service.** Dagster's `/server_info` answered while no asset had ever loaded.
 - **Superset reads Parquet.** The project writes DuckDB 2.0.1 files, and the driver for Superset 6.1.0 runs DuckDB 1.5.6.
 - **Alembic owns the PostgreSQL schema.** The API container migrates before it starts. SQLite in Tier 1 still creates its own tables, and a test keeps both in step.

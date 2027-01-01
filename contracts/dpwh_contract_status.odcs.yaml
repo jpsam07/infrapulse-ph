@@ -1,0 +1,52 @@
+apiVersion: v3.0.2
+kind: DataContract
+id: infrapulse-dpwh-contract-status
+version: 1.0.0
+status: active
+name: DPWH Contracts in Every Status
+domain: public-works-flood-control
+description:
+  purpose: >-
+    Flood-control contracts that are ongoing, not started, in procurement, terminated, or completed.
+    The ledger lists only completed projects.
+  limitations: >-
+    A snapshot, not a live feed. Contract extensions and suspensions are not recorded (ADR-0020).
+    Never add its totals to the ledger's.
+  usage: >-
+    Changing the revision needs a new SHA-256, a new reference date, and a review of what the fields mean.
+# One reviewed file. The reference date is the newest completion among its unchanged flood-control records.
+customProperties:
+  - {property: repository, value: bettergovph/dpwh-transparency-data}
+  - {property: revision, value: 648ea96af4f7625d606fda0b78803917913a26b7}
+  - {property: path, value: dpwh_transparency_data_all_details.parquet}
+  - {property: license, value: "CC0-1.0 (bettergovph/dpwh-transparency-data; public DPWH records)"}
+  - {property: sha256, value: 953f0bf99d162c062210219cc5f75c22df85049c24c0dae602c1f4dc976a7c97}
+  - {property: bytes, value: 114819143}
+  - {property: records, value: 248421}
+  - {property: reference_date, value: 2025-10-27}
+  - {property: statuses, value: [Completed, On-Going, For Procurement, Terminated, Not Yet Started]}
+schema:
+  - name: dpwh_contract_status
+    physicalType: parquet
+    description: The fields this project reads from the published file, which has more.
+    properties:
+      - {name: contractId, logicalType: string, physicalType: VARCHAR, required: true, primaryKey: true}
+      - {name: description, logicalType: string, physicalType: VARCHAR}
+      - {name: category, logicalType: string, physicalType: VARCHAR}
+      - {name: infraType, logicalType: string, physicalType: VARCHAR}
+      - {name: status, logicalType: string, physicalType: VARCHAR}
+      - {name: budget, logicalType: number, physicalType: DOUBLE}
+      - {name: progress, logicalType: number, physicalType: DOUBLE}
+      - {name: region, logicalType: string, physicalType: VARCHAR}
+      # Holds the implementing office, such as "Pangasinan 3rd DEO", and not a province
+      - {name: province, logicalType: string, physicalType: VARCHAR}
+      - {name: contractor, logicalType: string, physicalType: VARCHAR}
+      - {name: infraYear, logicalType: string, physicalType: VARCHAR}
+      - {name: startDate, logicalType: date, physicalType: DATE}
+      - {name: completionDate, logicalType: date, physicalType: DATE}
+      - {name: expiryDate, logicalType: date, physicalType: DATE}
+slaProperties:
+  max_quarantine_rate_pct: 5.0
+  min_silver_rows: 1
+  # Share of contracts shared with the ledger whose expiryDate is the original due date plus one day
+  min_due_date_agreement_pct: 99.0

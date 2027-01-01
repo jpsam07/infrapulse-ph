@@ -185,3 +185,27 @@
 - Raw: raw/architecture/2027-01-01-dagster-weekly-refresh.md
 - Updated: Phase 11 orchestration, governance, IaC, and PySpark parity
 - Updated: index.md
+
+## [2027-01-01] ingest | DPWH status source
+- Disposition: Updated, and corrects the claim that ongoing contracts have no due dates
+- Raw: raw/datasets/2027-01-01-dpwh-status-source.md
+- Updated: Philippine public data sources
+- Updated: Accepted architecture decisions and layers
+- Updated: index.md
+
+## [2027-01-01] ingest | Contract status tables
+- Disposition: Updated
+- Raw: raw/warehouse/2027-01-01-contract-status-tables.md
+- Updated: Philippine public data sources
+
+## [2027-01-01] ingest | Unfinished view
+- Disposition: Updated
+- Raw: raw/product/2027-01-01-unfinished-view.md
+- Updated: Civic-ledger web application
+- Updated: Philippine public data sources
+- Updated: index.md
+
+## [2027-01-01] ingest | Contract status in the containers
+- Disposition: Updated
+- Raw: raw/architecture/2027-01-01-contract-status-containers.md
+- Updated: Phase 11 orchestration, governance, IaC, and PySpark parity
