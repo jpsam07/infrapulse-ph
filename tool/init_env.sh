@@ -16,6 +16,8 @@ POSTGRES_PASSWORD=$postgres
 SUPERSET_SECRET_KEY=$superset
 INFRAPULSE_API_KEY=$api
 ENV
+# Docker Desktop and Colima map file owners on macOS. Linux does not.
+if [[ "$(uname)" == Linux ]]; then echo "INFRAPULSE_USER=$(id -u):$(id -g)" >> .env; fi
 echo "init_env.sh: wrote .env with new random passwords"
 
 project="$(docker compose config --format json 2>/dev/null | python3 -c 'import json, sys; print(json.load(sys.stdin)["name"])')" || exit 0

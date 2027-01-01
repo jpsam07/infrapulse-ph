@@ -27,14 +27,14 @@ full-refresh:
 
 lakehouse-up:
 	bash tool/init_env.sh
-	docker compose --profile lakehouse up -d
+	docker compose --profile lakehouse up -d --build
 
 lakehouse-down:
 	POSTGRES_PASSWORD=unused SUPERSET_SECRET_KEY=unused docker compose --profile lakehouse --profile observability down
 
 observability-up:
 	bash tool/init_env.sh
-	docker compose --profile lakehouse --profile observability up -d
+	docker compose --profile lakehouse --profile observability up -d --build
 
 backup-volumes:
 	bash tool/backup_volumes.sh

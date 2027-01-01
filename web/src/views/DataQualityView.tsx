@@ -285,10 +285,8 @@ export function DataQualityView({ dq, summary, lineage, searchEval }: DataQualit
               <dd className="text-ink-secondary mt-0.5">{searchEval.governance.openlineage_spec}</dd>
             </div>
             <div className="p-3 rounded bg-subtle">
-              <dt className="font-semibold text-ink-primary">OPA Rego RBAC</dt>
-              <dd className="font-mono-tabular text-ink-secondary mt-0.5">
-                {searchEval.governance.opa_policy}
-              </dd>
+              <dt className="font-semibold text-ink-primary">API access</dt>
+              <dd className="text-ink-secondary mt-0.5">{searchEval.governance.api_access}</dd>
             </div>
             <div className="p-3 rounded bg-subtle">
               <dt className="font-semibold text-ink-primary">OLTP and vector store</dt>

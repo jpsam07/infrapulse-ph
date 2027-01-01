@@ -140,8 +140,6 @@ class SearchResultItem(BaseModel):
 class ReviewStore(Protocol):
     """Repository protocol for transactional HITL review queue and append-only audit log."""
 
-    def ensure_schema(self) -> None: ...
-
     def enqueue(
         self,
         item: TriageInput,
@@ -179,8 +177,6 @@ class ReviewStore(Protocol):
 @runtime_checkable
 class SearchStore(Protocol):
     """Repository protocol for indexed project documents and Hybrid Semantic Search."""
-
-    def ensure_schema(self) -> None: ...
 
     def upsert_documents(
         self,

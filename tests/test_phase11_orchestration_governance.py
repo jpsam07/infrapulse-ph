@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import csv
 import json
-import shutil
-import subprocess
+import logging
 from decimal import Decimal
 from pathlib import Path
 
+import pytest
 import yaml
 from fastapi.testclient import TestClient
 from opentelemetry.sdk.trace import TracerProvider
@@ -16,6 +16,8 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
 from infrapulse.api import create_app
+from infrapulse.features import log_mlflow_run
+from infrapulse.openlineage_emitter import OpenLineageEmitter
 from infrapulse.warehouse import build_warehouse
 from orchestration.dagster import (
     ASSET_GRAPH_SPEC,
@@ -24,7 +26,7 @@ from orchestration.dagster import (
     get_asset_lineage_edges,
     materialize_infra_year_partition,
 )
-from tests.test_phase10_lakehouse import _write_psgc_and_weather
+from tests.raw_fixtures import write_psgc_and_weather
 
 FIXTURE_PATH = Path("tests/fixtures/phase10_two_snapshot_real_rows.json")
 
@@ -32,7 +34,7 @@ FIXTURE_PATH = Path("tests/fixtures/phase10_two_snapshot_real_rows.json")
 def _stage_real_fixture_raw_dir(tmp_path: Path) -> Path:
     fixture = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
     raw_dir = tmp_path / "raw"
-    _write_psgc_and_weather(raw_dir)
+    write_psgc_and_weather(raw_dir)
     rows = fixture["snapshot_1"]
     with (raw_dir / "bettergov_flood_control.csv").open("w", encoding="utf-8", newline="") as fh:
         writer = csv.DictWriter(fh, fieldnames=fixture["headers"])
@@ -48,6 +50,8 @@ def test_dagster_asset_graph_and_infra_year_partition_backfill(tmp_path: Path) -
         "duckdb_awap_warehouse",
         "dbt_medallion_models",
         "lakehouse_delta_iceberg",
+        "bi_exports",
+        "feature_snapshot",
         "infra_year_partition_slice",
     }.issubset(asset_keys)
     assert INFRA_YEAR_PARTITIONS == ("2018", "2019", "2020", "2021", "2022", "2023", "2024", "2025")
@@ -89,54 +93,15 @@ def test_openlineage_runtime_events_include_schema_and_column_lineage(tmp_path: 
     assert "abc_php" in output_by_name["silver_flood_projects"]["facets"]["columnLineage"]["fields"]
 
 
-def test_opa_rego_policy_and_unit_tests() -> None:
-    policy_file = Path("policies/opa/lakehouse_access.rego")
-    test_file = Path("policies/opa/lakehouse_access_test.rego")
-    assert policy_file.is_file()
-    assert test_file.is_file()
-
-    policy_text = policy_file.read_text(encoding="utf-8")
-    test_text = test_file.read_text(encoding="utf-8")
-    assert "package infrapulse.lakehouse.access" in policy_text
-    assert "default allow := false" in policy_text
-    assert "public_viewer" in policy_text
-    assert "auditor" in policy_text
-    assert "platform_admin" in policy_text
-    assert "masked_columns" in policy_text
-    assert "test_public_viewer_quarantine_write_denied" in test_text
-
-    if shutil.which("opa") is not None:
-        proc = subprocess.run(
-            ["opa", "test", "policies/opa", "-v"],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        assert proc.returncode == 0, f"opa test failed:\n{proc.stdout}\n{proc.stderr}"
-
-
-def test_opentofu_hcl_declares_seaweedfs_buckets_and_policies() -> None:
-    main_tf = Path("infra/opentofu/main.tf").read_text(encoding="utf-8")
-    vars_tf = Path("infra/opentofu/variables.tf").read_text(encoding="utf-8")
-    outputs_tf = Path("infra/opentofu/outputs.tf").read_text(encoding="utf-8")
-
-    for bucket in ("bronze", "silver", "gold", "quarantine", "lakehouse"):
-        assert f'"{bucket}"' in main_tf
-    assert "aws_s3_bucket_versioning" in main_tf
-    assert "aws_s3_bucket_lifecycle_configuration" in main_tf
-    assert "gold_public_readonly" in main_tf
-    assert "lakehouse_pipeline_writer" in main_tf
-    assert "sensitive   = true" in vars_tf
-    assert "medallion_bucket_names" in outputs_tf
-
-    if shutil.which("tofu") is not None:
-        proc = subprocess.run(
-            ["tofu", "-chdir=infra/opentofu", "fmt", "-check"],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        assert proc.returncode == 0, f"tofu fmt check failed:\n{proc.stdout}\n{proc.stderr}"
+def test_unreachable_services_warn_without_credentials(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    url = "http://user:hunter2@127.0.0.1:9"  # Nothing listens here
+    with caplog.at_level(logging.WARNING, logger="infrapulse"):
+        OpenLineageEmitter(marquez_url=url).emit(event_type="START", job_name="j", run_id="r")
+        record = log_mlflow_run(params={}, metrics={}, tracking_uri=url, receipt_path=tmp_path / "runs.jsonl")
+    assert record["mode"] == "offline_jsonl"
+    marquez, mlflow = (r.getMessage() for r in caplog.records)
+    assert "Marquez" in marquez and "MLflow" in mlflow
+    assert "hunter2" not in caplog.text
 
 
 def test_fastapi_opentelemetry_spans_and_prometheus_metrics(tmp_path: Path) -> None:
@@ -178,11 +143,11 @@ def test_docker_compose_defines_composable_lakehouse_and_observability_profiles(
         name for name, cfg in services.items() if "observability" in cfg.get("profiles", [])
     }
 
-    assert {"seaweedfs", "postgres", "api", "dagster", "mlflow", "superset"}.issubset(
+    assert {"postgres", "api", "dagster", "mlflow", "superset"}.issubset(
         lakehouse_services
     )
-    assert {"marquez", "opa", "prometheus"}.issubset(observability_services)
-    assert "unity-catalog" not in services
+    assert {"marquez", "prometheus"}.issubset(observability_services)
+    assert not {"unity-catalog", "seaweedfs", "opa"} & set(services)
 
     # Guardrail: zero MinIO AGPL images
     for name, cfg in services.items():
