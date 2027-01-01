@@ -21,9 +21,10 @@ Each code task starts with a failing test that uses real fixture rows and no net
 
 ## 4. Show current numbers
 
-- [ ] 4.1 Replace typed-in source totals in the pages, chart labels, and notebook with published values, and date the named examples
-- [ ] 4.2 Read expected totals in `app.spec.ts` from the published files, and verify the tests pass on the full data and on a subset of real rows
-- [ ] 4.3 Show the three dates and the 14-day warning, and verify with a fixed browser clock in both themes
+- [ ] 4.1 Run the browser tests on the `dev` baseline before changing the site, because they have not run since Phases 0 to 2 were merged, and record any failure separately
+- [ ] 4.2 Replace typed-in source totals in the pages, chart labels, and notebook with published values, and date the named examples
+- [ ] 4.3 Read expected totals in `app.spec.ts` from the published files, and verify the tests pass on the full data and on a subset of real rows
+- [ ] 4.4 Show the three dates and the 14-day warning, and verify with a fixed browser clock in both themes
 
 ## 5. Automate the public refresh
 
@@ -38,6 +39,6 @@ Each code task starts with a failing test that uses real fixture rows and no net
 
 ## 7. Finish
 
-- [ ] 7.1 Update the runbook (accept a change, re-enable the timer, read the issue), data guide, findings date, glossary, changelog, tracks, and wiki, and verify the docs and evidence checks pass
+- [ ] 7.1 Update the production gates in `docs/DESIGN-TRADEOFFS.md`, including its claim that reruns are already idempotent, and the runbook (accept a change, re-enable the timer, read the issue), data guide, findings date, glossary, changelog, tracks, and wiki, and verify the docs and evidence checks pass
 - [ ] 7.2 Run `make verify`, `openspec validate --all --strict`, the browser tests, and `tool/check_stack.sh`, and verify all pass locally and in CI
 - [ ] 7.3 After release, start the workflow by hand and verify a no-op on the live site, then verify the next Monday run
