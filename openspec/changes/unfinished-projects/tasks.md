@@ -33,4 +33,4 @@ Each code task starts with a failing test that uses real fixture rows and no net
 ## 6. Finish
 
 - [x] 6.1 Update ADR-0017's consequences, `PRODUCT.md`, the data guide, source mapping, data dictionary, findings, glossary, runbook, changelog, tracks, and wiki, including the 1,480 contracts missing from the ledger
-- [ ] 6.2 Run `make verify`, strict spec validation, the browser tests, and `tool/check_stack.sh`, and verify all pass locally and in CI
+- [x] 6.2 Run `make verify`, strict spec validation, the browser tests, and `tool/check_stack.sh`, and verify all pass locally and in CI
