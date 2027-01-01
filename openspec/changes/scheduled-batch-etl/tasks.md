@@ -34,8 +34,8 @@ Each code task starts with a failing test that uses real fixture rows and no net
 
 ## 6. Automate the self-hosted refresh
 
-- [ ] 6.1 Add the download asset, job, and schedule, and verify offline that an unchanged run skips the pipeline and that a failed build is retried
-- [ ] 6.2 Add `INFRAPULSE_REFRESH_SCHEDULE` to Compose, and verify both settings in `tool/check_stack.sh` without a live download
+- [x] 6.1 Add the download asset, job, and schedule, and verify offline that an unchanged run skips the pipeline and that a failed build is retried
+- [x] 6.2 Add `INFRAPULSE_REFRESH_SCHEDULE` to Compose, and verify both settings in `tool/check_stack.sh` without a live download
 
 ## 7. Finish
 

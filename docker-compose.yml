@@ -67,6 +67,7 @@ services:
       INFRAPULSE_RAW_DIR: /app/data/raw
       INFRAPULSE_DB_PATH: /app/data/warehouse/infrapulse.duckdb
       INFRAPULSE_LAKEHOUSE_DIR: /app/data/lakehouse
+      INFRAPULSE_REFRESH_SCHEDULE: ${INFRAPULSE_REFRESH_SCHEDULE:-off} # on: download the live sources every Monday
       OPENLINEAGE_URL: ${OPENLINEAGE_URL:-http://marquez:5000}
       MLFLOW_TRACKING_URI: http://mlflow:5001
     volumes:

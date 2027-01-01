@@ -23,6 +23,7 @@ All notable changes to InfraPulse PH are documented here. Entries are grouped by
 ### Added
 - **Safer weekly refresh:** It compares the sources with the live site first. If nothing changed, it reuses the last site. If a source changed too much, it stops until a person accepts that exact file.
 - **Refresh issue:** A failed refresh opens one GitHub issue, and the next good run closes it.
+- **Optional Dagster schedule:** Set `INFRAPULSE_REFRESH_SCHEDULE=on` in `.env` to check the live sources every Monday in the self-hosted stack. It is off by default.
 - **Data dates:** Every page shows when the source was last edited, checked, and published, and warns when checks have stopped for more than 14 days.
 - **Container pipeline:** `medallion_pipeline_job` in Dagster runs every step, including exports and a feature snapshot.
 - **Superset connection:** `InfraPulse Gold` reads the exported Parquet files.

@@ -11,10 +11,12 @@ postgres="$(secret)" superset="$(secret)" api="$(secret)"
 # noclobber: fail instead of overwriting if another run created the file first
 set -o noclobber
 cat > .env <<ENV
-# Local Tier 2 secrets, made by tool/init_env.sh. Git ignores this file. Do not share it.
+# Local Tier 2 secrets and settings, made by tool/init_env.sh. Git ignores this file. Do not share it.
 POSTGRES_PASSWORD=$postgres
 SUPERSET_SECRET_KEY=$superset
 INFRAPULSE_API_KEY=$api
+# on: Dagster checks the live sources every Monday at 02:17 UTC and rebuilds if they changed
+INFRAPULSE_REFRESH_SCHEDULE=off
 ENV
 # Docker Desktop and Colima map file owners on macOS. Linux does not.
 if [[ "$(uname)" == Linux ]]; then echo "INFRAPULSE_USER=$(id -u):$(id -g)" >> .env; fi

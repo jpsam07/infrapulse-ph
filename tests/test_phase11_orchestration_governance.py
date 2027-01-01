@@ -58,6 +58,7 @@ def test_dagster_asset_graph_and_infra_year_partition_backfill(tmp_path: Path) -
     assert defs is not None
 
     edges = set(get_asset_lineage_edges())
+    assert ("source_files", "raw_bettergov_dlt") in edges
     assert ("raw_bettergov_dlt", "duckdb_awap_warehouse") in edges
     assert ("duckdb_awap_warehouse", "dbt_medallion_models") in edges
     assert ("dbt_medallion_models", "lakehouse_delta_iceberg") in edges

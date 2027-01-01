@@ -42,6 +42,9 @@ jobs:
       - name: Run offline unit, dbt, eval-regression, API, and WASM notebook staging tests
         run: uv run pytest -v
 
+      - name: Run the Dagster refresh tests, which need its package
+        run: uv run --frozen --group orchestration pytest -v tests/test_dagster_refresh.py
+
       - name: Verify docs and harness gates
         run: bash tool/check_docs.sh
 

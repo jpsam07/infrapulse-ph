@@ -8,6 +8,7 @@ POSTGRES_PASSWORD="$(openssl rand -hex 32)" SUPERSET_SECRET_KEY="$(openssl rand 
 export POSTGRES_PASSWORD SUPERSET_SECRET_KEY
 
 export INFRAPULSE_API_KEY="${INFRAPULSE_API_KEY:-local-check-only}"
+export INFRAPULSE_REFRESH_SCHEDULE=off # Your .env may say on, and this check must not download anything
 compose() {
   docker compose -p infrapulse-check -f docker-compose.yml -f tool/check_stack.compose.yml \
     --profile lakehouse --profile observability "$@"
@@ -35,6 +36,11 @@ pipeline() {
     tail -60 "$log"
     fail "pipeline run"
   }
+}
+schedule_is() {
+  local listed
+  listed="$(in_dagster dagster schedule list -m orchestration.dagster.definitions 2>/dev/null)"
+  [[ "$listed" == *"weekly_refresh [$1]"* ]]
 }
 gold() {
   in_dagster python -c "import duckdb; print('|'.join(map(str, duckdb.connect('data/warehouse/infrapulse.duckdb', read_only=True).execute('SELECT count(*), sum(contract_cost_php) FROM main_dbt_marts.obt_flood_control_serving').fetchone())))"
@@ -119,6 +125,11 @@ code="$(curl -s -o /dev/null -w '%{http_code}' -H 'content-type: application/jso
 json -H "X-API-Key: $INFRAPULSE_API_KEY" -d "$body" "$api/api/v1/triage" | grep -q '"review_id":"rev-' || fail "API review"
 [[ "$(sql "SELECT count(*) FROM human_review_queue")" == 2 ]] || fail "review not in PostgreSQL"
 curl -fsS "$prometheus/api/v1/query?query=up" | grep -q '"job":"infrapulse-api"' || fail "Prometheus target"
+
+echo "Dagster: the weekly refresh is off by default, and the setting turns it on in a new container"
+schedule_is STOPPED || fail "schedule not stopped by default"
+INFRAPULSE_REFRESH_SCHEDULE=on compose up -d --wait dagster
+schedule_is RUNNING || fail "schedule not running with the setting on"
 
 if [[ "$(uname)" == Linux ]]; then
   echo "Linux: write to a mounted folder as the host user"

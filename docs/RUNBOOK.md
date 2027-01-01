@@ -88,6 +88,30 @@ uv run infrapulse fetch
 docker compose exec dagster dagster job execute -m orchestration.dagster.definitions -j medallion_pipeline_job
 ```
 
+#### Refresh the containers every week
+
+The schedule is off by default. To check the live sources every Monday at 02:17 UTC:
+
+1. Set `INFRAPULSE_REFRESH_SCHEDULE=on` in `.env`. Dagster refuses to load with any value other than `on` or `off`.
+2. Run `make lakehouse-up`. This replaces the Dagster container. The schedule `weekly_refresh` is then listed as running.
+
+Change the setting in `.env`, not on the Dagster page. A choice made on the page is lost when the container is replaced.
+
+To check the sources now, start `weekly_refresh_job`:
+
+```bash
+docker compose exec dagster dagster job execute -m orchestration.dagster.definitions -j weekly_refresh_job
+```
+
+If nothing changed since the last export, the job succeeds and skips the pipeline. If a build fails, the next run tries it again. If a source changed too much, `source_files` fails and shows the old and new values. Review the file, then accept it and run the pipeline on it:
+
+```bash
+docker compose exec dagster infrapulse fetch --accept-sha256=<sha256>
+docker compose exec dagster dagster job execute -m orchestration.dagster.definitions -j medallion_pipeline_job
+```
+
+#### Query the results
+
 In Superset, open SQL Lab and choose the `InfraPulse Gold` connection. It reads the exported Parquet files by path:
 
 ```sql
