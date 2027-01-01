@@ -6,7 +6,7 @@ This document is the single source of truth for module ownership, dependency dir
 
 | ID | Module / path | Responsibility | Depends on | Status |
 |---|---|---|---|---|
-| `CAP-01` | `src/infrapulse/fetch.py` | Live acquisition of BetterGov DPWH CSV, PSA PSGC JSON, and Open-Meteo daily rainfall with SHA-256 `manifest.json` | None | Verified (M1) |
+| `CAP-01` | `src/infrapulse/fetch.py`, `src/infrapulse/refresh.py` | Live acquisition of BetterGov DPWH CSV, PSA PSGC JSON, and Open-Meteo daily rainfall with SHA-256 `manifest.json`, compared with the last published data before use | None | Verified (M1) |
 | `CAP-02` | `src/infrapulse/warehouse.py` | DuckDB Bronze, Silver, and Gold star schema, 7-rule DQ gate, quarantine isolation, and idempotent reruns | `CAP-01` | Verified (M1) |
 | `CAP-03` | `src/infrapulse/cli.py` | CLI entrypoints (`fetch`, `build`, `report`, `export-bi`, `export-notebook`, `triage`, `eval`, `export-openapi`) | `CAP-01`, `CAP-02`, `CAP-10` | Verified (Phase 9) |
 | `CAP-04` | `tool/` + `.knowledge/` + root docs | Repo harness, Karpathy LLM Wiki with end-of-session maintenance rule, Diataxis public docs (`docs/GETTING-STARTED.md`, `docs/DESIGN-TRADEOFFS.md`, `docs/METHODOLOGY.md`, `docs/FINDINGS.md`), doc/link/style gates, and branch promotion policy enforcement | None | Verified |

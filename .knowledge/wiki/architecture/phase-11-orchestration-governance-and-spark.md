@@ -1,7 +1,7 @@
 # Phase 11 orchestration, governance, IaC, and PySpark parity
 
 > Sources: InfraPulse PH Phase 11 verification run, 2026-12-31
-> Raw: [Phase 11 orchestration, governance, IaC, PySpark parity, and chaos verification receipt](../../raw/architecture/2026-12-31-phase11-orchestration-governance-and-spark.md), [Phase 11 FOSS dependency receipt](../../raw/architecture/phase11-foss-deps-receipt.json), [Tier 2 stack check receipt](../../raw/architecture/2027-01-01-tier-2-stack-check.md), [Isolated stack check and volume backup receipt](../../raw/architecture/2027-01-01-isolated-stack-check.md), [Production readiness audit receipt](../../raw/architecture/2027-01-01-production-readiness-audit.md), [Tier 2 wiring receipt](../../raw/architecture/2027-01-01-tier-2-wiring.md), [Automated public refresh receipt](../../raw/architecture/2027-01-01-automated-public-refresh.md)
+> Raw: [Phase 11 orchestration, governance, IaC, PySpark parity, and chaos verification receipt](../../raw/architecture/2026-12-31-phase11-orchestration-governance-and-spark.md), [Phase 11 FOSS dependency receipt](../../raw/architecture/phase11-foss-deps-receipt.json), [Tier 2 stack check receipt](../../raw/architecture/2027-01-01-tier-2-stack-check.md), [Isolated stack check and volume backup receipt](../../raw/architecture/2027-01-01-isolated-stack-check.md), [Production readiness audit receipt](../../raw/architecture/2027-01-01-production-readiness-audit.md), [Tier 2 wiring receipt](../../raw/architecture/2027-01-01-tier-2-wiring.md), [Automated public refresh receipt](../../raw/architecture/2027-01-01-automated-public-refresh.md), [Dagster weekly refresh receipt](../../raw/architecture/2027-01-01-dagster-weekly-refresh.md)
 > Updated: 2027-01-01
 
 ## Overview
@@ -21,7 +21,7 @@ Phase 11 delivers `CAP-13` and `CAP-14` (`ADR-0010`, `ADR-0012`), adding Tier 2 
 - **API telemetry and Docker Compose:** `src/infrapulse/api.py` wraps requests in OpenTelemetry spans (`opentelemetry-api==1.46.2`, `opentelemetry-sdk==1.46.2`) and serves isolated-registry Prometheus `/metrics` (`prometheus-client==0.27.0`). `docker-compose.yml` splits opt-in Tier 2 services into `--profile lakehouse` (`seaweedfs`, `postgres` with `pgvector:pg17`, `api`, `dagster`, `mlflow`) and `--profile governance` (`unity-catalog`, `marquez`, `opa`, `prometheus`), verified via `docker compose --profile lakehouse --profile governance config`. `ADR-0013` later replaced the second profile with `--profile observability` (`marquez`, `opa`, `prometheus`) and removed `unity-catalog`.
 - **Chaos recovery:** `tests/test_chaos_recovery.py` verifies AWAP rollback on injected audit failure (with OpenLineage `FAIL` event), poison-pill quarantine isolation with `0.00` PHP drift, and idempotent retry recovery after a simulated Bronze crash.
 
-## Automated public refresh
+## Automated refresh
 
 `.github/workflows/deploy-pages.yml` refreshes the live site each week. It has not run in this form yet, because that needs a release to `main`.
 
@@ -29,6 +29,7 @@ Phase 11 delivers `CAP-13` and `CAP-14` (`ADR-0010`, `ADR-0012`), adding Tier 2 
 - **Reuse an unchanged site:** `tool/reuse_site.sh` takes the last `github-pages` artifact, if its run record matches the live one, and replaces only that record. Otherwise the workflow does a full build. Artifacts must be kept for 90 days explicitly, because they expired 1 day after they were made.
 - **Stop on large changes:** A person accepts one exact file by starting the workflow with its SHA-256.
 - **One issue for each outage:** `tool/report_refresh.sh` opens, updates, or closes an issue labeled `data-refresh`. Only that job may write issues.
+- **Self-hosted option:** `weekly_refresh_job` in Dagster uses the same download code and skips the pipeline when nothing changed. Its schedule is off unless `INFRAPULSE_REFRESH_SCHEDULE=on` in `.env`. The setting survives a new container, and a choice on the Dagster page does not.
 
 ## Current Tier 2 state
 

@@ -65,11 +65,11 @@ Production-grade here means the live static site plus a self-host kit that someo
 |---|---|---|---|---|
 | **Truthful** | Every claim has a test or receipt, and every service has a real caller | Partly met | Point-in-time model evaluation, centavo reconciliation tests, and a check that the pipeline used every service | A person has not checked the 150 AI-assigned labels |
 | **Reproducible** | A clean clone passes `make verify` offline, and the containers run the whole pipeline | Met | Offline tests run in CI on Python 3.11 and 3.15, and CI runs the whole pipeline twice in the containers with identical totals | |
-| **Scheduled** | The batch runs on a timer, retries, skips unchanged sources, and reports failures | Partly met | The weekly workflow retries, compares the sources with the live site, reuses an unchanged site, and keeps one issue for each outage. Tests cover each decision | It has not run on its timer yet |
+| **Scheduled** | The batch runs on a timer, retries, skips unchanged sources, and reports failures | Partly met | The weekly workflow retries, compares the sources with the live site, reuses an unchanged site, and keeps one issue for each outage. Dagster has the same refresh as an option. Tests cover each decision, and reruns of the same files change nothing | The new workflow has not run on GitHub yet, by hand or on its timer |
 | **Recoverable** | Backup, restore, and rollback are tested | Not met | `make backup-volumes` archives the Docker volumes, and the [runbook](RUNBOOK.md) has restore and rollback steps | No automated restore test |
 | **Secure** | Keys, request limits, pinned dependencies, and scans for images and secrets | Partly met | API key (`ADR-0018`), locked dependencies, CodeQL, dependency audits, and GitHub secret scanning | No rate limit, image scan, or hash-pinned actions and images |
 | **Observable** | Structured logs, traces that reach somewhere, and tested alerts | Not met | Prometheus scrapes the API | Traces are created but not exported. No alert rules |
-| **Tested** | Browser tests run before `dev` merges, with coverage and page-size limits | Partly met | Python, dbt, browser, and WCAG 2.2 AA tests | Browser tests run only for releases. No coverage or page-size limit |
+| **Tested** | Browser tests run before `dev` merges, with coverage and page-size limits | Partly met | Python, dbt, browser, and WCAG 2.2 AA tests. The browser tests hold for changed source data | Browser tests run only for releases. No coverage or page-size limit |
 | **Free** | No paid account or card needed to run, test, or host | Met | CI and the live site use public data and no paid keys | |
 
 Out of scope: several tenants, high availability, single sign-on, and a publicly hosted API.

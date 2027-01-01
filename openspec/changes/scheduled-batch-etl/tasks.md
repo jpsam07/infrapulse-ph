@@ -39,6 +39,6 @@ Each code task starts with a failing test that uses real fixture rows and no net
 
 ## 7. Finish
 
-- [ ] 7.1 Update the production gates in `docs/DESIGN-TRADEOFFS.md`, including its claim that reruns are already idempotent, and the runbook (accept a change, re-enable the timer, read the issue), data guide, findings date, glossary, changelog, tracks, and wiki, and verify the docs and evidence checks pass
+- [x] 7.1 Update the production gates in `docs/DESIGN-TRADEOFFS.md`, including its claim that reruns are already idempotent, and the runbook (accept a change, re-enable the timer, read the issue), data guide, findings date, glossary, changelog, tracks, and wiki, and verify the docs and evidence checks pass
 - [ ] 7.2 Run `make verify`, `openspec validate --all --strict`, the browser tests, and `tool/check_stack.sh`, and verify all pass locally and in CI
 - [ ] 7.3 After release, start the workflow by hand and verify a no-op on the live site, then verify the next Monday run

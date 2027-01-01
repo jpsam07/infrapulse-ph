@@ -179,3 +179,9 @@
 - Raw: raw/architecture/2027-01-01-automated-public-refresh.md
 - Updated: Phase 11 orchestration, governance, IaC, and PySpark parity
 - Updated: index.md
+
+## [2027-01-01] ingest | Dagster weekly refresh
+- Disposition: Updated
+- Raw: raw/architecture/2027-01-01-dagster-weekly-refresh.md
+- Updated: Phase 11 orchestration, governance, IaC, and PySpark parity
+- Updated: index.md

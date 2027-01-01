@@ -17,7 +17,21 @@ The web map also uses region boundaries from [geoBoundaries](https://www.geoboun
 
 ## Provenance verification
 
-`uv run infrapulse fetch` writes `data/raw/manifest.json` containing the UTC fetch timestamp, source URL, license string, 64-character SHA-256 hex digest, byte count, and record count for each dataset. `src/infrapulse/contracts.py` validates this manifest with Pydantic v2 (`ProvenanceManifest`).
+`uv run infrapulse fetch` writes `data/raw/manifest.json` containing the UTC fetch timestamp, source URL, license string, 64-character SHA-256 hex digest, byte count, and record count for each dataset. For the DPWH file it also records the source commit, the total contract cost, and the newest edit date. `src/infrapulse/contracts.py` validates this manifest with Pydantic v2 (`ProvenanceManifest`).
+
+## How a download is checked
+
+`infrapulse fetch` replaces the files in `data/raw` only when every source passed every check. Otherwise it changes nothing and names the source that failed.
+
+| Check | What stops the download |
+|---|---|
+| Arrival | An error that remains after the retries, or a server that asks for a wait of more than 120 seconds |
+| Content | Missing columns or rows, an error page instead of data, or a rainfall day that is missing, empty, or wrongly dated |
+| Plausibility, compared with the last published data | More than 5% more or fewer projects, more than 10% more or less total cost, fewer regions, provinces, or rainfall records, or an older newest edit date |
+
+The plausibility limits are in `contracts/bettergov_flood_control.odcs.yaml`. They are starting values, because the source has not changed since monitoring began. The [runbook](RUNBOOK.md#accept-a-large-source-change) explains how to accept a real change.
+
+`data/raw/refresh.json` records up to 52 runs, with the last check and the last publish. The site shows both dates.
 
 ## Observed real-world data defects
 

@@ -126,6 +126,10 @@ _Avoid_: Duplicate join bug
 A three-stage warehouse pattern separating raw receipts (**Bronze layer**), cleaned and checked records (**Silver layer**), and summary analytics tables (**Gold layer**).
 _Avoid_: Three-folder setup
 
+**No-op run**:
+A refresh that checked every source, found no change in the files or the code, and therefore built nothing. It still records the date of the check.
+_Avoid_: Skipped run, empty run
+
 **One Big Table (OBT)**:
 A wide, pre-joined analytical serving table built from governed **Gold layer** facts and conformed dimensions so dashboards, exports, and machine-learning queries scan one consistent dataset without repeating joins.
 _Avoid_: Unmodeled flat dump
@@ -137,6 +141,10 @@ _Avoid_: Informal config YAML
 **OpenLineage**:
 An open standard for emitting runtime `START`, `COMPLETE`, and `FAIL` job events with input/output dataset schemas and **Column lineage** facets to catalogs and lineage backends such as Marquez.
 _Avoid_: Static lineage dict
+
+**Plausibility gate**:
+The check that compares new source files with the last published data and stops when the difference is too large. A person can accept one exact file by its SHA-256. The **DQ gate** checks rows inside a file instead.
+_Avoid_: Sanity check
 
 **Provenance manifest**:
 A machine-readable record capturing each downloaded source's URL, license, SHA-256 fingerprint, byte size, record count, and UTC timestamp.
