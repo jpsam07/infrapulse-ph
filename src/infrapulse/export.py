@@ -13,6 +13,7 @@ from typing import Any
 import duckdb
 
 from infrapulse.eda import compute_eda_report
+from infrapulse.fetch import newest_edit_date
 from infrapulse.lineage import write_lineage_manifest
 from infrapulse.ml_risk import DEFAULT_ML_BASELINE_PATH, train_and_evaluate_delay_risk
 from infrapulse.semantic import resolve_serving_relations
@@ -32,13 +33,12 @@ def _json_default(obj: Any) -> Any:
 
 
 def _source_last_edited(raw_dir: Path | None) -> str | None:
-    """Return the newest EditDate (Unix ms) in the DPWH CSV as an ISO date: the true age of the data."""
+    """Return the newest edit date in the downloaded DPWH CSV."""
     csv_path = raw_dir / "bettergov_flood_control.csv" if raw_dir else None
     if csv_path is None or not csv_path.is_file():
         return None
     with csv_path.open("r", encoding="utf-8", errors="replace", newline="") as fh:
-        stamps = [int(v) for r in csv.DictReader(fh) if (v := (r.get("EditDate") or "").strip()).isdigit()]
-    return dt.datetime.fromtimestamp(max(stamps) / 1000, dt.UTC).date().isoformat() if stamps else None
+        return newest_edit_date(list(csv.DictReader(fh)))
 
 
 def export_bi_artifacts(

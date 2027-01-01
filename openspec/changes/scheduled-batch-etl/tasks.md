@@ -2,10 +2,10 @@ Each code task starts with a failing test that uses real fixture rows and no net
 
 ## 1. Download safely
 
-- [ ] 1.1 Save the evidence in design.md under `.knowledge/raw/`, and record the headers of a real Open-Meteo HTTP 429 if one occurs
-- [ ] 1.2 Fix the retry helper (no retry on 4xx except 429, honor `Retry-After` and `X-RateLimit-Reset`, refuse waits over 120 seconds), use it for every live request, and verify with `uv run pytest -v -k fetch`
-- [ ] 1.3 Download to a temporary folder, validate, then swap, and verify that a failed source leaves every old file unchanged
-- [ ] 1.4 Record the CSV's Git commit, cost total, and newest edit date in the manifest, and verify the download still works when the version service is down
+- [x] 1.1 Save the evidence in design.md under `.knowledge/raw/`, and record the headers of a real Open-Meteo HTTP 429 if one occurs
+- [x] 1.2 Fix the retry helper (no retry on 4xx except 429, honor `Retry-After` and `X-RateLimit-Reset`, refuse waits over 120 seconds), use it for every live request, and verify with `uv run pytest -v -k fetch`
+- [x] 1.3 Download to a temporary folder, validate, then swap, and verify that a failed source leaves every old file unchanged
+- [x] 1.4 Record the CSV's Git commit, cost total, and newest edit date in the manifest, and verify the download still works when the version service is down
 
 ## 2. Compare and gate
 

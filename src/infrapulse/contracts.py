@@ -118,6 +118,9 @@ class SourceManifestEntry(BaseModel):
     bytes: int = Field(gt=0)
     records: int = Field(ge=0)
     date_range: str | None = None
+    version: str | None = None
+    total_contract_cost_php: Decimal | None = None
+    newest_edit_date: str | None = None
 
 
 class ProvenanceManifest(BaseModel):
