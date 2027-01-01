@@ -14,7 +14,7 @@ Verified schemas, licenses, and SHA-256 provenance for public Philippine dataset
 
 | Article | Summary | Updated |
 |---|---|---|
-| [Philippine public data sources](datasets/philippine-public-data-sources.md) | Verified Milestone 1 manifest, licenses, record counts, column schemas, and a candidate source with unfinished projects | 2027-01-01 |
+| [Philippine public data sources](datasets/philippine-public-data-sources.md) | Verified Milestone 1 manifest, licenses, record counts, column schemas, source stability, rate limits, and a candidate source with unfinished projects | 2027-01-01 |
 
 ## architecture
 

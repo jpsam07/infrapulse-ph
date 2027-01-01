@@ -154,3 +154,9 @@
 - Updated: Phase 11 orchestration, governance, IaC, and PySpark parity
 - Updated: Accepted architecture decisions and layers
 - Updated: index.md
+
+## [2027-01-01] ingest | Source stability and rate limits
+- Disposition: Updated
+- Raw: raw/datasets/2027-01-01-source-stability-and-rate-limits.md
+- Updated: Philippine public data sources
+- Updated: index.md
