@@ -67,6 +67,11 @@ export interface SummaryData {
   } | null;
 }
 
+export interface RefreshRecord {
+  last_checked_at_utc: string;
+  last_published_at_utc: string;
+}
+
 export interface ProjectRecord {
   global_id: string;
   contract_id: string;

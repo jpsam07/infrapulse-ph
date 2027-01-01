@@ -21,10 +21,10 @@ Each code task starts with a failing test that uses real fixture rows and no net
 
 ## 4. Show current numbers
 
-- [ ] 4.1 Run the browser tests on the `dev` baseline before changing the site, because they have not run since Phases 0 to 2 were merged, and record any failure separately
-- [ ] 4.2 Replace typed-in source totals in the pages, chart labels, and notebook with published values, and date the named examples
-- [ ] 4.3 Read expected totals in `app.spec.ts` from the published files, and verify the tests pass on the full data and on a subset of real rows
-- [ ] 4.4 Show the three dates and the 14-day warning, and verify with a fixed browser clock in both themes
+- [x] 4.1 Run the browser tests on the `dev` baseline before changing the site, because they have not run since Phases 0 to 2 were merged, and record any failure separately
+- [x] 4.2 Replace typed-in source totals in the pages, chart labels, and notebook with published values, and date the named examples
+- [x] 4.3 Read expected totals in `app.spec.ts` from the published files, and verify the tests pass on the full data and on a subset of real rows
+- [x] 4.4 Show the three dates and the 14-day warning, and verify with a fixed browser clock in both themes
 
 ## 5. Automate the public refresh
 

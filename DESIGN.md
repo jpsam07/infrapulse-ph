@@ -90,6 +90,8 @@ Color is a scarce semantic resource. Never use saturated brand colors for large 
 
 - **Zero mystery-meat navigation:** Every icon button carries a visible text label or accessible `aria-label` + title tooltip; all interactive touch targets are at least `44x44 px`.
 - **Keyboard and screen-reader support:** Skip-to-content link as first focusable element, semantic landmarks (`<header>`, `<nav>`, `<main>`, `<footer>`), single `<h1>` per view, logical heading order, visible `2px solid var(--signal-spend)` focus ring (`outline-offset: 2px`), and full keyboard operation for tabs, comboboxes, sort headers, and theme toggle.
+- **Data dates:** Every view shows when the source was last edited, last checked, and last published. When the last check is more than 14 days old, a warning with `--signal-warn-*` colors and `role="status"` appears below the dates.
+- **Source totals:** Never type a total that depends on the source into a page or chart label. Read it from the published files. If an example is written by hand, show the date of its source data.
 - **Error, loading, and empty states:** Plain-English error banners stating what failed and how to recover, and helpful empty states with a one-click "Reset filters" button.
 - **Reduced motion:** Respect `@media (prefers-reduced-motion: reduce)` by disabling transitions and chart entry animations.
 

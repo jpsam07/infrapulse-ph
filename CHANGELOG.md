@@ -21,12 +21,15 @@ All notable changes to InfraPulse PH are documented here. Entries are grouped by
 - **SeaweedFS, OpenTofu, and OPA:** Nothing used them (ADR-0019). The API key still protects reviews and costly endpoints.
 
 ### Added
+- **Data dates:** Every page shows when the source was last edited, checked, and published, and warns when checks have stopped for more than 14 days.
 - **Container pipeline:** `medallion_pipeline_job` in Dagster runs every step, including exports and a feature snapshot.
 - **Superset connection:** `InfraPulse Gold` reads the exported Parquet files.
 - **Warnings:** The log says when Marquez or MLflow is configured but cannot be reached.
 - **Backups:** `make backup-volumes` archives the Tier 2 Docker volumes before an image upgrade. The runbook has the restore steps.
 
 ### Fixed
+- **Typed-in totals:** The site and notebook now read every source total from the published data. Before, a changed source left old numbers on the page and failed the browser tests.
+- **Region IV-B mismatches:** The story said 33. The data has 32.
 - **Failed quality gate:** With `--enforce-sla`, a build that failed its gate still replaced Silver and Gold. It now leaves both unchanged, and exports describe the last published batch.
 - **Reruns:** Building the same download twice doubled the rows in Bronze, findings, and project history. The second build now replaces the first.
 - **Dagster:** It never loaded its assets, and the image lacked the data contract. Both are fixed.

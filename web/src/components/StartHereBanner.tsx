@@ -1,7 +1,12 @@
 import { useState } from 'react';
 import { NOTEBOOK_URL } from '../config/links';
 
-export function StartHereBanner() {
+interface StartHereBannerProps {
+  projectCount: number;
+  genericWorkTypePct: number;
+}
+
+export function StartHereBanner({ projectCount, genericWorkTypePct }: StartHereBannerProps) {
   const [expanded, setExpanded] = useState(false);
 
   return (
@@ -15,8 +20,8 @@ export function StartHereBanner() {
             New to Philippine flood-control data?
           </div>
           <p className="text-sm text-ink-primary">
-            This ledger checks 9,855 completed DPWH projects against official PSA geographic codes and
-            daily rainfall. Tap any <strong>?</strong> icon for plain-English definitions.
+            This ledger checks {projectCount.toLocaleString()} completed DPWH projects against official PSA
+            geographic codes and daily rainfall. Tap any <strong>?</strong> icon for plain-English definitions.
           </p>
         </div>
 
@@ -77,7 +82,7 @@ export function StartHereBanner() {
           <div className="p-3 rounded bg-subtle space-y-1">
             <div className="font-semibold text-ink-primary">4. Rule-based triage + human review</div>
             <p>
-              Because 64.45% of projects share one vague DPWH label, a 6-class rule set
+              Because {genericWorkTypePct.toFixed(2)}% of projects share one vague DPWH label, a 6-class rule set
               identifies physical structures and escalates uncertain, over-ABC, or PHP 100M+ rows to
               humans.
             </p>

@@ -1,7 +1,7 @@
 import type * as echarts from 'echarts';
 import type { ChartPalette } from '../hooks/useTheme';
 import type { EdaReport, SummaryData } from '../types';
-import { formatClassLabel } from '../utils/format';
+import { formatClassLabel, formatMonth } from '../utils/format';
 
 export type ChapterId = 'ch1' | 'ch2' | 'ch3' | 'ch4' | 'ch5' | 'ch6';
 
@@ -19,6 +19,20 @@ export interface StoryChartSpec {
   subtitle: string;
   ariaLabel: string;
   option: echarts.EChartsOption;
+}
+
+const isBarmm = (region: string) => region.includes('Bangsamoro');
+
+export function barmmMismatchCount(eda: EdaReport): number {
+  return eda.psgc_mismatch_patterns
+    .filter((p) => isBarmm(p.expected_psgc_region))
+    .reduce((sum, p) => sum + p.count, 0);
+}
+
+export function regionIvbMismatchCount(eda: EdaReport): number {
+  return eda.psgc_mismatch_patterns
+    .filter((p) => p.reported_region === 'Region IV-B' && !isBarmm(p.expected_psgc_region))
+    .reduce((sum, p) => sum + p.count, 0);
 }
 
 function baseTooltip(palette: ChartPalette): echarts.TooltipComponentOption {
@@ -44,11 +58,11 @@ export function buildStoryChart(
   if (chapter === 'ch1') {
     const years = eda.coverage.by_year;
     return {
-      title: 'Projects by infrastructure year (2018-2025)',
+      title: `Projects by infrastructure year (${eda.inventory.min_year}-${eda.inventory.max_year})`,
       subtitle:
-        'Only projects completed July 2022 to May 2025 are listed, so early and recent years are incomplete.',
+        `Only projects completed ${formatMonth(eda.coverage.completion_window_start)} to ${formatMonth(eda.coverage.completion_window_end)} are listed, so early and recent years are incomplete.`,
       ariaLabel:
-        'Bar chart of flood-control project counts from 2018 to 2025, marking 2018 to 2020 and 2025 as mostly outside the completion window',
+        `Bar chart of flood-control project counts from ${eda.inventory.min_year} to ${eda.inventory.max_year}, marking ${years.filter((y) => y.is_partial_coverage).map((y) => y.infra_year).join(', ') || 'no year'} as mostly outside the completion window`,
       option: {
         tooltip: {
           ...baseTooltip(palette),
@@ -128,7 +142,7 @@ export function buildStoryChart(
       return {
         title: 'PSGC province-region mismatches (top patterns)',
         subtitle:
-          '26 rows log BARMM provinces under Region IX or Region X, and 33 sit under Region IV-B pointing elsewhere.',
+          `${barmmMismatchCount(eda)} rows list a BARMM province under another region, and ${regionIvbMismatchCount(eda)} Region IV-B rows name a province that belongs elsewhere.`,
         ariaLabel:
           'Horizontal bar chart of top reported region versus expected PSA PSGC region mismatch patterns',
         option: {
@@ -154,7 +168,7 @@ export function buildStoryChart(
           yAxis: {
             type: 'category',
             data: patterns.map((p) => {
-              const exp = p.expected_psgc_region.includes('Bangsamoro')
+              const exp = isBarmm(p.expected_psgc_region)
                 ? 'BARMM'
                 : p.expected_psgc_region;
               return `${p.reported_region} -> ${exp}`;
@@ -187,7 +201,7 @@ export function buildStoryChart(
       return {
         title: `Join fan-out trap: ${fp.region_key} (${fp.infra_year})`,
         subtitle: `Joining projects straight to daily weather inflates spend ${fp.inflation_multiplier}x (PHP ${fp.true_spend_php_b.toFixed(2)}B to PHP ${(fp.naive_spend_php_b / 1000).toFixed(2)}T).`,
-        ariaLabel: `Bar chart comparing true Region III 2024 spend of PHP ${fp.true_spend_php_b.toFixed(2)} billion against naive daily weather join inflation of PHP ${fp.naive_spend_php_b.toFixed(2)} billion`,
+        ariaLabel: `Bar chart comparing true ${fp.region_key} ${fp.infra_year} spend of PHP ${fp.true_spend_php_b.toFixed(2)} billion against naive daily weather join inflation of PHP ${fp.naive_spend_php_b.toFixed(2)} billion`,
         option: {
           tooltip: {
             ...baseTooltip(palette),
@@ -270,7 +284,7 @@ export function buildStoryChart(
       subtitle:
         'StartDate uses US MM/DD/YYYY, CompletionOriginal uses 13-digit Unix ms, and CompletionActual uses ISO YYYY-MM-DD.',
       ariaLabel:
-        'Stacked bar chart showing 9,855 US dates in StartDate, 9,851 Unix millisecond timestamps and 4 blanks in CompletionDateOriginal, and 9,855 ISO dates in CompletionDateActual',
+        `Stacked bar chart of date formats in each column: ${dates.map((d, i) => `${labels[i]} has ${d.us_mm_dd_yyyy.toLocaleString()} US dates, ${d.unix_epoch_ms.toLocaleString()} Unix timestamps, ${d.iso_yyyy_mm_dd.toLocaleString()} ISO dates, and ${d.blank_null.toLocaleString()} blanks`).join('; ')}`,
       option: {
         tooltip: {
           ...baseTooltip(palette),
@@ -340,7 +354,7 @@ export function buildStoryChart(
       const buckets = eda.budget_variance.buckets;
       return {
         title: 'Awarded cost vs legal ABC ceiling',
-        subtitle: `${eda.budget_variance.exact_equal_abc_count.toLocaleString()} match ABC to the centavo; ${eda.budget_variance.over_abc_total_count} exceed ABC (${eda.budget_variance.over_abc_rounding_only_count} rounding-only vs 116 over +1%).`,
+        subtitle: `${eda.budget_variance.exact_equal_abc_count.toLocaleString()} match ABC to the centavo; ${eda.budget_variance.over_abc_total_count} exceed ABC (${eda.budget_variance.over_abc_rounding_only_count} rounding-only vs ${buckets.find((b) => b.label === 'Over ABC (> +1%)')?.count ?? 0} over +1%).`,
         ariaLabel:
           'Bar chart of budget variance buckets comparing awarded contract cost against Approved Budget for the Contract',
         option: {
@@ -478,7 +492,7 @@ export function buildStoryChart(
       title: 'Actual vs original target completion schedule',
       subtitle: `${eda.schedule_variance.late_count.toLocaleString()} finished late (${eda.schedule_variance.late_pct.toFixed(2)}%); ${eda.schedule_variance.over_30d_count.toLocaleString()} by more than 30 days.`,
       ariaLabel:
-        'Bar chart of schedule variance buckets from more than 30 days early to more than 180 days late across 9,851 dated projects',
+        `Bar chart of schedule variance buckets from more than 30 days early to more than 180 days late across ${eda.schedule_variance.dated_count.toLocaleString()} dated projects`,
       option: {
         tooltip: {
           ...baseTooltip(palette),
@@ -546,7 +560,7 @@ export function buildStoryChart(
       return {
         title: 'Joint Venture vs Solo Contractor contract size',
         subtitle:
-          'Joint ventures win projects 60% larger at the median (PHP 77.16M vs PHP 48.25M) across 1,347 projects.',
+          jvs.map((j) => `${j.group}: median PHP ${j.median_cost_php_m.toFixed(2)}M across ${j.project_count.toLocaleString()} projects`).join('. ') + '.',
         ariaLabel:
           'Grouped bar chart comparing median and mean contract sizes in PHP millions between Joint Ventures and Solo Contractors',
         option: {
@@ -619,7 +633,7 @@ export function buildStoryChart(
     const provs = [...eda.local_hhi_top_provinces].slice(0, 12).reverse();
     return {
       title: `Top 12 local province HHI (vs national HHI ${eda.national_hhi.toFixed(2)})`,
-      subtitle: `Provinces with >= ${eda.local_hhi_min_projects} projects: 4 cross 2,500 (highly concentrated) despite low national HHI.`,
+      subtitle: `Provinces with >= ${eda.local_hhi_min_projects} projects: ${provs.filter((p) => p.local_hhi >= 2500).length} cross 2,500 (highly concentrated) despite low national HHI.`,
       ariaLabel:
         'Horizontal bar chart of top 12 Philippine provinces by local contractor HHI, with reference thresholds at 1,500 and 2,500',
       option: {
@@ -646,7 +660,7 @@ export function buildStoryChart(
           name: 'Local HHI (0 to 10,000)',
           nameLocation: 'middle',
           nameGap: 26,
-          max: 3400,
+          max: (range: { max: number }) => Math.max(3000, Math.ceil((range.max * 1.1) / 100) * 100),
           nameTextStyle: { color: palette.inkSecondary, fontSize: 11 },
           axisLabel: {
             color: palette.inkSecondary,
@@ -767,10 +781,10 @@ export function buildStoryChart(
 
   const classes = [...eda.full_ledger_triage.classes].reverse();
   return {
-    title: 'Full-ledger 6-class AI triage across 9,855 projects',
+    title: `Full-ledger 6-class AI triage across ${eda.full_ledger_triage.total_projects.toLocaleString()} projects`,
     subtitle: `${eda.full_ledger_triage.escalated_count.toLocaleString()} (${eda.full_ledger_triage.escalated_pct.toFixed(2)}%) escalate to humans instead of guessing on vague titles.`,
     ariaLabel:
-      'Horizontal bar chart showing all 9,855 projects classified across 6 flood-control categories, led by 5,781 multi-scope unclear projects routed to human review',
+      `Horizontal bar chart showing all ${eda.full_ledger_triage.total_projects.toLocaleString()} projects classified across 6 flood-control categories, including ${(classes.find((c) => c.predicted_class === 'multi_scope_unclear')?.project_count ?? 0).toLocaleString()} multi-scope unclear projects routed to human review`,
     option: {
       tooltip: {
         ...baseTooltip(palette),

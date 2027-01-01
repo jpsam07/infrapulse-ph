@@ -982,7 +982,6 @@ def compute_eda_report(
                 WHERE has_psgc_region_mismatch
                 GROUP BY 1, 2
                 ORDER BY cnt DESC, 1 ASC, 2 ASC
-                LIMIT 12
                 """
             ).fetchall()
         ]
@@ -1161,7 +1160,7 @@ def compute_eda_report(
 
         caveats = [
             f"Coverage bias: the source lists only projects completed from {window_start} to {window_end}. Early years show only work that finished late enough to enter the window, and recent years omit unfinished work, so yearly totals are not budgets.",
-            "Multi-component contracts: 109 ContractIDs span multiple sub-project rows that repeat the parent contract ABC (such as 23FA0034, whose 3 rows of PHP 2.94M, 19.30M, and 96.50M sum to the exact PHP 118.74M ABC). Deep negative variance rows reflect package splitting, not 97% price discounts.",
+            f"Multi-component contracts: {multi_comp_cids} ContractIDs span multiple sub-project rows that repeat the parent contract ABC (in the source data edited 2025-08-04, the 3 rows of 23FA0034, worth PHP 2.94M, 19.30M, and 96.50M, sum to the exact PHP 118.74M ABC). Deep negative variance rows reflect package splitting, not 97% price discounts.",
             "Audit signals are not legal findings: Cost-over-ABC rows, PSGC mismatches, late completions, and high local contractor HHI flag records for human inspection, not proof of corruption.",
             "Rainfall is not a complete flood-risk measure: Open-Meteo covers 8 regional hubs (2021-2024) and omits river-basin runoff, elevation, and population density.",
             "Shared coordinates: All coordinates in the full ledger fall inside the Philippines bounding box, but several projects can share one river or district reference pin.",

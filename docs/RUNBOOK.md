@@ -169,4 +169,4 @@ To roll back, revert the merge on a `fix/` branch and promote it the same way. F
 
 - **Symptom:** The scheduled Pages workflow fails. GitHub emails the person who last edited its schedule.
 - **Impact:** A failure before the deploy step leaves the last good site online with older data.
-- **Triage:** If `infrapulse fetch` failed, check that the source URLs respond and re-run. If a browser test failed on a changed total, the publisher edited the data: review the change, then update the test and the findings together.
+- **Triage:** If `infrapulse fetch` failed, check that the source URLs respond and re-run. The browser tests read their expected totals from the published files, so a changed total does not fail them. If one fails, a page shows something other than the data.

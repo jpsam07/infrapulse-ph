@@ -166,3 +166,10 @@
 - Raw: raw/warehouse/2027-01-01-repeatable-builds.md
 - Updated: Phase 10 lakehouse core and financial integrity
 - Updated: index.md
+
+## [2027-01-01] ingest | Current numbers and data dates
+- Disposition: Updated
+- Raw: raw/product/2027-01-01-current-numbers-and-data-dates.md
+- Updated: Civic-ledger web application
+- Updated: Flood-control EDA data story (Region IV-B mismatches corrected from 33 to 32)
+- Updated: index.md

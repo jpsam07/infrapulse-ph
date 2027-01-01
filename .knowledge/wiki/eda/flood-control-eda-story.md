@@ -1,7 +1,7 @@
 # Flood-control EDA data story
 
 > Sources: InfraPulse PH EDA profiling engine (`src/infrapulse/eda.py`) and Marimo EDA notebook (`notebooks/01_flood_control_story.py`), 2026-12-29
-> Raw: [Exploratory Data Analysis (EDA) and data storytelling receipts](../../raw/eda/2026-12-28-eda-storytelling-findings.md); [Comprehensive Phase 8 statistical EDA audit receipts](../../raw/eda/2026-12-29-comprehensive-eda-audit.md); [Phase 9 interactive Marimo html-wasm notebook and ADR-0007 verification receipt](../../raw/product/2026-12-29-phase9-marimo-wasm-notebook.md); [Marimo WASM edit mode, single-source links, Vite dev routing, and legacy redirect verification receipt (v1.4.1)](../../raw/product/2026-12-29-marimo-edit-mode-links-and-redirect.md); [Marimo WASM run --show-code mode and 9 interactive Apache ECharts visuals verification receipt (v1.5.0)](../../raw/product/2026-12-29-marimo-run-show-code-and-interactive-charts.md); [Completion window and contract count receipt](../../raw/eda/2027-01-01-completion-window-and-contract-counts.md)
+> Raw: [Exploratory Data Analysis (EDA) and data storytelling receipts](../../raw/eda/2026-12-28-eda-storytelling-findings.md); [Comprehensive Phase 8 statistical EDA audit receipts](../../raw/eda/2026-12-29-comprehensive-eda-audit.md); [Phase 9 interactive Marimo html-wasm notebook and ADR-0007 verification receipt](../../raw/product/2026-12-29-phase9-marimo-wasm-notebook.md); [Marimo WASM edit mode, single-source links, Vite dev routing, and legacy redirect verification receipt (v1.4.1)](../../raw/product/2026-12-29-marimo-edit-mode-links-and-redirect.md); [Marimo WASM run --show-code mode and 9 interactive Apache ECharts visuals verification receipt (v1.5.0)](../../raw/product/2026-12-29-marimo-run-show-code-and-interactive-charts.md); [Completion window and contract count receipt](../../raw/eda/2027-01-01-completion-window-and-contract-counts.md); [Current numbers and data dates receipt](../../raw/product/2027-01-01-current-numbers-and-data-dates.md)
 > Updated: 2027-01-01
 
 ## Overview
@@ -12,7 +12,7 @@ The deterministic EDA engine (`src/infrapulse/eda.py`) exports verified statisti
 
 - **Systematic 3-format date mix:** In the latest Bronze batch (`9,855` rows), `start_date_raw` uses US `MM/DD/YYYY` on all `9,855` rows, `completion_date_original_raw` uses 13-digit Unix epoch milliseconds on `9,851` rows (`4` blank), and `completion_date_actual_raw` uses ISO `YYYY-MM-DD` on all `9,855` rows.
 - **21-column Bronze missingness:** Only two raw columns carry missing or `N/A` values: `municipality` (`666` rows, `6.76%`) and `completion_date_original_raw` (`4` rows, `0.04%`).
-- **PSGC mismatch breakdown (`60` total):** `26` conflicts stem from BARMM provinces reported under `Region IX` (`13`) or `Region X` (`13`), while `33` are reported under `Region IV-B` pointing to provinces in other regions (including `Region XIII` `9`, `Region XI` `5`, `Region II` `4`, `Region IV-A` `4`), such as contract `24EE0036` (Roxas, Palawan tagged under `Province: ISABELA`).
+- **PSGC mismatch breakdown (`60` total):** `26` conflicts stem from BARMM provinces reported under `Region IX` (`13`) or `Region X` (`13`), while `32` (corrected from `33`) are reported under `Region IV-B` pointing to provinces in other regions (including `Region XIII` `9`, `Region XI` `5`, `Region II` `4`, `Region IV-A` `4`), such as contract `24EE0036` (Roxas, Palawan tagged under `Province: ISABELA`).
 
 ## Financial distributions, ABC clustering, and multi-component packages
 
