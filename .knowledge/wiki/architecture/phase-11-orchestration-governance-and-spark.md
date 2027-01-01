@@ -1,7 +1,7 @@
 # Phase 11 orchestration, governance, IaC, and PySpark parity
 
 > Sources: InfraPulse PH Phase 11 verification run, 2026-12-31
-> Raw: [Phase 11 orchestration, governance, IaC, PySpark parity, and chaos verification receipt](../../raw/architecture/2026-12-31-phase11-orchestration-governance-and-spark.md), [Phase 11 FOSS dependency receipt](../../raw/architecture/phase11-foss-deps-receipt.json), [Tier 2 stack check receipt](../../raw/architecture/2027-01-01-tier-2-stack-check.md), [Isolated stack check and volume backup receipt](../../raw/architecture/2027-01-01-isolated-stack-check.md), [Production readiness audit receipt](../../raw/architecture/2027-01-01-production-readiness-audit.md), [Tier 2 wiring receipt](../../raw/architecture/2027-01-01-tier-2-wiring.md), [Automated public refresh receipt](../../raw/architecture/2027-01-01-automated-public-refresh.md), [Dagster weekly refresh receipt](../../raw/architecture/2027-01-01-dagster-weekly-refresh.md), [Contract status in the containers receipt](../../raw/architecture/2027-01-01-contract-status-containers.md)
+> Raw: [Phase 11 orchestration, governance, IaC, PySpark parity, and chaos verification receipt](../../raw/architecture/2026-12-31-phase11-orchestration-governance-and-spark.md), [Phase 11 FOSS dependency receipt](../../raw/architecture/phase11-foss-deps-receipt.json), [Tier 2 stack check receipt](../../raw/architecture/2027-01-01-tier-2-stack-check.md), [Isolated stack check and volume backup receipt](../../raw/architecture/2027-01-01-isolated-stack-check.md), [Production readiness audit receipt](../../raw/architecture/2027-01-01-production-readiness-audit.md), [Tier 2 wiring receipt](../../raw/architecture/2027-01-01-tier-2-wiring.md), [Automated public refresh receipt](../../raw/architecture/2027-01-01-automated-public-refresh.md), [Dagster weekly refresh receipt](../../raw/architecture/2027-01-01-dagster-weekly-refresh.md), [Contract status in the containers receipt](../../raw/architecture/2027-01-01-contract-status-containers.md), [Unfinished contracts release receipt](../../raw/architecture/2027-01-01-unfinished-contracts-release.md)
 > Updated: 2027-01-01
 
 ## Overview
@@ -23,7 +23,7 @@ Phase 11 delivers `CAP-13` and `CAP-14` (`ADR-0010`, `ADR-0012`), adding Tier 2 
 
 ## Automated refresh
 
-`.github/workflows/deploy-pages.yml` refreshes the live site each week. It has not run in this form yet, because that needs a release to `main`.
+`.github/workflows/deploy-pages.yml` refreshes the live site each week. Run by hand on `main`, it found no change and reused the site. Its Monday timer has not been checked yet.
 
 - **Compare first:** `infrapulse fetch` compares the sources and the code commit with the live site. A push always builds.
 - **Reuse an unchanged site:** `tool/reuse_site.sh` takes the last `github-pages` artifact, if its run record matches the live one, and replaces only that record. Otherwise the workflow does a full build. Artifacts must be kept for 90 days explicitly, because they expired 1 day after they were made.
