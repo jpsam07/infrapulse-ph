@@ -10,17 +10,26 @@ All notable changes to InfraPulse PH are documented here. Entries are grouped by
 - **Notebook charts:** The browser checks the ECharts file from the CDN against a fixed hash.
 
 ### Changed
-- **Dependencies:** Python 3.15 in the Docker images, FastAPI 0.170, Vite 8, TypeScript 7, MLflow 3, Superset 6, SeaweedFS 4, and newer Marquez, OPA, and Prometheus.
-- **CI:** Starts and uses all nine containers (`tool/check_stack.sh`), and also runs the tests on the Python version the images ship. The check uses throwaway volumes and host ports, so it can run beside a real stack.
+- **Dependencies:** Python 3.15 in the Docker images, FastAPI 0.170, Vite 8, TypeScript 7, MLflow 3, Superset 6, and newer Marquez and Prometheus.
+- **CI:** Runs the whole pipeline in the Tier 2 containers and checks that it used each service (`tool/check_stack.sh`). CI also runs the tests on the Python version the images ship. The check uses throwaway volumes and host ports, so it can run beside a real stack.
+- **Dagster memory limit:** 2 GB, up from 768 MB. A full build peaks at about 1.4 GB.
+- **PostgreSQL schema:** Alembic creates and upgrades it when the API container starts. Existing reviews are kept.
+
+### Removed
+- **SeaweedFS, OpenTofu, and OPA:** Nothing used them (ADR-0019). The API key still protects reviews and costly endpoints.
 
 ### Added
+- **Container pipeline:** `medallion_pipeline_job` in Dagster runs every step, including exports and a feature snapshot.
+- **Superset connection:** `InfraPulse Gold` reads the exported Parquet files.
+- **Warnings:** The log says when Marquez or MLflow is configured but cannot be reached.
 - **Backups:** `make backup-volumes` archives the Tier 2 Docker volumes before an image upgrade. The runbook has the restore steps.
 
 ### Fixed
+- **Dagster:** It never loaded its assets, and the image lacked the data contract. Both are fixed.
+- **Linux:** Containers run as the host user, so they can write to `data/`.
 - **MLflow:** Runs one worker without background jobs, since version 3 ran out of memory. Existing databases are upgraded on start.
 - **Superset:** Sets up its database on start. The login page returned HTTP 500 while the health check passed.
 - **Marquez:** Uses its own database and the configured login. It could never connect before.
-- **SeaweedFS:** The health check reaches the server. It always failed before.
 
 ## [2.2.0] - 2027-01-01
 

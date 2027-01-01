@@ -138,10 +138,6 @@ _Avoid_: Informal config YAML
 An open standard for emitting runtime `START`, `COMPLETE`, and `FAIL` job events with input/output dataset schemas and **Column lineage** facets to catalogs and lineage backends such as Marquez.
 _Avoid_: Static lineage dict
 
-**Policy-as-code (OPA)**:
-Expressing access control, role-based permissions, and column-masking rules as declarative, unit-tested Rego policies evaluated by Open Policy Agent rather than scattering authorization conditionals across application code.
-_Avoid_: Hardcoded role checks
-
 **Provenance manifest**:
 A machine-readable record capturing each downloaded source's URL, license, SHA-256 fingerprint, byte size, record count, and UTC timestamp.
 _Avoid_: Download log

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 544" width="1280" height="544" role="img" aria-labelledby="end-to-end-architecture-dark-title end-to-end-architecture-dark-desc">
   <title id="end-to-end-architecture-dark-title">InfraPulse PH Two-Tier End-to-End Architecture</title>
-  <desc id="end-to-end-architecture-dark-desc">Five-stage Two-Tier 100% FOSS architecture from Philippine public datasets through ODCS v3, dlt, DECIMAL(18,2) AWAP DuckDB, delta-rs/Iceberg, dbt SCD2/cumulative marts, Dagster/PySpark, AI triage, contract search, pgvector OLTP, OpenLineage/OPA/OpenTofu, FastAPI, and static React/Marimo WASM.</desc>
+  <desc id="end-to-end-architecture-dark-desc">Five-stage Two-Tier 100% FOSS architecture from Philippine public datasets through ODCS v3, dlt, DECIMAL(18,2) AWAP DuckDB, delta-rs/Iceberg, dbt SCD2/cumulative marts, Dagster/PySpark, AI triage, contract search, pgvector OLTP, OpenLineage, FastAPI, and static React/Marimo WASM.</desc>
   <defs>
     <pattern id="end-to-end-architecture-dark-dots" width="24" height="24" patternUnits="userSpaceOnUse">
       <circle cx="2" cy="2" r="1" fill="#262B31"/>
@@ -174,7 +174,7 @@
     <text x="1053.0" y="408.5" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="9.5" font-weight="600" fill="#0F1419">CAP-14</text>
     <text x="1024" y="432" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="13" font-weight="600" fill="#F3F4F6">Governance &amp; IaC</text>
     <text x="1024" y="450" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.2" fill="#B8C0CC">OpenLineage + Marquez</text>
-    <text x="1024" y="465" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.0" fill="#8E98A4">OPA + OpenTofu</text>
+    <text x="1024" y="465" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.0" fill="#8E98A4">API key access</text>
   </g>
   <text x="36" y="524" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11" fill="#8E98A4">Two-Tier Execution Contract: Tier 1 runs 100% offline in CI ($0) | Tier 2 Docker Compose (--profile lakehouse, --profile observability) adds local production parity</text>
 </svg>

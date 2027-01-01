@@ -38,3 +38,4 @@ Create an ADR only when all three criteria hold:
 | [0016](0016-one-day-schedule-tolerance.md) | Count a one-day schedule variance as on time | Accepted | 2027-01-01 |
 | [0017](0017-completion-window-and-project-grain.md) | State the completion window and count rows as projects | Accepted | 2027-01-01 |
 | [0018](0018-api-key-for-protected-endpoints.md) | Protect writes and costly endpoints with one API key | Accepted | 2027-01-01 |
+| [0019](0019-remove-seaweedfs-opentofu-and-opa.md) | Remove SeaweedFS, OpenTofu, and OPA from Tier 2 | Accepted | 2027-01-01 |

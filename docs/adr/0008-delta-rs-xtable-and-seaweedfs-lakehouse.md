@@ -1,5 +1,7 @@
 # 0008: Adopt zero-JVM Delta Lake (delta-rs), Apache XTable Iceberg export, and SeaweedFS S3
 
+**Amendment (2027-01-01, [ADR-0019](0019-remove-seaweedfs-opentofu-and-opa.md)):** SeaweedFS was removed. Delta Lake and the Iceberg export stay.
+
 Plain local Parquet exports in `src/infrapulse/export.py` (originally adopted in [ADR-0002](0002-pydantic-contracts-parquet-lakehouse-and-dq-sla.md)) lack an ACID transaction log, snapshot time travel, schema evolution, and atomic rollback. At the same time, deploying a JVM-based Spark cluster or proprietary cloud object store would violate the project's `$0` free OSS guardrail and break sub-10-second offline CI runs.
 
 We will adopt **Delta Lake OSS** via the Rust-backed, zero-JVM Python binding `delta-rs` (`deltalake`) as the canonical Tier 1 lakehouse table format for Bronze, Silver, and Gold outputs, pair it with **Apache XTable** metadata export so Apache Iceberg readers can query the same Parquet files without duplicating bytes, and use **SeaweedFS** (Apache-2.0) as the opt-in Tier 2 S3-compatible object store under Docker Compose `--profile lakehouse`. Plain Parquet and CSV BI exports remain available for lightweight downstream consumers.
