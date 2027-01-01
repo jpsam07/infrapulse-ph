@@ -13,6 +13,8 @@ from typing import Any
 import pytest
 import yaml
 
+from infrapulse.contracts import STATUS_CONTRACT_PATH, STATUS_FILE_NAME
+
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = yaml.safe_load((ROOT / ".github/workflows/deploy-pages.yml").read_text(encoding="utf-8"))
 
@@ -166,6 +168,12 @@ def test_only_the_reporting_job_may_write_issues_and_none_may_write_code() -> No
 def test_user_input_never_reaches_a_script_as_code() -> None:
     scripts = [step["run"] for job in WORKFLOW["jobs"].values() for step in job["steps"] if "run" in step]
     assert not [s for s in scripts if "${{ inputs." in s or "${{ needs." in s]
+
+
+def test_the_cached_file_is_the_pinned_one() -> None:
+    (cache,) = [s["with"] for s in WORKFLOW["jobs"]["build-and-export"]["steps"] if s.get("uses", "").startswith("actions/cache@")]
+    assert cache["path"] == f"data/raw/{STATUS_FILE_NAME}"
+    assert STATUS_CONTRACT_PATH.relative_to(ROOT).as_posix() in cache["key"]
 
 
 def test_every_job_has_a_time_limit() -> None:

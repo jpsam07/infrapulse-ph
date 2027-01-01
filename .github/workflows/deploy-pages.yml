@@ -39,6 +39,12 @@ jobs:
       - name: Install Python dependencies (runtime + notebook group, no dev linters)
         run: uv sync --frozen --no-dev --group notebook
 
+      # 115 MB that change only with their data contract. Without the cache, the fetch downloads them.
+      - uses: actions/cache@v6
+        with:
+          path: data/raw/dpwh_transparency_details.parquet
+          key: dpwh-status-${{ hashFiles('contracts/dpwh_contract_status.odcs.yaml') }}
+
       - name: Fetch live PH public datasets and compare them with the live site
         id: fetch
         env:
@@ -95,7 +101,7 @@ jobs:
         run: |
           test -f web/dist/notebook/index.html
           test -f web/dist/notebooks/flood-control-story.html
-          for f in summary projects dq eda stats ml_risk search_eval eval blind_eval lineage refresh; do
+          for f in summary projects dq eda stats ml_risk search_eval eval blind_eval lineage refresh unfinished; do
             test -s "web/dist/data/$f.json" || { echo "Missing web/dist/data/$f.json" >&2; exit 1; }
           done
 
