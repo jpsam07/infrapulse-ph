@@ -105,6 +105,8 @@ done
 make observability-up
 ```
 
+If the backup was made before you replaced the old default password, its database still has that password. Repeat [that step](#replace-the-old-default-passwords) before starting the stack.
+
 ## Releasing and rolling back
 
 1. Merge the work into `dev`, then open a pull request from `dev` to `main`. It builds the site from live data and runs the browser tests without deploying.

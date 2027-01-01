@@ -3,6 +3,8 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
+# Compose needs these to read its file. Stopping containers does not use them.
+export POSTGRES_PASSWORD="${POSTGRES_PASSWORD:-unused}" SUPERSET_SECRET_KEY="${SUPERSET_SECRET_KEY:-unused}"
 compose() { docker compose --profile lakehouse --profile observability "$@"; }
 project="$(compose config --format json | python3 -c 'import json, sys; print(json.load(sys.stdin)["name"])')"
 volumes="$(docker volume ls -q --filter "label=com.docker.compose.project=$project")"
