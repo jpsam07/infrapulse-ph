@@ -19,6 +19,22 @@ This document maps upstream raw fields into DuckDB Bronze, Silver, and Gold targ
 | `bettergov_flood_control.csv` `StartDate`, `CompletionDateOriginal`, `CompletionDateActual` | `start_date_raw`, `completion_date_original_raw`, `completion_date_actual_raw` | `start_date`, `completion_date_original`, `completion_date_actual`, `schedule_variance_days` | `parse_mixed_date()` handles `YYYY-MM-DD`, `MM/DD/YYYY`, and Unix epoch ms; blocking DQ gate rejects `completion_date_actual < start_date` |
 | `bettergov_flood_control.csv` `Latitude`, `Longitude` | `latitude`, `longitude` | `latitude`, `longitude` | `parse_float()` nullable `DOUBLE` |
 
+## Status source to Silver (`silver_contract_status`)
+
+Only rows whose `infraType` is `Flood Control and Drainage` are loaded. Quarantined rows go to `quarantine_contract_status`.
+
+| Source column in `dpwh_transparency_details.parquet` | Silver column | Transformation and DQ rule |
+|---|---|---|
+| `contractId` | `contract_id` | `TRIM`; quarantines empty and repeated values |
+| `status` | `status` | Quarantines values outside the data contract's list |
+| `region` | `region_key` | `normalize_region_key()` |
+| `province` | `implementing_office` | Copied. Holds an office, not a province |
+| `budget` | `contract_cost_php` | `DECIMAL(18,2)`; `0` becomes `NULL`, and quarantines an ongoing contract without a cost |
+| `progress` | `progress_pct`, `is_reported_complete` | Quarantines values outside 0 to 100 |
+| `startDate`, `completionDate`, `expiryDate` | `start_date`, `completion_date`, `expiry_date` | Quarantines dates before the start, and an ongoing contract without an expiry date |
+| `expiryDate` and the contract's `reference_date` | `is_past_original_due_date` | Ongoing, and expired before the reference date |
+| `contractId` in `silver_flood_projects` | `is_completed_in_ledger` | Ongoing here, but completed in the ledger |
+
 ## Silver to Gold star schema and dbt marts
 
 | Target object | Grain | Upstream sources | Key derived metrics |
@@ -30,4 +46,6 @@ This document maps upstream raw fields into DuckDB Bronze, Silver, and Gold targ
 | `fact_weather_daily` | 1 row per `(region_key, weather_date)` | `bronze_weather_daily` | `weather_year`, `precipitation_mm`, `rain_mm`, `temp_max_c` |
 | `v_kpi_regional_summary` / `dbt_marts.mart_regional_summary` | 1 row per `region_key` | `fact_flood_projects` | `total_contract_cost_php`, `national_spend_share_pct`, `psgc_mismatch_pct`, `spend_rank` |
 | `v_kpi_contractor_concentration` / `dbt_marts.mart_contractor_concentration` | 1 row per `contractor_clean` | `fact_flood_projects`, `dim_contractor` | `spend_share_pct`, `cumulative_spend_pct`, `national_hhi` |
+| `dbt_marts.fct_contract_status` | 1 row per `contract_id` in the status source | `silver_contract_status` | `is_past_due_and_unfinished` |
+| `dbt_marts.mart_contract_status_summary` | 1 row per `(status, region_key)` | `fct_contract_status` | `contract_count`, `past_original_due_date_count`, `reported_complete_count` |
 | `v_kpi_rainfall_vs_spend` / `dbt_marts.mart_rainfall_vs_spend` | 1 row per `(region_key, infra_year)` with weather coverage | `fact_flood_projects`, `fact_weather_daily` | `annual_precipitation_mm`, `heavy_rain_days` (`>= 50 mm`) |

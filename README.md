@@ -7,7 +7,7 @@
 
 **Where did PHP 547.60 billion of Philippine flood-control money go, and did the work finish on time?** InfraPulse PH checks 9,855 public projects under 9,698 contracts and publishes the answers for citizens, journalists, and auditors.
 
-**Scope:** The source lists only projects completed from July 2022 to May 2025, and was last edited in August 2025. Unfinished, stalled, and terminated projects are not in it.
+**Scope:** The source lists only projects completed from July 2022 to May 2025, and was last edited in August 2025. Contracts that are not completed come from a second source, as of October 2025, and are shown apart ([ADR-0020](docs/adr/0020-compare-ongoing-contracts-with-their-original-due-date.md)).
 
 - **911 projects finished more than 30 days late (9.25%).** The source's date window inflates this: 135 projects were due before it opened, so they appear only because they finished after their due date. Without them, the rate is 8.07%.
 - **64.45% share one vague label.** 6,352 projects are filed as "Construction of Flood Mitigation Structure", and most of their descriptions do not name the structure either.

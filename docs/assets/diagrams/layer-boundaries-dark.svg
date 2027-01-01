@@ -38,7 +38,7 @@
   <rect x="50" y="272" width="78" height="22" rx="4" fill="#4ADE80"/>
   <text x="89" y="287" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.5" font-weight="600" fill="#0F1419">LAYER 4</text>
   <text x="144" y="280" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="14" font-weight="600" fill="#F3F4F6">Analytics &amp; Orchestration</text>
-  <text x="144" y="299" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11" fill="#B8C0CC">dbt/ (61/61 OBT + SCD2 + overrides) | semantic.py | export.py | dagster/</text>
+  <text x="144" y="299" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11" fill="#B8C0CC">dbt/ (75/75 OBT + SCD2 + overrides) | semantic.py | export.py | dagster/</text>
   <rect x="36" y="322" width="1148" height="58" rx="8" fill="#17273A" stroke="#60A5FA" stroke-width="1.3"/>
   <rect x="50" y="340" width="78" height="22" rx="4" fill="#60A5FA"/>
   <text x="89" y="355" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.5" font-weight="600" fill="#0F1419">LAYER 3</text>

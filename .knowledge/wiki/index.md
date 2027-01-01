@@ -14,7 +14,7 @@ Verified schemas, licenses, and SHA-256 provenance for public Philippine dataset
 
 | Article | Summary | Updated |
 |---|---|---|
-| [Philippine public data sources](datasets/philippine-public-data-sources.md) | Verified Milestone 1 manifest, licenses, record counts, column schemas, source stability, rate limits, and a candidate source with unfinished projects | 2027-01-01 |
+| [Philippine public data sources](datasets/philippine-public-data-sources.md) | Verified Milestone 1 manifest, licenses, record counts, column schemas, source stability, rate limits, and the pinned source of unfinished contracts | 2027-01-01 |
 
 ## architecture
 
@@ -22,7 +22,7 @@ Accepted architecture decision records (ADRs) and six-layer system boundaries.
 
 | Article | Summary | Updated |
 |---|---|---|
-| [Accepted architecture decisions and layers](architecture/accepted-decisions-and-layers.md) | ADRs 0001 to 0019, Two-Tier Execution Contract, dbt Gold semantic serving, Reverse ETL, ML/NLP/LLM separation | 2026-12-31 |
+| [Accepted architecture decisions and layers](architecture/accepted-decisions-and-layers.md) | ADRs 0001 to 0020, Two-Tier Execution Contract, dbt Gold semantic serving, Reverse ETL, ML/NLP/LLM separation | 2026-12-31 |
 | [Phase 11 orchestration, governance, IaC, and PySpark parity](architecture/phase-11-orchestration-governance-and-spark.md) | Dagster assets, medallion ETL template, PySpark parity, OpenLineage, OTel/Prometheus, chaos suite, and the current Tier 2 state, and the automated weekly refresh | 2027-01-01 |
 
 ## warehouse
@@ -59,5 +59,5 @@ Verified civic-ledger web app views, dual-theme accessibility, and visual archit
 
 | Article | Summary | Updated |
 |---|---|---|
-| [Civic-ledger web application](product/civic-ledger-web-app.md) | Static React/Leaflet/ECharts 5-view app (`Story`, `Overview` + choropleth, `Projects`, `DQ`, `ML & AI Lab`), Marimo WASM, WCAG 2.2 AA | 2027-01-01 |
+| [Civic-ledger web application](product/civic-ledger-web-app.md) | Static React/Leaflet/ECharts 6-view app (`Story`, `Overview` + choropleth, `Projects`, `Unfinished`, `DQ`, `ML & AI Lab`), Marimo WASM, WCAG 2.2 AA | 2027-01-01 |
 | [Phase 13 executive packaging, Archify diagrams, and vault sync](product/phase-13-executive-packaging-diagrams-and-vault.md) | Executive brief, Cloud-to-FOSS Rosetta Stone and FinOps TCO, 3-minute walkthrough, regenerated Archify HTML + 12 light/dark SVGs (zero Mermaid), and `tech-resources` Obsidian/Tufte sync | 2026-12-31 |

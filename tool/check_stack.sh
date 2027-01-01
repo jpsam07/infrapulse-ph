@@ -46,6 +46,10 @@ gold() {
   in_dagster python -c "import duckdb; print('|'.join(map(str, duckdb.connect('data/warehouse/infrapulse.duckdb', read_only=True).execute('SELECT count(*), sum(contract_cost_php) FROM main_dbt_marts.obt_flood_control_serving').fetchone())))"
 }
 
+unfinished() {
+  in_dagster python -c "import json; d = json.load(open('data/exports/web/unfinished.json')); print(len(d['rows']), sum(r['past_original_due_date_count'] for r in d['summary']))"
+}
+
 log="$(mktemp)"
 trap cleanup EXIT
 compose down --volumes # Left over if an earlier run was killed
@@ -87,6 +91,7 @@ in_dagster python -m tests.raw_fixtures data/raw
 for run in first second; do
   pipeline
   [[ "$(gold)" == "$expected" ]] || fail "Gold total after the $run run: $(gold)"
+  [[ "$(unfinished)" == "10 4" ]] || fail "unfinished contracts after the $run run: $(unfinished)"
 done
 
 echo "Marquez and MLflow: find what the pipeline sent"

@@ -17,7 +17,7 @@ from typing import Any
 
 import httpx
 
-from infrapulse.contracts import validate_csv_schema
+from infrapulse.contracts import STATUS_FILE_NAME, PinnedSource, validate_csv_schema
 from infrapulse.ingest_dlt import fetch_with_backoff
 from infrapulse.warehouse import parse_decimal
 
@@ -27,6 +27,7 @@ BETTERGOV_COMMITS_URL = "https://api.github.com/repos/bettergovph/bettergov/comm
 PSGC_REGIONS_URL = "https://psgc.gitlab.io/api/regions/"
 PSGC_PROVINCES_URL = "https://psgc.gitlab.io/api/provinces/"
 OPEN_METEO_ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
+HUGGING_FACE_URL = "https://huggingface.co"
 
 # Representative regional capitals for Open-Meteo historical daily precipitation (2021 to 2024)
 REGIONAL_HUBS: list[dict[str, Any]] = [
@@ -56,6 +57,44 @@ def _latest_csv_commit(client: httpx.Client) -> str | None:
     try:
         resp = client.get(BETTERGOV_COMMITS_URL, params={"path": BETTERGOV_CSV_PATH, "per_page": 1})
         sha = str(resp.raise_for_status().json()[0]["sha"])
+    except (httpx.HTTPError, ValueError, LookupError, TypeError):
+        return None
+    return sha if re.fullmatch(r"[0-9a-f]{40}", sha) else None
+
+
+def describe_pinned(source: PinnedSource) -> dict[str, Any]:
+    """Return the manifest entry of the pinned status file. The pin already says everything, so nothing is read."""
+    return {
+        "url": f"{HUGGING_FACE_URL}/datasets/{source.repository}/resolve/{source.revision}/{source.path}",
+        "license": source.license,
+        "sha256": source.sha256,
+        "bytes": source.bytes,
+        "records": source.records,
+        "version": source.revision,
+    }
+
+
+def download_pinned(
+    source: PinnedSource, *, transport: httpx.BaseTransport | None = None, sleep_fn: Callable[[float], None] = time.sleep
+) -> bytes:
+    """Download the pinned status file, and refuse any other content."""
+    with httpx.Client(timeout=45.0, follow_redirects=True, transport=transport) as client:
+        try:
+            content = fetch_with_backoff(describe_pinned(source)["url"], requester=client.get, sleep_fn=sleep_fn).content
+        except httpx.HTTPError as exc:
+            raise SourceFetchError(f"{STATUS_FILE_NAME}: {type(exc).__name__}: {exc}") from exc
+    found = hashlib.sha256(content).hexdigest()
+    if found != source.sha256:
+        raise SourceFetchError(f"{STATUS_FILE_NAME}: SHA-256 is {found}, but the data contract pins {source.sha256}")
+    return content
+
+
+def newest_revision(source: PinnedSource, *, transport: httpx.BaseTransport | None = None) -> str | None:
+    """Return the publisher's newest revision, or None if there is no clear answer."""
+    try:
+        with httpx.Client(timeout=45.0, follow_redirects=True, transport=transport) as client:
+            resp = client.get(f"{HUGGING_FACE_URL}/api/datasets/{source.repository}/revision/main")
+            sha = str(resp.raise_for_status().json()["sha"])
     except (httpx.HTTPError, ValueError, LookupError, TypeError):
         return None
     return sha if re.fullmatch(r"[0-9a-f]{40}", sha) else None

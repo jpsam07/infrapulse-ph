@@ -48,3 +48,7 @@ if __name__ == "__main__":
     fixture = json.loads(FIXTURE_TWO_SNAPSHOT.read_text(encoding="utf-8"))
     write_psgc_and_weather(target)
     write_snapshot_csv(target, fixture["headers"], fixture["snapshot_1"])
+
+    from tests.status_fixture import CLEAN_ROWS, status_parquet
+
+    status_parquet(target / "dpwh_transparency_details.parquet", CLEAN_ROWS)

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import type { EdaReport, EvalReport, SummaryData } from '../src/types';
+import type { EdaReport, EvalReport, SummaryData, UnfinishedData } from '../src/types';
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -363,7 +363,7 @@ test.describe('InfraPulse PH portfolio data app', () => {
     await page.clock.setFixedTime('2027-01-07T02:17:00Z');
     await page.goto('/');
     const dates = page.getByRole('region', { name: 'Data dates' });
-    await expect(dates).toContainText(/Source last edited\s*(\d{4}-\d{2}-\d{2}|unknown)/);
+    await expect(dates).toContainText(/Ledger source last edited\s*(\d{4}-\d{2}-\d{2}|unknown)/);
     await expect(dates).toContainText(/Last checked\s*2027-01-04/);
     await expect(dates).toContainText(/Last published\s*2026-12-31/);
     await expect(page.getByText(/may be out of date/)).toHaveCount(0);
@@ -386,5 +386,77 @@ test.describe('InfraPulse PH portfolio data app', () => {
     await expect(page.getByRole('region', { name: 'Data dates' })).toContainText(/Last checked\s*unknown/);
     await expect(page.getByRole('heading', { name: 'Philippine flood-control data story' })).toBeVisible();
     await expect(page.getByText(/may be out of date/)).toHaveCount(0);
+  });
+
+  const openUnfinished = async (page: Page) => {
+    const data = (await (await page.request.get('/data/unfinished.json')).json()) as UnfinishedData;
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Unfinished', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Unfinished flood-control contracts' })).toBeVisible();
+    return data;
+  };
+  const total = (data: UnfinishedData, status: string, field: 'contract_count' | 'past_original_due_date_count' | 'past_due_and_unfinished_count') =>
+    data.summary.filter((r) => r.status === status).reduce((sum, r) => sum + r[field], 0).toLocaleString('en-US');
+
+  test('shows unfinished contracts with their limits, and filters them', async ({ page }) => {
+    const consoleErrors: string[] = [];
+    page.on('pageerror', (err) => consoleErrors.push(err.message));
+    page.on('console', (msg) => msg.type() === 'error' && consoleErrors.push(msg.text()));
+    const data = await openUnfinished(page);
+    const view = page.locator('section[aria-labelledby="unfinished-heading"]');
+
+    await expect(view.getByText(`${total(data, 'On-Going', 'contract_count')} ongoing`)).toBeVisible();
+    const pastDue = view.getByRole('group', { name: 'Past the original due date' });
+    await expect(pastDue).toContainText(total(data, 'On-Going', 'past_original_due_date_count'));
+    await expect(pastDue).toContainText(total(data, 'On-Going', 'past_due_and_unfinished_count'));
+    await expect(pastDue).toContainText(data.reference_date);
+    await expect(pastDue).toContainText('extensions and suspensions');
+    await expect(view.getByText(/not part of the ledger/)).toBeVisible();
+    // ADR-0020: these contracts are never called late
+    const wording = await view.evaluate((el) => {
+      const copy = el.cloneNode(true) as HTMLElement;
+      copy.querySelectorAll('table').forEach((table) => table.remove());
+      return copy.textContent ?? '';
+    });
+    expect(wording).not.toMatch(/\b(late|delay|delayed|overdue)\b/i);
+
+    const column = (name: string) => data.columns.indexOf(name);
+    const count = (keep: (row: UnfinishedData['rows'][number]) => boolean) => data.rows.filter(keep).length.toLocaleString('en-US');
+    await expect(view.getByText(`of ${count((r) => r[column('is_past_original_due_date')] === true)} contracts`)).toBeVisible();
+    await view.getByRole('button', { name: 'All contracts' }).click();
+    await expect(view.getByText(`of ${count(() => true)} contracts`)).toBeVisible();
+    await view.getByLabel('Status').selectOption('Terminated');
+    await expect(view.getByText(`of ${count((r) => r[column('status')] === 'Terminated')} contracts`)).toBeVisible();
+    await view.getByRole('button', { name: 'Reset filters' }).click();
+    await view.getByLabel(/Search/).fill('16C00084');
+    await expect(view.getByText('of 1 contracts')).toBeVisible();
+    await expect(view.getByRole('cell', { name: /2019-01-09/ })).toBeVisible();
+    await view.getByLabel(/Search/).fill('no such contract');
+    await expect(view.getByText('No contracts match these filters.')).toBeVisible();
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test('passes WCAG 2.2 AA checks on the Unfinished view in both themes', async ({ page }) => {
+    await openUnfinished(page);
+    await expectZeroAxeViolations(page, 'Unfinished view (light mode)');
+    await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+    await expectZeroAxeViolations(page, 'Unfinished view (dark mode)');
+  });
+
+  test('requests the unfinished contracts only when the view opens, and works without them', async ({ page }) => {
+    const requests: string[] = [];
+    await page.route('**/data/unfinished.json', (route) => {
+      requests.push(route.request().url());
+      return route.fulfill({ status: 404 });
+    });
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'Philippine flood-control data story' })).toBeVisible();
+    await page.getByRole('button', { name: 'Overview', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Executive flood-control ledger' })).toBeVisible();
+    expect(requests).toHaveLength(0);
+    await page.getByRole('button', { name: 'Unfinished', exact: true }).click();
+    await expect(page.getByRole('alert')).toContainText('The list of unfinished contracts could not be loaded');
+    await page.getByRole('button', { name: 'Overview', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Executive flood-control ledger' })).toBeVisible();
   });
 });

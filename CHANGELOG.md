@@ -21,6 +21,7 @@ All notable changes to InfraPulse PH are documented here. Entries are grouped by
 - **SeaweedFS, OpenTofu, and OPA:** Nothing used them (ADR-0019). The API key still protects reviews and costly endpoints.
 
 ### Added
+- **Unfinished contracts:** A new view shows flood-control contracts that are not completed, from a second public source and apart from the ledger. On 2025-10-27, 4,090 of 6,723 ongoing contracts were past their original due date. Extensions are not in the source, so the site does not call them late (ADR-0020).
 - **Safer weekly refresh:** It compares the sources with the live site first. If nothing changed, it reuses the last site. If a source changed too much, it stops until a person accepts that exact file.
 - **Refresh issue:** A failed refresh opens one GitHub issue, and the next good run closes it.
 - **Optional Dagster schedule:** Set `INFRAPULSE_REFRESH_SCHEDULE=on` in `.env` to check the live sources every Monday in the self-hosted stack. It is off by default.
@@ -31,6 +32,7 @@ All notable changes to InfraPulse PH are documented here. Entries are grouped by
 - **Backups:** `make backup-volumes` archives the Tier 2 Docker volumes before an image upgrade. The runbook has the restore steps.
 
 ### Fixed
+- **Provinces with equal concentration:** They were exported in a random order, so the same data could give different files.
 - **Typed-in totals:** The site and notebook now read every source total from the published data. Before, a changed source left old numbers on the page and failed the browser tests.
 - **Region IV-B mismatches:** The story said 33. The data has 32.
 - **Exports after a failed build:** `infrapulse export-bi` now refuses to publish the details of source files that the last build did not put in Gold.

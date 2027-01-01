@@ -19,5 +19,7 @@ sources:
         description: "Per-batch DQ SLA scorecard history."
       - name: quarantine_projects
         description: "Isolated records rejected by blocking DQ rules."
+      - name: silver_contract_status
+        description: "Flood-control contracts in every status from the pinned DPWH file. Kept apart from the ledger (ADR-0020)."
       - name: human_review_overrides
         description: "Resolved human-in-the-loop work-type classifications synced from SQLAlchemy OLTP via Reverse ETL."
