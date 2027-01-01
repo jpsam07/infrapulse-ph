@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { DataDates } from './components/DataDates';
 import { ARCHITECTURE_DIAGRAM_URL, NOTEBOOK_URL } from './config/links';
 import { useTheme } from './hooks/useTheme';
 import type {
@@ -13,6 +14,7 @@ import type {
   ProjectDeepLinkFilter,
   ProjectRecord,
   RawProjectsPayload,
+  RefreshRecord,
   SearchEvalBundle,
   SummaryData,
 } from './types';
@@ -48,6 +50,7 @@ export function App() {
   const [searchEval, setSearchEval] = useState<SearchEvalBundle | null>(null);
   const [mlRisk, setMlRisk] = useState<MlRiskReport | null>(null);
   const [statsReport, setStatsReport] = useState<InferentialStatsReport | null>(null);
+  const [refresh, setRefresh] = useState<RefreshRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -94,6 +97,10 @@ export function App() {
           : null;
         const mlJson = mlRes.ok ? ((await mlRes.json()) as MlRiskReport) : null;
         const statsJson = statsRes.ok ? ((await statsRes.json()) as InferentialStatsReport) : null;
+        // The site works without the run record, so a missing or broken one only hides its dates
+        const refreshJson = await fetch('./data/refresh.json')
+          .then((res) => (res.ok ? (res.json() as Promise<RefreshRecord>) : null))
+          .catch(() => null);
         const blindJson = blindRes.ok ? ((await blindRes.json()) as BlindEvalReport) : null;
 
         if (!cancelled) {
@@ -107,6 +114,7 @@ export function App() {
           setMlRisk(mlJson);
           setStatsReport(statsJson);
           setBlindEval(blindJson);
+          setRefresh(refreshJson);
           setLoading(false);
         }
       } catch (err) {
@@ -233,6 +241,10 @@ export function App() {
           </div>
         )}
 
+        {!loading && !error && summary && (
+          <DataDates sourceLastEdited={summary.source_last_edited} refresh={refresh} />
+        )}
+
         {!loading && !error && summary && eda && dq && evalReport && (
           <Suspense
             fallback={
@@ -254,6 +266,7 @@ export function App() {
               <OverviewView
                 summary={summary}
                 statsReport={statsReport}
+                genericWorkTypePct={eda.full_ledger_triage.generic_type_of_work_pct}
                 chartPalette={chartPalette}
               />
             )}
@@ -305,9 +318,6 @@ export function App() {
             >
               Architecture diagram
             </a>
-            <span className="font-mono-tabular">
-              {summary?.source_last_edited ? `Source data last edited ${summary.source_last_edited}` : ''}
-            </span>
           </div>
         </div>
       </footer>

@@ -1,4 +1,4 @@
-.PHONY: help verify full-refresh lakehouse-up lakehouse-down observability-up spark-test screenshots
+.PHONY: help verify full-refresh lakehouse-up lakehouse-down observability-up backup-volumes spark-test screenshots
 
 help:
 	@echo "InfraPulse PH targets:"
@@ -7,6 +7,7 @@ help:
 	@echo "  make lakehouse-up      Start Tier 2 --profile lakehouse services (Docker Compose)"
 	@echo "  make lakehouse-down    Stop Tier 2 Docker Compose services"
 	@echo "  make observability-up  Start Tier 2 --profile lakehouse and --profile observability services"
+	@echo "  make backup-volumes    Stop Tier 2 services and archive their Docker volumes to backups/"
 	@echo "  make spark-test        Run bounded local PySpark batch and streaming parity tests"
 	@echo "  make screenshots       Run Playwright E2E and capture fresh Light/Dark screenshots"
 
@@ -25,13 +26,18 @@ full-refresh:
 	uv run infrapulse export-bi --require-dbt
 
 lakehouse-up:
-	docker compose --profile lakehouse up -d
+	bash tool/init_env.sh
+	docker compose --profile lakehouse up -d --build
 
 lakehouse-down:
-	docker compose --profile lakehouse --profile observability down
+	POSTGRES_PASSWORD=unused SUPERSET_SECRET_KEY=unused docker compose --profile lakehouse --profile observability down
 
 observability-up:
-	docker compose --profile lakehouse --profile observability up -d
+	bash tool/init_env.sh
+	docker compose --profile lakehouse --profile observability up -d --build
+
+backup-volumes:
+	bash tool/backup_volumes.sh
 
 spark-test:
 	uv run pytest -m spark -v

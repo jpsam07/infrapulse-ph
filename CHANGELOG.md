@@ -4,6 +4,44 @@ All notable changes to InfraPulse PH are documented here. Entries are grouped by
 
 ## [Unreleased]
 
+### Security
+- **Docker Compose passwords:** The published default PostgreSQL password and Superset secret key are gone. `make lakehouse-up` writes random ones to `.env`, and Compose refuses to start without them. Existing stacks need the password change in the runbook.
+- **Unowned links:** API errors and lineage events no longer point to a domain and a GitHub account that nobody has registered. API errors now use the type `about:blank`.
+- **Notebook charts:** The browser checks the ECharts file from the CDN against a fixed hash.
+
+### Changed
+- **Removed projects:** A project that leaves the source file, or becomes invalid, now leaves Silver and Gold too. Its earlier versions stay in project history.
+- **Dagster quality gate:** Dagster builds now stop when more than 5% of rows are quarantined, as `--enforce-sla` does.
+- **Dependencies:** Python 3.15 in the Docker images, FastAPI 0.170, Vite 8, TypeScript 7, MLflow 3, Superset 6, and newer Marquez and Prometheus.
+- **CI:** Runs the whole pipeline in the Tier 2 containers and checks that it used each service (`tool/check_stack.sh`). CI also runs the tests on the Python version the images ship. The check uses throwaway volumes and host ports, so it can run beside a real stack.
+- **Dagster memory limit:** 2 GB, up from 768 MB. A full build peaks at about 1.4 GB.
+- **PostgreSQL schema:** Alembic creates and upgrades it when the API container starts. Existing reviews are kept.
+
+### Removed
+- **SeaweedFS, OpenTofu, and OPA:** Nothing used them (ADR-0019). The API key still protects reviews and costly endpoints.
+
+### Added
+- **Safer weekly refresh:** It compares the sources with the live site first. If nothing changed, it reuses the last site. If a source changed too much, it stops until a person accepts that exact file.
+- **Refresh issue:** A failed refresh opens one GitHub issue, and the next good run closes it.
+- **Optional Dagster schedule:** Set `INFRAPULSE_REFRESH_SCHEDULE=on` in `.env` to check the live sources every Monday in the self-hosted stack. It is off by default.
+- **Data dates:** Every page shows when the source was last edited, checked, and published, and warns when checks have stopped for more than 14 days.
+- **Container pipeline:** `medallion_pipeline_job` in Dagster runs every step, including exports and a feature snapshot.
+- **Superset connection:** `InfraPulse Gold` reads the exported Parquet files.
+- **Warnings:** The log says when Marquez or MLflow is configured but cannot be reached.
+- **Backups:** `make backup-volumes` archives the Tier 2 Docker volumes before an image upgrade. The runbook has the restore steps.
+
+### Fixed
+- **Typed-in totals:** The site and notebook now read every source total from the published data. Before, a changed source left old numbers on the page and failed the browser tests.
+- **Region IV-B mismatches:** The story said 33. The data has 32.
+- **Exports after a failed build:** `infrapulse export-bi` now refuses to publish the details of source files that the last build did not put in Gold.
+- **Failed quality gate:** With `--enforce-sla`, a build that failed its gate still replaced Silver and Gold. It now leaves both unchanged, and exports describe the last published batch.
+- **Reruns:** Building the same download twice doubled the rows in Bronze, findings, and project history. The second build now replaces the first.
+- **Dagster:** It never loaded its assets, and the image lacked the data contract. Both are fixed.
+- **Linux:** Containers run as the host user, so they can write to `data/`.
+- **MLflow:** Runs one worker without background jobs, since version 3 ran out of memory. Existing databases are upgraded on start.
+- **Superset:** Sets up its database on start. The login page returned HTTP 500 while the health check passed.
+- **Marquez:** Uses its own database and the configured login. It could never connect before.
+
 ## [2.2.0] - 2027-01-01
 
 ### Security

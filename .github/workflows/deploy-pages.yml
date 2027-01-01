@@ -6,19 +6,29 @@ on:
   pull_request:
     branches: [main] # Build and browser-test a release before it is merged. Does not deploy.
   schedule:
-    - cron: "0 2 * * 1" # Weekly Monday 02:00 UTC refresh
+    - cron: "17 2 * * 1" # Weekly refresh, Monday 02:17 UTC. Runs at the start of an hour are often late.
   workflow_dispatch:
+    inputs:
+      accept_sha256:
+        description: SHA-256 of a source file you reviewed, to accept its large change
+        required: false
 
 permissions:
   contents: read
 
 concurrency:
   group: pages-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }} # A new push waits for a running refresh
 
 jobs:
   build-and-export:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read # Download the last site artifact
+    outputs:
+      problem: ${{ steps.fetch.outputs.problem }}
     steps:
       - uses: actions/checkout@v7
 
@@ -29,9 +39,33 @@ jobs:
       - name: Install Python dependencies (runtime + notebook group, no dev linters)
         run: uv sync --frozen --no-dev --group notebook
 
-      - name: Fetch live PH public datasets, build DuckDB + dbt, and export static Gold JSON
+      - name: Fetch live PH public datasets and compare them with the live site
+        id: fetch
+        env:
+          ACCEPT_SHA256: ${{ inputs.accept_sha256 }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          uv run infrapulse fetch
+          live_data="https://$GITHUB_REPOSITORY_OWNER.github.io/${GITHUB_REPOSITORY#*/}/data"
+          options=(--published "$live_data" --commit "$GITHUB_SHA" "--accept-sha256=$ACCEPT_SHA256")
+          case "$GITHUB_EVENT_NAME" in
+            push | pull_request) options+=(--allow-unreadable --always-build) ;;
+          esac
+          if ! uv run infrapulse fetch "${options[@]}" > fetch.json 2> fetch.err; then
+            cat fetch.err >&2
+            end="end-$(uuidgen)"
+            { echo "problem<<$end"; tail -n 20 fetch.err | cut -c 1-500; echo "$end"; } >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          cat fetch.err fetch.json
+          build=$(jq -r .build_needed fetch.json)
+          if [[ $build == false ]] && ! bash tool/reuse_site.sh "$live_data" data/raw/refresh.json web/dist; then
+            build=true
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+
+      - name: Build DuckDB + dbt, and export static Gold JSON
+        if: steps.fetch.outputs.build == 'true'
+        run: |
           uv run infrapulse build --enforce-sla
           uv run dbt build --project-dir dbt --profiles-dir dbt
           uv run infrapulse export-bi
@@ -42,15 +76,18 @@ jobs:
           cp data/exports/lineage_manifest.json web/public/data/lineage.json
 
       - name: Build browser-executed Marimo html-wasm notebook into web/public/notebook
+        if: steps.fetch.outputs.build == 'true'
         run: uv run infrapulse export-notebook
 
       - uses: actions/setup-node@v7
+        if: steps.fetch.outputs.build == 'true'
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: web/package-lock.json
 
       - name: Build static React + ECharts site
+        if: steps.fetch.outputs.build == 'true'
         working-directory: web
         run: npm ci && npm run build
 
@@ -58,11 +95,12 @@ jobs:
         run: |
           test -f web/dist/notebook/index.html
           test -f web/dist/notebooks/flood-control-story.html
-          for f in summary projects dq eda stats ml_risk search_eval eval blind_eval lineage; do
+          for f in summary projects dq eda stats ml_risk search_eval eval blind_eval lineage refresh; do
             test -s "web/dist/data/$f.json" || { echo "Missing web/dist/data/$f.json" >&2; exit 1; }
           done
 
       - name: Run browser and accessibility tests before publishing
+        if: steps.fetch.outputs.build == 'true'
         working-directory: web
         run: npx playwright install --with-deps chromium && npm run test:e2e
 
@@ -70,11 +108,13 @@ jobs:
         if: github.event_name != 'pull_request'
         with:
           path: web/dist
+          retention-days: 90 # The next unchanged refresh reuses this. The default is 1 day.
 
   deploy:
     needs: build-and-export
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       pages: write
       id-token: write
@@ -87,6 +127,30 @@ jobs:
 
       - name: Check the live site
         run: |
-          for path in "" notebook/ data/summary.json data/projects.json; do
+          for path in "" notebook/ data/summary.json data/projects.json data/refresh.json; do
             curl -fsS --retry 5 --retry-delay 5 --retry-all-errors -o /dev/null "${{ steps.deployment.outputs.page_url }}$path"
           done
+
+  report:
+    needs: [build-and-export, deploy]
+    if: always() && github.ref == 'refs/heads/main' && contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event_name)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Open, update, or close the data refresh issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.deploy.result }} # Skipped if the build failed
+          PROBLEM: ${{ needs.build-and-export.outputs.problem }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          # shellcheck disable=SC2016 # $job belongs to jq
+          FAILED_STEP=$(gh run view "$GITHUB_RUN_ID" --json jobs --jq '[.jobs[] | .name as $job | .steps[] | select(.conclusion == "failure") | "\($job): \(.name)"] | first // "none, so the run was cancelled or timed out"')
+          export FAILED_STEP
+          bash tool/report_refresh.sh

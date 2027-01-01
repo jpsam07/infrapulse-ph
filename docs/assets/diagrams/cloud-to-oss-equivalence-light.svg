@@ -23,7 +23,7 @@
   <rect x="1" y="1" width="1278" height="602" rx="11" fill="none" stroke="#E4E2DC" stroke-width="1.2"/>
   <text x="36" y="38" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11" font-weight="600" letter-spacing="1.2" fill="#1B5E9E">CLOUD EQUIVALENCE &amp; OPERATING COST (FOSS)</text>
   <text x="36" y="68" font-family="Georgia, 'Newsreader', serif" font-size="25" font-weight="600" fill="#14171A">Enterprise Cloud Capabilities Mapped to 100% Open-Source Equivalents</text>
-  <text x="36" y="90" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="13" fill="#4F565E">Open wire protocols (S3, Delta/Iceberg, SQL, OpenLineage, OTLP, Rego) preserve cloud portability at $0/month Tier 1 cost.</text>
+  <text x="36" y="90" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="13" fill="#4F565E">Open wire protocols (Delta/Iceberg, SQL, OpenLineage, OpenAPI) preserve cloud portability at $0/month Tier 1 cost.</text>
   <text x="48" y="132" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#697077">CAPABILITY LAYER</text>
   <text x="310" y="132" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#92400E">MANAGED CLOUD ($1,350-$4,450/MO)</text>
   <text x="736" y="132" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#1E603A">INFRAPULSE PH 100% FOSS ($0 TIER 1 / LOCAL TIER 2)</text>
@@ -33,7 +33,7 @@
   <text x="312" y="172" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11.5" fill="#14171A">S3 / GCS + Delta / Iceberg</text>
   <path d="M 686 168 L 722 168" fill="none" stroke="#0F766E" stroke-width="1.6" marker-end="url(#cloud-to-oss-equivalence-light-arr-teal)"/>
   <rect x="724" y="146" width="520" height="44" rx="6" fill="#E6F4EA" stroke="#1E603A" stroke-width="1.2"/>
-  <text x="738" y="172" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#14171A">delta-rs + Iceberg v2 + SeaweedFS (S3)</text>
+  <text x="738" y="172" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#14171A">delta-rs + Iceberg v2 on local disk</text>
   <rect x="36" y="200" width="244" height="44" rx="6" fill="#F2F0EC" stroke="#C8C4BA" stroke-width="1"/>
   <text x="50" y="226" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="12.5" font-weight="600" fill="#14171A">Ingestion + Compute</text>
   <rect x="298" y="200" width="388" height="44" rx="6" fill="#FEF3C7" stroke="#92400E" stroke-width="1.1"/>
@@ -54,14 +54,14 @@
   <text x="312" y="334" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11.5" fill="#14171A">Unity Catalog / Glue + Purview</text>
   <path d="M 686 330 L 722 330" fill="none" stroke="#0F766E" stroke-width="1.6" marker-end="url(#cloud-to-oss-equivalence-light-arr-teal)"/>
   <rect x="724" y="308" width="520" height="44" rx="6" fill="#E6F4EA" stroke="#1E603A" stroke-width="1.2"/>
-  <text x="738" y="334" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#14171A">OpenLineage v2 + Marquez + OPA + Superset</text>
+  <text x="738" y="334" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#14171A">OpenLineage v2 + Marquez + Superset</text>
   <rect x="36" y="362" width="244" height="44" rx="6" fill="#F2F0EC" stroke="#C8C4BA" stroke-width="1"/>
-  <text x="50" y="388" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="12.5" font-weight="600" fill="#14171A">Policy + IaC</text>
+  <text x="50" y="388" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="12.5" font-weight="600" fill="#14171A">Policy + Access</text>
   <rect x="298" y="362" width="388" height="44" rx="6" fill="#FEF3C7" stroke="#92400E" stroke-width="1.1"/>
-  <text x="312" y="388" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11.5" fill="#14171A">Lake Formation + Terraform Cloud</text>
+  <text x="312" y="388" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11.5" fill="#14171A">Lake Formation + IAM</text>
   <path d="M 686 384 L 722 384" fill="none" stroke="#0F766E" stroke-width="1.6" marker-end="url(#cloud-to-oss-equivalence-light-arr-teal)"/>
   <rect x="724" y="362" width="520" height="44" rx="6" fill="#E6F4EA" stroke="#1E603A" stroke-width="1.2"/>
-  <text x="738" y="388" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#14171A">OPA Rego RBAC/masking + OpenTofu HCL (MPL-2.0)</text>
+  <text x="738" y="388" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" fill="#14171A">ODCS contracts + API key (ADR-0018)</text>
   <rect x="36" y="416" width="244" height="44" rx="6" fill="#F2F0EC" stroke="#C8C4BA" stroke-width="1"/>
   <text x="50" y="442" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="12.5" font-weight="600" fill="#14171A">OLTP + Vector Search</text>
   <rect x="298" y="416" width="388" height="44" rx="6" fill="#FEF3C7" stroke="#92400E" stroke-width="1.1"/>

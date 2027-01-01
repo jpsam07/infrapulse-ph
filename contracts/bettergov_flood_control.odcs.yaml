@@ -109,6 +109,9 @@ slaProperties:
   warn_psgc_mismatch_pct: 2.0
   warn_cost_exceeds_abc_pct: 10.0
   financial_reconciliation_tolerance_php: "0.00"
+  # Limits against the last published data. Starting values: the source has no change history yet.
+  max_project_count_change_pct: 5.0
+  max_total_cost_change_pct: 10.0
 quality:
   - name: centavo_exact_reconciliation
     type: reconciliation

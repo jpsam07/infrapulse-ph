@@ -1,6 +1,6 @@
 # Design tradeoffs: InfraPulse PH
 
-This document records the core engineering tradeoffs, rejected alternatives, failure modes, and scale-out paths behind InfraPulse PH. Formal architectural decisions live in [docs/adr/README.md](adr/README.md) (`ADR-0001` through `ADR-0015`).
+This document records the core engineering tradeoffs, rejected alternatives, failure modes, and scale-out paths behind InfraPulse PH. Formal architectural decisions live in [docs/adr/README.md](adr/README.md) (`ADR-0001` through `ADR-0019`).
 
 ## 1. DuckDB + partitioned Parquet vs PostgreSQL, BigQuery, or Spark
 
@@ -23,12 +23,25 @@ This document records the core engineering tradeoffs, rejected alternatives, fai
 
 - **Decision:** Isolate blocking arithmetic defects (`missing_primary_key`, `duplicate_global_id`, `invalid_cost`, `invalid_date_order`) into `quarantine_projects` with verbatim `raw_payload` JSON, while promoting real public-sector anomalies (`cost_exceeds_abc`, `has_psgc_region_mismatch`, `has_missing_municipality`) to Silver with explicit boolean flags and `dq_findings` audit rows (`ADR-0002`).
 - **Why:** Dropping `770` over-ABC projects or `60` PSGC mismatches would erase billions of pesos from public scrutiny. Conversely, letting negative costs or duplicate IDs into Gold would silently corrupt totals.
-- **SLA guardrails:** `--enforce-sla` halts the build if `quarantine_rate_pct > 5.0%` or `silver_rows < 1`, preventing silent upstream breakage from overwriting Gold (protected by AWAP atomic staging swaps).
+- **SLA guardrails:** `--enforce-sla` halts the build if `quarantine_rate_pct > 5.0%` or `silver_rows < 1`, so a broken source file cannot overwrite Gold. The gate runs before Silver, Gold, or project history change. Dagster builds always enforce it.
 
 ## 4. Right-sized Tier 2 Docker profiles vs container sprawl
 
-- **Decision:** Split Tier 2 Docker Compose into two focused, end-to-end wired profiles: `--profile lakehouse` (`SeaweedFS`, `PostgreSQL 17 + pgvector`, `Dagster`, `MLflow OSS`, `Apache Superset`, `FastAPI`) and `--profile observability` (`Marquez`, `OPA`, `Prometheus`). Remove unwired container theater (such as a standalone `Unity Catalog OSS` sidecar with no active catalog registration path).
-- **Why:** Every running container must participate in a real read/write path. `Apache Superset` queries governed Gold exports, `PostgreSQL + pgvector` stores `human_review_queue` and embeddings, `Dagster` orchestrates `2018-2025` partitioned builds, and `Marquez`/`Prometheus` consume live OpenLineage and FastAPI OTLP/metrics traffic.
+- **Decision:** Split Tier 2 Docker Compose into two focused profiles: `--profile lakehouse` (`PostgreSQL 17 + pgvector`, `Dagster`, `MLflow OSS`, `Apache Superset`, `FastAPI`) and `--profile observability` (`Marquez`, `Prometheus`). Remove any service the application does not use.
+- **Why:** Every running container must take part in a real read or write path. `tool/check_stack.sh` proves it in CI by running the pipeline on real fixture rows, then looking for what it left in each service:
+
+| Service | Used for |
+|---|---|
+| `FastAPI` | Serves the Gold marts, search, and the review queue |
+| `PostgreSQL + pgvector` | `human_review_queue` and embeddings, with a schema managed by Alembic |
+| `Dagster` | Runs ingest, warehouse, dbt, Delta, exports, and the feature snapshot |
+| `MLflow OSS` | Records each feature snapshot run |
+| `Apache Superset` | Queries the exported Gold Parquet |
+| `Marquez` | Receives lineage from each warehouse build |
+| `Prometheus` | Scrapes the API |
+
+- **Removed:** `SeaweedFS`, `OpenTofu`, and `OPA`, because nothing used them ([ADR-0019](adr/0019-remove-seaweedfs-opentofu-and-opa.md)).
+- **Why Superset reads Parquet:** Its driver runs DuckDB 1.5, which cannot open the DuckDB 2 file this project writes. Parquet also avoids a file lock between a build and a dashboard.
 
 ## 5. Honest separation of Heuristics, Classical Tabular ML, Supervised NLP, and LLMs
 
@@ -44,12 +57,19 @@ This document records the core engineering tradeoffs, rejected alternatives, fai
 - **Decision (`ADR-0005`, `ADR-0007`):** Publish compact Gold JSON (`~1.2 MB` gzipped) for instant `$0` static hosting on GitHub Pages alongside a live FastAPI `/api/v1` service (`docs/openapi.json`, RFC 7807 errors) for local and Docker use, and compile `notebooks/01_flood_control_story.py` to browser-executed Marimo WASM (`--mode run --show-code`).
 - **Why:** Free PaaS dynos impose cold-start sleep delays; DuckDB-WASM ships a `~30 MB` binary on first load. Static Gold JSON gives sub-50ms filtering over all `9,855` rows today; above `~50,000` rows, the frontend switches cleanly to paginated `/api/v1/projects` queries.
 
-## 7. Honest production-readiness scorecard
+## 7. Production-readiness gates
 
-| Dimension | Production-grade today | What enterprise multi-tenant scale adds |
-|---|---|---|
-| **Ingestion & contracts** | SHA-256 manifests, ODCS v3 YAML, Pydantic v2 `SchemaDriftError`, `dlt` incremental merge + DLQ | Managed CDC connectors, Confluent/Glue schema registry |
-| **Storage & semantic layer** | Exact `DECIMAL(18,2)` DuckDB, AWAP atomic swaps, `delta-rs` + `compact_and_vacuum()`, `dbt-duckdb` (`61/61` checks, OBT + SCD2 + cumulative) | Cloud object storage (S3/GCS), multi-writer MPP warehouse (Snowflake/ClickHouse/Trino) |
-| **Data quality & observability** | 7-rule DQ gate, quarantine DLQ, `meta_dq_runs` SLA enforcement, runtime OpenLineage v2, OTel spans, Prometheus `/metrics`, chaos tests | Managed alerting (PagerDuty/Slack), SLO burn-rate dashboards, distributed tracing collector |
-| **Applied ML & AI governance** | Chronological out-of-time ML eval, automated leakage guard, subgroup slices, cost-matrix `tau*`, additive drivers, PSI/KS drift, 3-tier classification, Reverse ETL overrides, full-corpus search eval | Scheduled retraining triggers, shadow model routing, human-reviewer inter-annotator agreement tracking |
-| **Security & API** | Typed FastAPI `/api/v1`, RFC 7807 errors, OPA Rego RBAC/masking policies, prompt-injection guard, zero committed secrets | OAuth2/OIDC SSO, API gateway rate limiting and WAF, KMS secret rotation |
+Production-grade here means the live static site plus a self-host kit that someone else can run safely, at `$0`. The project is not there yet: two of eight gates are met. A gate is met only when a command proves all of it.
+
+| Gate | Requirement | Status | Proven today | Still missing |
+|---|---|---|---|---|
+| **Truthful** | Every claim has a test or receipt, and every service has a real caller | Partly met | Point-in-time model evaluation, centavo reconciliation tests, and a check that the pipeline used every service | A person has not checked the 150 AI-assigned labels |
+| **Reproducible** | A clean clone passes `make verify` offline, and the containers run the whole pipeline | Met | Offline tests run in CI on Python 3.11 and 3.15, and CI runs the whole pipeline twice in the containers with identical totals | |
+| **Scheduled** | The batch runs on a timer, retries, skips unchanged sources, and reports failures | Partly met | The weekly workflow retries, compares the sources with the live site, reuses an unchanged site, and keeps one issue for each outage. Dagster has the same refresh as an option. Tests cover each decision, and reruns of the same files change nothing | The new workflow has not run on GitHub yet, by hand or on its timer |
+| **Recoverable** | Backup, restore, and rollback are tested | Not met | `make backup-volumes` archives the Docker volumes, and the [runbook](RUNBOOK.md) has restore and rollback steps | No automated restore test |
+| **Secure** | Keys, request limits, pinned dependencies, and scans for images and secrets | Partly met | API key (`ADR-0018`), locked dependencies, CodeQL, dependency audits, and GitHub secret scanning | No rate limit, image scan, or hash-pinned actions and images |
+| **Observable** | Structured logs, traces that reach somewhere, and tested alerts | Not met | Prometheus scrapes the API | Traces are created but not exported. No alert rules |
+| **Tested** | Browser tests run before `dev` merges, with coverage and page-size limits | Partly met | Python, dbt, browser, and WCAG 2.2 AA tests. The browser tests hold for changed source data | Browser tests run only for releases. No coverage or page-size limit |
+| **Free** | No paid account or card needed to run, test, or host | Met | CI and the live site use public data and no paid keys | |
+
+Out of scope: several tenants, high availability, single sign-on, and a publicly hosted API.

@@ -10,7 +10,7 @@ import pytest
 from pydantic import ValidationError
 
 from infrapulse.templates import load_medallion_spec, run_medallion_template
-from tests.test_phase10_lakehouse import _write_psgc_and_weather
+from tests.raw_fixtures import write_psgc_and_weather
 
 SPEC_PATH = Path("contracts/pipelines/flood_control_medallion.yaml")
 FIXTURE_PATH = Path("tests/fixtures/phase10_two_snapshot_real_rows.json")
@@ -19,7 +19,7 @@ FIXTURE_PATH = Path("tests/fixtures/phase10_two_snapshot_real_rows.json")
 def _stage_real_fixture_raw_dir(tmp_path: Path) -> Path:
     fixture = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
     raw_dir = tmp_path / "raw"
-    _write_psgc_and_weather(raw_dir)
+    write_psgc_and_weather(raw_dir)
 
     rows = fixture["snapshot_1"]
     fieldnames = fixture["headers"]

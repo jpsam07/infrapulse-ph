@@ -16,10 +16,11 @@ Load deeper docs only when the task enters their scope:
 - Plain-English tutorial, tradeoffs, methodology, and findings: [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md), [docs/DESIGN-TRADEOFFS.md](docs/DESIGN-TRADEOFFS.md), [docs/METHODOLOGY.md](docs/METHODOLOGY.md), [docs/FINDINGS.md](docs/FINDINGS.md)
 - Module boundaries, ownership, and build DAG: [CAPABILITY-MAP.md](CAPABILITY-MAP.md)
 - Canonical domain vocabulary: [GLOSSARY.md](GLOSSARY.md)
-- UI design system and WCAG rules (Phase 2+): [DESIGN.md](DESIGN.md)
+- UI design system and WCAG rules: [DESIGN.md](DESIGN.md)
 - Branching, commits, and promotion policy: [docs/GIT-WORKFLOW.md](docs/GIT-WORKFLOW.md)
 - Skill routing by domain: [docs/SKILL-ROUTING.md](docs/SKILL-ROUTING.md)
 - Architecture decision records: [docs/adr/README.md](docs/adr/README.md)
+- Current programme, its gates, and its phases: [conductor/production-grade-prompt.md](conductor/production-grade-prompt.md)
 
 ## Source-of-truth precedence
 
@@ -47,9 +48,24 @@ Never duplicate a rule across two files. Link to the owning file instead.
 3. Separate what is **planned**, **approved**, **built**, and **verified** with exact commands and observed outputs.
 4. Pause at phase boundaries for explicit human approval before committing, merging, or advancing.
 
+## Skill stack
+
+Skills follow the task, never the delivery phase. Read a skill's `SKILL.md` before the work it covers, every time its trigger occurs:
+
+| Trigger | Core skills |
+|---|---|
+| A requirement, term, or tradeoff is unclear, or a decision is hard to reverse | `grilling`, `domain-modeling` |
+| Any code, script, SQL, or CI change | `pragmatic-programmer`, `ponytail`, `tdd` |
+| Any failure or unexpected result, before proposing a fix | `diagnosing-bugs`, `systematic-debugging`, `debugging-and-error-recovery` |
+| Any prose, before it is called done | `technical-writing`, `reviewing-technical-prose`, `humanizer` |
+| Any branch, commit, or release | `git-workflow-and-versioning` |
+| End of a session that changed something | `karpathy-llm-wiki` |
+
+Then load the specialists that [docs/SKILL-ROUTING.md](docs/SKILL-ROUTING.md) lists for the task. When skills disagree, this file wins, then the smaller correct change. List the skills you loaded in every handoff and pull request, and only those.
+
 ## Architecture boundaries
 
-- `src/infrapulse/fetch.py`: Live public dataset acquisition and SHA-256 provenance manifest generation.
+- `src/infrapulse/fetch.py` & `refresh.py`: Live public dataset acquisition, SHA-256 provenance manifest, and the plausibility gate against the last published data.
 - `src/infrapulse/contracts.py` & `lineage.py`: Pydantic v2 schema/manifest contracts, SQL assertions, DQ SLA gates, and column lineage.
 - `src/infrapulse/warehouse.py`: DuckDB Bronze, Silver, and Gold medallion builds, DQ gate, and quarantine isolation.
 - `src/infrapulse/export.py` & `dbt/`: `dbt-duckdb` Silver/Gold SQL models, partitioned Parquet/CSV BI exports, and static Gold JSON snapshots.
@@ -96,4 +112,4 @@ When `.knowledge/` changes, also run the evidence check script (`check_evidence.
 ## Stop conditions and handoff
 
 - **3-failure stop rule:** If the same check or approach fails three times, stop iterating, state the exact failing command and root-cause hypothesis, and ask the user for direction.
-- **Restartable handoff:** At any pause or stop, report exact check statuses (`PASSED`, `FAILED`, `NOT RUN`, `BLOCKED`), files changed, untouched scope, and the next concrete decision needed.
+- **Restartable handoff:** At any pause or stop, report exact check statuses (`PASSED`, `FAILED`, `NOT RUN`, `BLOCKED`), files changed, untouched scope, skills loaded, and the next concrete decision needed.

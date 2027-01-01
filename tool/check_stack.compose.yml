@@ -1,0 +1,26 @@
+# Used by tool/check_stack.sh on top of docker-compose.yml so the check can run beside a real stack.
+# Docker picks free host ports, and ./data is replaced by an empty volume.
+services:
+  postgres:
+    ports: !reset []
+  api:
+    ports: !override ["127.0.0.1::8000"]
+    volumes: !override ["check_data:/app/data"]
+  dagster:
+    ports: !override ["127.0.0.1::3000"]
+    volumes: !override
+      - check_data:/app/data
+      - ./orchestration:/app/orchestration:ro
+      - ./tests:/app/tests:ro
+  mlflow:
+    ports: !reset []
+  superset:
+    ports: !override ["127.0.0.1::8088"]
+    volumes: !override ["check_data:/app/data:ro", "superset_data:/app/superset_home"]
+  marquez:
+    ports: !reset []
+  prometheus:
+    ports: !override ["127.0.0.1::9090"]
+
+volumes:
+  check_data:

@@ -7,14 +7,16 @@ import { TermExplainer } from '../components/TermExplainer';
 import type { ChartPalette } from '../hooks/useTheme';
 import type { InferentialStatsReport, SummaryData } from '../types';
 import { formatPhpCompact } from '../utils/format';
+import { rainfallByHub } from '../utils/rainfall';
 
 interface OverviewViewProps {
   summary: SummaryData;
   statsReport?: InferentialStatsReport | null;
+  genericWorkTypePct: number;
   chartPalette: ChartPalette;
 }
 
-export function OverviewView({ summary, statsReport, chartPalette }: OverviewViewProps) {
+export function OverviewView({ summary, statsReport, genericWorkTypePct, chartPalette }: OverviewViewProps) {
   const { totals, regional_summary, top_contractors, rainfall_vs_spend } = summary;
 
   const regionalChartOption = useMemo<echarts.EChartsOption>(() => {
@@ -153,6 +155,11 @@ export function OverviewView({ summary, statsReport, chartPalette }: OverviewVie
   }, [rainfall_vs_spend, chartPalette]);
 
   const topRegion = regional_summary[0];
+  const topThree = regional_summary.slice(0, 3);
+  const topThreeShare = topThree.reduce((sum, r) => sum + r.national_spend_share_pct, 0);
+  const hubs = rainfallByHub(rainfall_vs_spend);
+  const wettestHub = hubs[0];
+  const topSpendHub = [...hubs].sort((a, b) => b.spendPhp - a.spendPhp)[0];
 
   return (
     <section aria-labelledby="overview-heading" className="space-y-6">
@@ -171,7 +178,7 @@ export function OverviewView({ summary, statsReport, chartPalette }: OverviewVie
         </p>
       </div>
 
-      <StartHereBanner />
+      <StartHereBanner projectCount={totals.project_count} genericWorkTypePct={genericWorkTypePct} />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="ledger-card p-5">
@@ -242,12 +249,11 @@ export function OverviewView({ summary, statsReport, chartPalette }: OverviewVie
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <article className="ledger-card p-5">
           <h2 className="text-sm font-semibold text-ink-primary">
-            Three Luzon regions absorb over one-third of all national flood-control spend
+            Three regions hold {topThreeShare.toFixed(1)}% of all national flood-control spend
           </h2>
           <p className="text-xs text-ink-secondary mt-0.5 mb-3">
-            <strong>So what:</strong> Region III, NCR, and Region V lead total contract value;
-            audit capacity should prioritize high-exposure Luzon river basins alongside per-project
-            outliers.
+            <strong>So what:</strong> {topThree.map((r) => r.region_key).join(', ')} lead total contract
+            value, so audits should start there and with per-project outliers.
           </p>
           <EChartBox
             option={regionalChartOption}
@@ -266,8 +272,10 @@ export function OverviewView({ summary, statsReport, chartPalette }: OverviewVie
             </span>
           </div>
           <p className="text-xs text-ink-secondary mt-0.5 mb-3">
-            <strong>Now what:</strong> Wettest hub Region XI (3,666 mm/yr) received ~5x less
-            funding than Region III (2,282 mm/yr). Direct labels call out top-spend and peak-rain
+            <strong>Now what:</strong>{' '}
+            {wettestHub &&
+              `The wettest hub, ${wettestHub.region} (${Math.round(wettestHub.averageMm).toLocaleString()} mm/yr), received ${formatPhpCompact(wettestHub.spendPhp)}. The most funded, ${topSpendHub.region} (${Math.round(topSpendHub.averageMm).toLocaleString()} mm/yr), received ${formatPhpCompact(topSpendHub.spendPhp)}. `}
+            Direct labels call out top-spend and peak-rain
             region-years; circle size shows days &gt;= 50 mm (PAGASA Yellow Advisory).
           </p>
           <EChartBox

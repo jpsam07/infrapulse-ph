@@ -13,11 +13,14 @@ The system SHALL implement `src/infrapulse/stats.py` computing mix-rate decompos
 - **THEN** `rate_effect + mix_effect + interaction_effect` equals the observed aggregate change within floating-point tolerance (`1e-9`), bootstrap CIs are reproducible under a fixed seed, and permutation p-values include Benjamini-Hochberg adjusted q-values
 
 ### Requirement: Leakage-free Classical Tabular ML delay-risk model
-The system SHALL implement `src/infrapulse/ml_risk.py` consuming Delta-pinned feature snapshots from `src/infrapulse/features.py` to predict Severe Schedule Delay Risk (`> 90 days late`) using strictly at-award features on a chronological split (fit `infra_year <= 2022`, choose `tau*` on 2023, refit `<= 2023`, test once on 2024). Training labels and contractor history SHALL use only outcomes settled at that point in time. The model SHALL be benchmarked against a naive region/work-type heuristic baseline with PR-AUC, ROC-AUC, Brier score, ECE, subgroup slice metrics (Region, JV vs Solo, Cost Tier), economic cost-matrix threshold `tau*`, bootstrap confidence intervals, per-contract additive drivers, MLflow logging, and PSI/KS drift checks.
+The system SHALL implement `src/infrapulse/ml_risk.py` consuming Delta-pinned feature snapshots from `src/infrapulse/features.py` to predict Severe Schedule Delay Risk (`> 90 days late`) using strictly at-award features on a chronological split (fit `infra_year <= 2022`, choose `tau*` on 2023, refit `<= 2023`, test once on 2024). Training labels and contractor history SHALL use only outcomes settled at that point in time.
 
 #### Scenario: Automated leakage guard rejects post-award features
 - **WHEN** post-award columns such as `completion_date_actual` or `schedule_variance_days` are supplied to the tabular ML feature builder
 - **THEN** the feature pipeline raises a deterministic leakage validation error before training begins
+
+### Requirement: Delay-risk model evaluation receipts
+The system SHALL benchmark the delay-risk model against a naive region/work-type heuristic baseline with PR-AUC, ROC-AUC, Brier score, ECE, subgroup slice metrics (Region, JV vs Solo, Cost Tier), economic cost-matrix threshold `tau*`, bootstrap confidence intervals, per-contract additive drivers, MLflow logging, and PSI/KS drift checks.
 
 #### Scenario: Out-of-time Classical ML model beats heuristic baseline and logs drift
 - **WHEN** `infrapulse eval-ml --check-baseline eval/ml_baseline.json` executes offline against real DPWH contract fixtures

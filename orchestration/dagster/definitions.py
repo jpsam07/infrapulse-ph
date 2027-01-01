@@ -35,13 +35,13 @@ def load_definitions() -> Any:
     except ImportError:
         return OfflineDefinitionsStub(
             assets=ASSET_GRAPH_SPEC,
-            jobs=("infra_year_backfill_job",),
+            jobs=("medallion_pipeline_job", "infra_year_backfill_job", "weekly_refresh_job"),
             partitions=INFRA_YEAR_PARTITIONS,
             dagster_installed=False,
         )
 
-    assets, backfill_job = build_dagster_assets()
-    return dg.Definitions(assets=assets, jobs=[backfill_job])
+    assets, jobs, schedules = build_dagster_assets()
+    return dg.Definitions(assets=assets, jobs=jobs, schedules=schedules)
 
 
 defs = load_definitions()

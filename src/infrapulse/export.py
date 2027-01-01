@@ -13,10 +13,12 @@ from typing import Any
 import duckdb
 
 from infrapulse.eda import compute_eda_report
+from infrapulse.fetch import newest_edit_date
 from infrapulse.lineage import write_lineage_manifest
 from infrapulse.ml_risk import DEFAULT_ML_BASELINE_PATH, train_and_evaluate_delay_risk
 from infrapulse.semantic import resolve_serving_relations
 from infrapulse.stats import compute_inferential_stats_report
+from infrapulse.warehouse import PUBLISHED_BATCH_SQL
 
 
 def _sql_quote(path: Path) -> str:
@@ -32,13 +34,12 @@ def _json_default(obj: Any) -> Any:
 
 
 def _source_last_edited(raw_dir: Path | None) -> str | None:
-    """Return the newest EditDate (Unix ms) in the DPWH CSV as an ISO date: the true age of the data."""
+    """Return the newest edit date in the downloaded DPWH CSV."""
     csv_path = raw_dir / "bettergov_flood_control.csv" if raw_dir else None
     if csv_path is None or not csv_path.is_file():
         return None
     with csv_path.open("r", encoding="utf-8", errors="replace", newline="") as fh:
-        stamps = [int(v) for r in csv.DictReader(fh) if (v := (r.get("EditDate") or "").strip()).isdigit()]
-    return dt.datetime.fromtimestamp(max(stamps) / 1000, dt.UTC).date().isoformat() if stamps else None
+        return newest_edit_date(list(csv.DictReader(fh)))
 
 
 def export_bi_artifacts(
@@ -61,6 +62,10 @@ def export_bi_artifacts(
 
     con = duckdb.connect(str(db_path), read_only=True)
     try:
+        last_run = con.execute("SELECT status FROM meta_pipeline_runs ORDER BY rowid DESC LIMIT 1").fetchone()
+        if raw_dir and last_run and last_run[0] != "SUCCEEDED":
+            # Publishing the details of files that are not in Gold would make the next refresh skip them
+            raise RuntimeError(f"The last build did not succeed, so Gold does not hold the files in {raw_dir}. Build again first.")
         relations = resolve_serving_relations(con, require_dbt=require_dbt)
         semantic_source = relations["semantic_source"]
         reg_rel = relations["regional_summary"]
@@ -275,6 +280,9 @@ def export_bi_artifacts(
             json.dumps(summary_payload, separators=(",", ":"), default=_json_default), encoding="utf-8"
         )
 
+        if raw_dir and (raw_dir / "refresh.json").is_file():
+            shutil.copyfile(raw_dir / "refresh.json", web_dir / "refresh.json")
+
         # Compact project records for client-side explorer
         proj_cols = [
             "global_id",
@@ -333,10 +341,10 @@ def export_bi_artifacts(
         dq_rule_counts = [
             {"rule_name": r[0], "severity": r[1], "count": int(r[2])}
             for r in con.execute(
-                """
+                f"""
                 SELECT rule_name, severity, COUNT(*)
                 FROM dq_findings
-                WHERE batch_id = (SELECT batch_id FROM meta_dq_runs ORDER BY evaluated_at DESC LIMIT 1)
+                WHERE batch_id = ({PUBLISHED_BATCH_SQL})
                 GROUP BY 1, 2
                 ORDER BY 3 DESC, 1
                 """
@@ -351,10 +359,10 @@ def export_bi_artifacts(
                 "reason": r[4],
             }
             for r in con.execute(
-                """
+                f"""
                 SELECT batch_id, global_id, contract_id, rule_name, reason
                 FROM quarantine_projects
-                WHERE batch_id = (SELECT batch_id FROM meta_dq_runs ORDER BY evaluated_at DESC LIMIT 1)
+                WHERE batch_id = ({PUBLISHED_BATCH_SQL})
                 LIMIT 100
                 """
             ).fetchall()
@@ -431,8 +439,7 @@ def export_bi_artifacts(
                 "monetary_precision": "DECIMAL(18, 2) with 0.00 PHP centavo reconciliation",
                 "lakehouse_formats": ["Delta Lake (delta-rs)", "Apache Iceberg v2 metadata (zero-copy)"],
                 "openlineage_spec": "OpenLineage v2 START/COMPLETE/FAIL with schema + columnLineage facets",
-                "opa_policy": "policies/opa/lakehouse_access.rego (public_viewer, auditor, platform_admin)",
-                "iac_provider": "infra/opentofu/ (MPL-2.0 OpenTofu for SeaweedFS S3 buckets)",
+                "api_access": "X-API-Key required for reviews, quarantine, LLM triage, and retraining (ADR-0018)",
                 "oltp_vector_store": "SQLAlchemy 2.0 + Alembic (SQLite Tier 1 / PostgreSQL 17 + pgvector HNSW Tier 2)",
                 "ml_tracking": "Delta-pinned Parquet feature snapshots + MLflow OSS",
             },

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import csv
 import datetime as dt
 import json
 import os
@@ -32,42 +31,8 @@ from infrapulse.lakehouse import (
     read_delta_version,
 )
 from infrapulse.warehouse import build_warehouse, parse_decimal
+from tests.raw_fixtures import FIXTURE_TWO_SNAPSHOT, write_psgc_and_weather, write_snapshot_csv
 from tests.test_milestone1 import _write_real_sample_fixture
-
-FIXTURE_TWO_SNAPSHOT = Path(__file__).resolve().parent / "fixtures" / "phase10_two_snapshot_real_rows.json"
-
-
-def _write_psgc_and_weather(raw_dir: Path) -> None:
-    raw_dir.mkdir(parents=True, exist_ok=True)
-    regions = [
-        {"code": "170000000", "name": "MIMAROPA Region", "regionName": "Region IV-B", "islandGroupCode": "luzon", "psgc10DigitCode": "1700000000"},
-        {"code": "020000000", "name": "Cagayan Valley", "regionName": "Region II", "islandGroupCode": "luzon", "psgc10DigitCode": "0200000000"},
-        {"code": "030000000", "name": "Central Luzon", "regionName": "Region III", "islandGroupCode": "luzon", "psgc10DigitCode": "0300000000"},
-        {"code": "040000000", "name": "CALABARZON", "regionName": "Region IV-A", "islandGroupCode": "luzon", "psgc10DigitCode": "0400000000"},
-        {"code": "050000000", "name": "Bicol Region", "regionName": "Region V", "islandGroupCode": "luzon", "psgc10DigitCode": "0500000000"},
-        {"code": "010000000", "name": "Ilocos Region", "regionName": "Region I", "islandGroupCode": "luzon", "psgc10DigitCode": "0100000000"},
-    ]
-    provinces = [
-        {"code": "175300000", "name": "Palawan", "regionCode": "170000000", "psgc10DigitCode": "1705300000"},
-        {"code": "023100000", "name": "Isabela", "regionCode": "020000000", "psgc10DigitCode": "0203100000"},
-        {"code": "035400000", "name": "Pampanga", "regionCode": "030000000", "psgc10DigitCode": "0305400000"},
-        {"code": "031400000", "name": "Bulacan", "regionCode": "030000000", "psgc10DigitCode": "0301400000"},
-        {"code": "051700000", "name": "Camarines Sur", "regionCode": "050000000", "psgc10DigitCode": "0501700000"},
-        {"code": "015500000", "name": "Pangasinan", "regionCode": "010000000", "psgc10DigitCode": "0105500000"},
-    ]
-    weather = [
-        {"region_key": "Region IV-B", "hub_city": "Puerto Princesa", "weather_date": "2024-07-01", "precipitation_mm": 62.5, "rain_mm": 62.5, "temp_max_c": 31.2},
-    ]
-    (raw_dir / "psgc_regions.json").write_text(json.dumps(regions), encoding="utf-8")
-    (raw_dir / "psgc_provinces.json").write_text(json.dumps(provinces), encoding="utf-8")
-    (raw_dir / "open_meteo_daily.json").write_text(json.dumps(weather), encoding="utf-8")
-
-
-def _write_snapshot_csv(raw_dir: Path, headers: list[str], rows: list[dict[str, str]]) -> None:
-    with (raw_dir / "bettergov_flood_control.csv").open("w", encoding="utf-8", newline="") as fh:
-        writer = csv.DictWriter(fh, fieldnames=headers)
-        writer.writeheader()
-        writer.writerows(rows)
 
 
 def test_odcs_yaml_contract_loading_and_drift() -> None:
@@ -191,10 +156,10 @@ def test_delta_rs_time_travel_and_xtable_iceberg_export(tmp_path: Path) -> None:
     raw_dir = tmp_path / "raw"
     db_path = tmp_path / "lakehouse.duckdb"
     lakehouse_dir = tmp_path / "lakehouse"
-    _write_psgc_and_weather(raw_dir)
+    write_psgc_and_weather(raw_dir)
 
     # Version 0: Snapshot 1 (24EE0036 in ISABELA)
-    _write_snapshot_csv(raw_dir, fixture["headers"], fixture["snapshot_1"])
+    write_snapshot_csv(raw_dir, fixture["headers"], fixture["snapshot_1"])
     build_warehouse(
         raw_dir,
         db_path,
@@ -207,7 +172,7 @@ def test_delta_rs_time_travel_and_xtable_iceberg_export(tmp_path: Path) -> None:
     assert (silver_path / "_delta_log").is_dir()
 
     # Version 1: Snapshot 2 (24EE0036 corrected to PALAWAN)
-    _write_snapshot_csv(raw_dir, fixture["headers"], fixture["snapshot_2"])
+    write_snapshot_csv(raw_dir, fixture["headers"], fixture["snapshot_2"])
     build_warehouse(
         raw_dir,
         db_path,
@@ -238,10 +203,10 @@ def test_real_data_scd2_and_cumulative_marts_via_dbt(tmp_path: Path) -> None:
     fixture = json.loads(FIXTURE_TWO_SNAPSHOT.read_text(encoding="utf-8"))
     raw_dir = tmp_path / "raw"
     db_path = tmp_path / "scd2_cum.duckdb"
-    _write_psgc_and_weather(raw_dir)
+    write_psgc_and_weather(raw_dir)
 
     # Batch 1: original real rows (24EE0036 = ISABELA)
-    _write_snapshot_csv(raw_dir, fixture["headers"], fixture["snapshot_1"])
+    write_snapshot_csv(raw_dir, fixture["headers"], fixture["snapshot_1"])
     build_warehouse(
         raw_dir,
         db_path,
@@ -250,7 +215,7 @@ def test_real_data_scd2_and_cumulative_marts_via_dbt(tmp_path: Path) -> None:
     )
 
     # Batch 2: real-row revision (24EE0036 = PALAWAN)
-    _write_snapshot_csv(raw_dir, fixture["headers"], fixture["snapshot_2"])
+    write_snapshot_csv(raw_dir, fixture["headers"], fixture["snapshot_2"])
     build_warehouse(
         raw_dir,
         db_path,

@@ -10,8 +10,22 @@ import type {
   ProjectDeepLinkFilter,
   SummaryData,
 } from '../types';
-import { formatPhpCompact } from '../utils/format';
-import { buildStoryChart, type ChapterId } from './storyCharts';
+import { formatMonth, formatPhpCompact, formatPlace } from '../utils/format';
+import { rainfallByHub } from '../utils/rainfall';
+import {
+  barmmMismatchCount,
+  buildStoryChart,
+  regionIvbMismatchCount,
+  type ChapterId,
+} from './storyCharts';
+
+/** Edit date of the source data behind the one example that is written by hand (23FA0034). */
+const EXAMPLE_SOURCE_DATE = '2025-08-04';
+
+const BRONZE_COLUMN_LABELS: Record<string, string> = {
+  municipality: 'municipality',
+  completion_date_original_raw: 'original target completion date',
+};
 
 interface StoryViewProps {
   eda: EdaReport;
@@ -39,8 +53,8 @@ const CHAPTER_ITEMS: ChapterNavItem[] = [
 const SUB_VIEW_OPTIONS: Partial<Record<ChapterId, { id: string; label: string }[]>> = {
   ch2: [
     { id: 'dates', label: '3 date formats' },
-    { id: 'psgc', label: 'PSGC mismatches (60)' },
-    { id: 'fanout', label: '366x join fan-out' },
+    { id: 'psgc', label: 'PSGC mismatches' },
+    { id: 'fanout', label: 'Join fan-out' },
   ],
   ch3: [
     { id: 'cost', label: 'Cost brackets' },
@@ -202,7 +216,36 @@ export function StoryView({
 
   const jvRow = eda.joint_ventures.find((r) => r.is_joint_venture);
   const soloRow = eda.joint_ventures.find((r) => !r.is_joint_venture);
-  const highHhiCount = eda.local_hhi_top_provinces.filter((p) => p.local_hhi >= 2500).length;
+  const jvMedianGapPct =
+    jvRow && soloRow ? 100 * (jvRow.median_cost_php_m / soloRow.median_cost_php_m - 1) : null;
+  const highHhi = eda.local_hhi_top_provinces.filter((p) => p.local_hhi >= 2500);
+  const highHhiCount = highHhi.length;
+  const highHhiTopShares = highHhi.map((p) => p.top_contractor_share_pct);
+  const largestModerateHhi = eda.local_hhi_top_provinces
+    .filter((p) => p.local_hhi >= 1500 && p.local_hhi < 2500)
+    .sort((a, b) => b.spend_php_b - a.spend_php_b)
+    .slice(0, 2);
+  const inspectProvinces = [largestModerateHhi[0], highHhi[0]].filter((p) => p !== undefined);
+  const windowStart = formatMonth(eda.coverage.completion_window_start);
+  const windowEnd = formatMonth(eda.coverage.completion_window_end);
+  const spendByYear = (year: number) =>
+    (eda.coverage.by_year.find((y) => y.infra_year === year)?.spend_php_b ?? 0).toFixed(2);
+  const missingTowns = eda.inventory.bronze_missing_columns.find((c) => c.column === 'municipality');
+  const dateFormats = (column: string) =>
+    eda.inventory.date_format_mix.find((d) => d.column === column);
+  const mostOverAbc = eda.budget_variance.highest_examples
+    .filter((c) => c.budget_variance_pct > 0)
+    .slice(0, 2);
+  const longestDelay = eda.schedule_variance.most_delayed_examples[0];
+  const hubs = rainfallByHub(summary.rainfall_vs_spend);
+  const hubText = (hub: (typeof hubs)[number]) =>
+    `${hub.region}, ${Math.round(hub.averageMm).toLocaleString()} mm/yr`;
+  const topSpendHub = [...hubs].sort((a, b) => b.spendPhp - a.spendPhp)[0];
+  const unclearTitles = eda.full_ledger_triage.classes.find(
+    (c) => c.predicted_class === 'multi_scope_unclear'
+  );
+  const triggerCount = (name: string) =>
+    (eda.full_ledger_triage.triggers.find((t) => t.trigger.startsWith(name))?.count ?? 0).toLocaleString();
   const topSharedCoord = eda.coordinates.top_shared_points[0];
   const trace24EE0036 = traceById.get('24EE0036');
 
@@ -335,8 +378,8 @@ export function StoryView({
               <strong className="font-mono-tabular text-ink-primary">
                 PHP {eda.cost_distribution.total_spend_php_b.toFixed(2)}B
               </strong>{' '}
-              (funded {eda.inventory.min_year} to {eda.inventory.max_year}, completed July 2022 to May
-              2025). Every chart, receipt, and caveat reads directly from the tested DuckDB tables.
+              (funded {eda.inventory.min_year} to {eda.inventory.max_year}, completed {windowStart} to{' '}
+              {windowEnd}). Every chart, receipt, and caveat reads directly from the tested DuckDB tables.
             </p>
           </div>
 
@@ -427,8 +470,8 @@ export function StoryView({
               <span className="font-mono-tabular">{coreYearsCount.toLocaleString()}</span>) belong to
               2022 to 2024. Work funded in 2018 to 2021 appears only if it finished after the window
               opened, so on-time projects from those years are mostly missing. Work funded in 2024
-              and 2025 appears only if it finished before the window closed. A line from 2023 (PHP
-              203.22B) down to 2025 (PHP 1.45B) would show the window closing, not a budget cut.
+              and 2025 appears only if it finished before the window closed. A line from 2023 (PHP{' '}
+              {spendByYear(2023)}B) down to 2025 (PHP {spendByYear(2025)}B) would show the window closing, not a budget cut.
             </p>
 
             <div className="rounded border border-hairline bg-canvas p-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -490,26 +533,33 @@ export function StoryView({
             </h2>
 
             <p className="text-sm font-medium text-ink-primary">
-              Every complete row mixes three incompatible date formats, 666 rows (6.76%) omit a
-              municipality, 60 rows list impossible province-region pairs, and a naive join to daily
-              rainfall inflates Region III 2024 spend{' '}
-              <span className="font-mono-tabular">
-                {eda.fanout_proof?.inflation_multiplier ?? 366}x
-              </span>{' '}
-              from PHP {eda.fanout_proof?.true_spend_php_b.toFixed(2) ?? '35.25'}B to PHP{' '}
-              {eda.fanout_proof ? (eda.fanout_proof.naive_spend_php_b / 1000).toFixed(2) : '12.90'}T.
+              Every complete row mixes three incompatible date formats,{' '}
+              {(missingTowns?.missing_count ?? 0).toLocaleString()} rows (
+              {(missingTowns?.missing_pct ?? 0).toFixed(2)}%) omit a municipality, and{' '}
+              {summary.totals.psgc_mismatch_count} rows list impossible province-region pairs.
+              {eda.fanout_proof &&
+                ` A naive join to daily rainfall inflates ${eda.fanout_proof.region_key} ${eda.fanout_proof.infra_year} spend ${eda.fanout_proof.inflation_multiplier}x, from PHP ${eda.fanout_proof.true_spend_php_b.toFixed(2)}B to PHP ${(eda.fanout_proof.naive_spend_php_b / 1000).toFixed(2)}T.`}
             </p>
 
             <p className="text-sm text-ink-secondary">
-              Out of 21 raw Bronze columns, only two have missing values: municipality (666) and
-              original target completion date (4). Standard spreadsheet date math still fails on
+              Out of 21 raw Bronze columns, {eda.inventory.bronze_missing_columns.length} have missing
+              values:{' '}
+              {eda.inventory.bronze_missing_columns
+                .map((c) => `${BRONZE_COLUMN_LABELS[c.column] ?? c.column} (${c.missing_count.toLocaleString()})`)
+                .join(', ')}
+              . Standard spreadsheet date math still fails on
               every row because <code className="font-mono-tabular">StartDate</code> uses US
-              MM/DD/YYYY (9,855), <code className="font-mono-tabular">CompletionDateOriginal</code>{' '}
-              uses 13-digit Unix milliseconds (9,851), and{' '}
+              MM/DD/YYYY ({dateFormats('start_date_raw')?.us_mm_dd_yyyy.toLocaleString()}),{' '}
+              <code className="font-mono-tabular">CompletionDateOriginal</code>{' '}
+              uses 13-digit Unix milliseconds (
+              {dateFormats('completion_date_original_raw')?.unix_epoch_ms.toLocaleString()}), and{' '}
               <code className="font-mono-tabular">CompletionDateActual</code> uses ISO YYYY-MM-DD
-              (9,855). Geography breaks in two clusters across 60 PSGC mismatches: 26 BARMM
-              provinces logged under Region IX or Region X, and 33 Region IV-B rows pointing
-              elsewhere. Instead of silently deleting these 1,496 findings, Silver keeps every row
+              ({dateFormats('completion_date_actual_raw')?.iso_yyyy_mm_dd.toLocaleString()}). Most of
+              the {summary.totals.psgc_mismatch_count} PSGC mismatches fall in two groups:{' '}
+              {barmmMismatchCount(eda)} rows list a BARMM province under another region, and{' '}
+              {regionIvbMismatchCount(eda)} Region IV-B rows name a province that belongs elsewhere.
+              Instead of silently deleting these {eda.inventory.dq_findings_rows.toLocaleString()}{' '}
+              findings, Silver keeps every row
               visible with audit flags while Quarantine blocks only math-breaking defects.
             </p>
 
@@ -600,7 +650,8 @@ export function StoryView({
             </div>
 
             <h2 id="ch3-heading" className="font-editorial text-xl font-semibold text-ink-primary">
-              Two common project sizes, tight ABC clustering, and 109 multi-component packages
+              Two common project sizes, tight ABC clustering, and{' '}
+              {eda.budget_variance.multi_component_contract_ids} multi-component packages
             </h2>
 
             <p className="text-sm font-medium text-ink-primary">
@@ -632,7 +683,9 @@ export function StoryView({
             </p>
 
             <p className="text-sm text-ink-secondary">
-              Almost 39% of total spending sits right below the PHP 100M threshold. Against the
+              About{' '}
+              {((100 * (peak75to100?.spend_php_b ?? 0)) / eda.cost_distribution.total_spend_php_b).toFixed(0)}%
+              of total spending sits right below the PHP 100M threshold. Against the
               legal Approved Budget for the Contract (ABC), the median bid lands at{' '}
               <span className="font-mono-tabular">
                 {eda.budget_variance.median_pct.toFixed(2)}%
@@ -651,17 +704,18 @@ export function StoryView({
               </span>{' '}
               tiny rounding overages (0.00% rounded) and{' '}
               <span className="font-mono-tabular">{overAbcMidCount}</span> rows within +1% from{' '}
-              <span className="font-mono-tabular">{overAbcAboveOne?.count ?? 116}</span> material
-              over-ABC awards (PHP {overAbcAboveOne?.spend_php_b?.toFixed(2) ?? '6.07'}B, led by{' '}
-              <code className="font-mono-tabular">22JA0038</code> at +7.72% and{' '}
-              <code className="font-mono-tabular">23I00087</code> at +3.26%). At the negative
-              extreme, -97.52% on <code className="font-mono-tabular">23FA0034</code> (Baybay
-              Seawall, Albay) is a package-splitting quirk across{' '}
+              <span className="font-mono-tabular">{overAbcAboveOne?.count ?? 0}</span> material
+              over-ABC awards (PHP {(overAbcAboveOne?.spend_php_b ?? 0).toFixed(2)}B
+              {mostOverAbc.length > 0 &&
+                `, led by ${mostOverAbc.map((c) => `${c.contract_id} at +${c.budget_variance_pct.toFixed(2)}%`).join(' and ')}`}
+              ). At the negative extreme, {eda.budget_variance.min_pct.toFixed(2)}% reflects package
+              splitting across{' '}
               <span className="font-mono-tabular">
                 {eda.budget_variance.multi_component_contract_ids}
               </span>{' '}
-              multi-component ContractIDs, where three sub-rows sum to the exact PHP 118.74M parent
-              ABC.
+              multi-component ContractIDs. In the source data edited {EXAMPLE_SOURCE_DATE}, the three
+              rows of <code className="font-mono-tabular">23FA0034</code> (Baybay Seawall, Albay) sum
+              to the exact PHP 118.74M parent ABC.
             </p>
 
             <div className="rounded border border-hairline bg-canvas p-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -753,7 +807,7 @@ export function StoryView({
               {lateOver180?.count.toLocaleString()} (PHP {lateOver180?.spend_php_b?.toFixed(2)}B) ran
               more than 6 months late. The longest delay is{' '}
               {eda.schedule_variance.max_days?.toLocaleString()} days (
-              <code className="font-mono-tabular">18EB0118</code>).{' '}
+              <code className="font-mono-tabular">{longestDelay?.contract_id}</code>).{' '}
               {earlyOver30?.count.toLocaleString()} projects finished more than 30 days early.
             </p>
 
@@ -780,18 +834,20 @@ export function StoryView({
 
             <div className="p-3 rounded border border-hairline bg-subtle text-xs text-ink-secondary">
               <strong className="font-semibold text-ink-primary">What this data cannot prove:</strong>{' '}
-              The true late rate, because projects still unfinished in May 2025 are missing. The dates
-              also do not record why a project slipped.
+              The true late rate, because projects still unfinished in {windowEnd} are missing.
+              The dates also do not record why a project slipped.
             </div>
 
             <div className="flex flex-wrap gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => onNavigate('projects', { contractId: '18EB0118' })}
-                className="min-h-[44px] px-4 rounded bg-active text-on-active text-xs font-semibold cursor-pointer hover:opacity-90 transition-opacity"
-              >
-                Inspect 18EB0118 in Projects
-              </button>
+              {longestDelay && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('projects', { contractId: longestDelay.contract_id })}
+                  className="min-h-[44px] px-4 rounded bg-active text-on-active text-xs font-semibold cursor-pointer hover:opacity-90 transition-opacity"
+                >
+                  Inspect {longestDelay.contract_id} in Projects
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => onNavigate('projects')}
@@ -832,17 +888,19 @@ export function StoryView({
             <p className="text-sm font-medium text-ink-primary">
               Nationally, no single firm controls flood-control spending (HHI{' '}
               <span className="font-mono-tabular">{eda.national_hhi.toFixed(2)}</span>; top firm
-              holds 1.51%). Inside provinces with at least {eda.local_hhi_min_projects} projects,
-              four markets cross the 2,500 highly concentrated threshold, and joint ventures win
-              projects 60% larger at the median than solo firms.
+              holds {summary.top_contractors[0]?.spend_share_pct.toFixed(2)}%). Among provinces with at
+              least {eda.local_hhi_min_projects} projects, {highHhiCount} cross the 2,500 highly
+              concentrated threshold.
+              {jvMedianGapPct !== null &&
+                ` The median joint venture project is ${Math.abs(jvMedianGapPct).toFixed(0)}% ${jvMedianGapPct >= 0 ? 'larger' : 'smaller'} than the median solo project.`}
             </p>
 
             <p className="text-sm text-ink-secondary">
-              Muntinlupa City (HHI 3,055.6, 21 projects), Apayao (2,834.0, 34), Ifugao (2,570.1,
-              27), and Las Piñas City (2,530.8, 30) each have one contractor holding 46% to 53% of
-              local spend. Larger provincial markets also cross into moderate concentration, led by
-              Abra (2,399.6 across 105 projects worth PHP 7.65B and 12 firms) and Bukidnon (1,939.2
-              across 110 projects worth PHP 7.70B). Joint ventures (
+              {highHhiCount > 0 &&
+                `Above that threshold: ${highHhi.map((p) => `${formatPlace(p.province)} (HHI ${p.local_hhi.toLocaleString()}, ${p.project_count} projects)`).join(', ')}. In each, the top contractor holds at least ${Math.min(...highHhiTopShares).toFixed(0)}% of local spend, and up to ${Math.max(...highHhiTopShares).toFixed(0)}%. `}
+              {largestModerateHhi.length > 0 &&
+                `The largest moderately concentrated markets: ${largestModerateHhi.map((p) => `${formatPlace(p.province)} (HHI ${p.local_hhi.toLocaleString()}, ${p.project_count} projects worth PHP ${p.spend_php_b.toFixed(2)}B, ${p.unique_contractors} firms)`).join(' and ')}. `}
+              Joint ventures (
               <span className="font-mono-tabular">{jvRow?.project_count.toLocaleString()}</span>{' '}
               projects, PHP {jvRow?.spend_php_b.toFixed(2)}B) carry a median value of{' '}
               <span className="font-mono-tabular">PHP {jvRow?.median_cost_php_m.toFixed(2)}M</span>{' '}
@@ -852,8 +910,10 @@ export function StoryView({
               </span>{' '}
               for solo firms. Every coordinate ({eda.coordinates.in_ph_bounding_box_count.toLocaleString()}{' '}
               of {eda.coordinates.total_rows.toLocaleString()}) lands inside the Philippines
-              bounding box, though up to {topSharedCoord?.project_count ?? 10} projects share one
-              site pin ({topSharedCoord?.sample_province ?? 'CEBU'}).
+              bounding box
+              {topSharedCoord &&
+                `, though up to ${topSharedCoord.project_count} projects share one site pin (${formatPlace(topSharedCoord.sample_province)})`}
+              .
             </p>
 
             <div className="rounded border border-hairline bg-canvas p-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -873,26 +933,21 @@ export function StoryView({
 
             <div className="p-3 rounded border border-hairline bg-subtle text-xs text-ink-secondary">
               <strong className="font-semibold text-ink-primary">What this data cannot prove:</strong>{' '}
-              High local HHI in remote or mountainous provinces (such as Apayao, Ifugao, or Abra)
-              can reflect a small pool of licensed contractors able to mobilize heavy equipment,
+              High local HHI in remote or mountainous provinces can reflect a small pool of licensed contractors able to mobilize heavy equipment,
               rather than anti-competitive behavior.
             </div>
 
             <div className="flex flex-wrap gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => onNavigate('projects', { province: 'ABRA' })}
-                className="min-h-[44px] px-4 rounded bg-active text-on-active text-xs font-semibold cursor-pointer hover:opacity-90 transition-opacity"
-              >
-                Inspect Abra projects
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('projects', { province: 'MUNTINLUPA CITY' })}
-                className="min-h-[44px] px-4 rounded border border-hairline bg-card text-ink-primary text-xs font-semibold cursor-pointer hover:bg-subtle transition-colors"
-              >
-                Inspect Muntinlupa projects
-              </button>
+              {inspectProvinces.map((p) => (
+                <button
+                  key={p.province}
+                  type="button"
+                  onClick={() => onNavigate('projects', { province: p.province })}
+                  className="min-h-[44px] px-4 rounded border border-hairline bg-card text-ink-primary text-xs font-semibold cursor-pointer hover:bg-subtle transition-colors"
+                >
+                  Inspect {formatPlace(p.province)} projects
+                </button>
+              ))}
             </div>
           </article>
 
@@ -925,8 +980,8 @@ export function StoryView({
             </h2>
 
             <p className="text-sm font-medium text-ink-primary">
-              Across 8 regional weather hubs (2021 to 2024), the wettest hub (Region XI, 3,666
-              mm/yr) received PHP 20.53B while Region III (2,282 mm/yr) received PHP 97.30B.
+              {hubs.length > 0 &&
+                `Across ${hubs.length} regional weather hubs (2021 to 2024), the wettest (${hubText(hubs[0])}) received ${formatPhpCompact(hubs[0].spendPhp)}, while the most funded (${hubText(topSpendHub)}) received ${formatPhpCompact(topSpendHub.spendPhp)}. `}
               Separately, because{' '}
               <span className="font-mono-tabular">
                 {eda.full_ledger_triage.generic_type_of_work_count.toLocaleString()}
@@ -947,11 +1002,11 @@ export function StoryView({
               Pairing Open-Meteo daily precipitation and PAGASA &gt;= 50 mm heavy-rain days with
               regional spend raises practical budget questions, while noting that flat, populated
               river basins (like Pampanga and Bulacan in Region III) flood from upstream mountain
-              runoff even when local rain is lower. The 6-class rules agree with
-              150 rule-derived labels at{' '}
+              runoff even when local rain is lower. The 6-class rules agree with{' '}
+              {evalReport.total_samples} rule-derived labels at{' '}
               <span className="font-mono-tabular">{evalReport.macro_f1.toFixed(4)}</span> Macro F1.
               That checks stability, not accuracy. The ML &amp; AI Lab shows a separate blind check. Running
-              the same rules across all 9,855 projects
+              the same rules across all {eda.full_ledger_triage.total_projects.toLocaleString()} projects
               auto-approves{' '}
               <span className="font-mono-tabular">
                 {eda.full_ledger_triage.auto_approved_count.toLocaleString()}
@@ -960,8 +1015,11 @@ export function StoryView({
               <span className="font-mono-tabular">
                 {eda.full_ledger_triage.escalated_count.toLocaleString()}
               </span>{' '}
-              because 5,781 (PHP 337.69B) omit the physical structure in their title, alongside 770
-              over-ABC, 599 high-value (&gt;= PHP 100M), and 60 PSGC mismatch triggers.
+              because {(unclearTitles?.project_count ?? 0).toLocaleString()} (PHP{' '}
+              {(unclearTitles?.spend_php_b ?? 0).toFixed(2)}B) omit the physical structure in their
+              title, alongside {triggerCount('cost_exceeds_abc')} over-ABC,{' '}
+              {triggerCount('high_value_contract')} high-value (&gt;= PHP 100M), and{' '}
+              {triggerCount('psgc_region_mismatch')} PSGC mismatch triggers.
             </p>
 
             <div className="rounded border border-hairline bg-canvas p-3 grid grid-cols-1 sm:grid-cols-2 gap-2">

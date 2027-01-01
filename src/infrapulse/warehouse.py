@@ -20,6 +20,7 @@ from infrapulse.contracts import (
     FinancialReconciliationResult,
     evaluate_dq_sla,
     load_odcs_contract,
+    read_manifest,
     run_warehouse_sql_assertions,
     summarize_sql_assertions,
     validate_csv_schema,
@@ -30,6 +31,11 @@ from infrapulse.openlineage_emitter import (
 )
 
 CENTAVO = Decimal("0.01")
+
+# The batch that Silver and Gold hold. A newer batch may have failed its gate.
+PUBLISHED_BATCH_SQL = (
+    "SELECT batch_id FROM meta_pipeline_runs WHERE status = 'SUCCEEDED' ORDER BY completed_at DESC LIMIT 1"
+)
 
 REGION_ALIASES: dict[str, str] = {
     "NATIONAL CAPITAL REGION": "NCR",
@@ -560,6 +566,18 @@ def _build_gold_layer_awap(
     }
 
 
+def _downloaded_at(raw_dir: Path) -> dt.datetime | None:
+    """Return when these files were downloaded, or None if the manifest describes another CSV."""
+    manifest = read_manifest(raw_dir)
+    entry = manifest.sources.get("bettergov_flood_control.csv") if manifest else None
+    csv_path = raw_dir / "bettergov_flood_control.csv"
+    if manifest is None or entry is None or not csv_path.is_file():
+        return None
+    if hashlib.sha256(csv_path.read_bytes()).hexdigest() != entry.sha256:
+        return None
+    return dt.datetime.fromisoformat(manifest.fetched_at_utc).astimezone(dt.UTC)
+
+
 def build_warehouse(
     raw_dir: Path,
     db_path: Path,
@@ -575,8 +593,10 @@ def build_warehouse(
     """Ingest real raw files into DuckDB Bronze, apply DQ Gate + DECIMAL(18,2) reconciliation + AWAP Gold."""
     db_path.parent.mkdir(parents=True, exist_ok=True)
     odcs_contract = load_odcs_contract()
-    run_batch = batch_id or dt.datetime.now(dt.UTC).strftime("batch-%Y%m%dT%H%M%SZ")
-    now_ts = (ingestion_ts or dt.datetime.now(dt.UTC)).replace(tzinfo=None)
+    # The same download is the same batch, so building it again replaces its rows
+    downloaded_at = None if batch_id else _downloaded_at(raw_dir)
+    now_ts = (ingestion_ts or downloaded_at or dt.datetime.now(dt.UTC)).replace(tzinfo=None)
+    run_batch = batch_id or (downloaded_at or dt.datetime.now(dt.UTC)).strftime("batch-%Y%m%dT%H%M%SZ")
     run_id = f"{run_batch}-{dt.datetime.now(dt.UTC).strftime('%H%M%S%f')}"
 
     dlt_receipt: dict[str, Any] | None = None
@@ -936,11 +956,14 @@ def build_warehouse(
             thresholds=sla_thresholds or odcs_contract.to_sla_thresholds(),
         )
 
+        # A batch that fails an enforced gate records why, but does not reach project history, Silver, or Gold
+        gate_failed = enforce_sla and sla_eval.status == "FAIL"
+        awap_receipt: dict[str, Any] = {}
+
         con.execute("BEGIN TRANSACTION")
         try:
             con.execute("DELETE FROM quarantine_records WHERE batch_id = ?", [run_batch])
             con.execute("DELETE FROM dq_findings WHERE batch_id = ?", [run_batch])
-            con.execute("DELETE FROM silver_project_snapshots WHERE batch_id = ?", [run_batch])
             if quarantine_rows:
                 con.executemany(
                     "INSERT INTO quarantine_records VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -951,23 +974,6 @@ def build_warehouse(
                     "INSERT INTO dq_findings VALUES (?, ?, ?, ?, ?, ?)",
                     finding_rows,
                 )
-            if snapshot_rows:
-                con.executemany(
-                    "INSERT INTO silver_project_snapshots VALUES (" + ",".join(["?"] * 17) + ")",
-                    snapshot_rows,
-                )
-            # Idempotent upsert into Silver by global_id
-            if silver_rows:
-                con.execute("CREATE TEMP TABLE tmp_silver AS SELECT * FROM silver_flood_projects LIMIT 0")
-                con.executemany(
-                    "INSERT INTO tmp_silver VALUES (" + ",".join(["?"] * 32) + ")",
-                    silver_rows,
-                )
-                con.execute(
-                    "DELETE FROM silver_flood_projects WHERE global_id IN (SELECT global_id FROM tmp_silver)"
-                )
-                con.execute("INSERT INTO silver_flood_projects SELECT * FROM tmp_silver")
-                con.execute("DROP TABLE tmp_silver")
 
             con.execute("DELETE FROM meta_dq_runs WHERE batch_id = ?", [run_batch])
             con.execute(
@@ -995,7 +1001,20 @@ def build_warehouse(
                 ],
             )
 
-            awap_receipt = _build_gold_layer_awap(con, fail_gold_audit=fail_gold_audit)
+            if not gate_failed:
+                con.execute("DELETE FROM silver_project_snapshots WHERE batch_id = ?", [run_batch])
+                # The source is a full list each time, so Silver holds exactly the valid rows of this file
+                con.execute("DELETE FROM silver_flood_projects")
+                if silver_rows:
+                    con.executemany(
+                        "INSERT INTO silver_project_snapshots VALUES (" + ",".join(["?"] * 17) + ")",
+                        snapshot_rows,
+                    )
+                    con.executemany(
+                        "INSERT INTO silver_flood_projects VALUES (" + ",".join(["?"] * 32) + ")",
+                        silver_rows,
+                    )
+                awap_receipt = _build_gold_layer_awap(con, fail_gold_audit=fail_gold_audit)
             con.execute("COMMIT")
         except Exception as exc:
             try:
@@ -1021,9 +1040,8 @@ def build_warehouse(
                 )
             raise
 
-        sql_assertions = summarize_sql_assertions(run_warehouse_sql_assertions(con))
         completed_ts = dt.datetime.now(dt.UTC).replace(tzinfo=None)
-        final_status = "FAILED" if (enforce_sla and sla_eval.status == "FAIL") else "SUCCEEDED"
+        final_status = "FAILED" if gate_failed else "SUCCEEDED"
         con.execute(
             """
             UPDATE meta_pipeline_runs
@@ -1043,7 +1061,7 @@ def build_warehouse(
             ],
         )
 
-        if enforce_sla and sla_eval.status == "FAIL":
+        if gate_failed:
             err_msg = f"Batch {run_batch} failed DQ SLA gate: {'; '.join(sla_eval.violations)}"
             if ol_emitter is not None:
                 ol_emitter.emit(
@@ -1056,6 +1074,7 @@ def build_warehouse(
                 )
             raise DQSlaViolationError(err_msg)
 
+        sql_assertions = summarize_sql_assertions(run_warehouse_sql_assertions(con))
         if ol_emitter is not None:
             ol_emitter.emit(
                 event_type="COMPLETE",

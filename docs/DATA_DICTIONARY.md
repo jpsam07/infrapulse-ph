@@ -9,7 +9,7 @@ Canonical table, view, and column definitions for the DuckDB medallion warehouse
 | Column | Type | Nullable | Description |
 |---|---|---|---|
 | `global_id` | `VARCHAR` (PK) | No | Unique upstream project record identifier |
-| `batch_id` | `VARCHAR` | No | Pipeline batch identifier that last upserted the row |
+| `batch_id` | `VARCHAR` | No | Batch that wrote the row. Taken from the download time, so the same files keep the same ID |
 | `infra_year` | `INTEGER` | Yes | Infrastructure program year |
 | `funding_year` | `INTEGER` | Yes | Appropriations funding year |
 | `region_reported` | `VARCHAR` | No | Raw region string reported in BetterGov CSV |

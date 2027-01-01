@@ -19,7 +19,7 @@ target_metadata = Base.metadata
 
 
 def _resolve_url() -> str:
-    env_url = os.getenv("INFRAPULSE_ALEMBIC_URL") or os.getenv("INFRAPULSE_POSTGRES_DSN")
+    env_url = config.attributes.get("url") or os.getenv("INFRAPULSE_ALEMBIC_URL") or os.getenv("INFRAPULSE_POSTGRES_DSN")
     if env_url:
         return env_url
     return config.get_main_option("sqlalchemy.url") or "sqlite:///data/warehouse/infrapulse_oltp.sqlite3"

@@ -51,11 +51,11 @@ Built by **Joaquin Paulo Samson**, IT professional working in Python, SQL, and d
 <details>
 <summary>Optional experiments, not needed for 9,855 rows</summary>
 
-Delta Lake, PySpark, Dagster, PostgreSQL with pgvector, MLflow, Superset, OPA, OpenTofu, Marquez, and Prometheus run locally to test how the design would extend to larger data. [docs/DESIGN-TRADEOFFS.md](docs/DESIGN-TRADEOFFS.md) explains each choice.
+Delta Lake, PySpark, Dagster, PostgreSQL with pgvector, MLflow, Superset, Marquez, and Prometheus run locally to test how the design would extend to larger data. [docs/DESIGN-TRADEOFFS.md](docs/DESIGN-TRADEOFFS.md) explains each choice.
 
 ```bash
-make lakehouse-up       # SeaweedFS, Postgres 17 + pgvector, Dagster, MLflow OSS, Apache Superset, FastAPI
-make observability-up   # Adds Marquez (OpenLineage), OPA, and Prometheus
+make lakehouse-up       # Postgres 17 + pgvector, Dagster, MLflow OSS, Apache Superset, FastAPI
+make observability-up   # Adds Marquez (OpenLineage) and Prometheus
 make spark-test         # Bounded local PySpark batch + Structured Streaming parity
 ```
 
@@ -108,7 +108,7 @@ cd web && npm install && npm run dev
 
 - **Tutorials:** [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md) (5-minute domain and local setup walkthrough) | [interactive Marimo notebook](https://jpsam07.github.io/infrapulse-ph/notebook/) ([source](notebooks/01_flood_control_story.py))
 - **How-to guides:** [docs/RUNBOOK.md](docs/RUNBOOK.md) (refresh, incident recovery, Docker profiles) | [docs/GIT-WORKFLOW.md](docs/GIT-WORKFLOW.md) (branch promotion policy) | [SECURITY.md](SECURITY.md) (reporting and exposure)
-- **Explanations:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (system design and running costs) | [docs/DESIGN-TRADEOFFS.md](docs/DESIGN-TRADEOFFS.md) (engineering tradeoffs and production scorecard) | [docs/METHODOLOGY.md](docs/METHODOLOGY.md) (EDA, statistical inference, ML/NLP/LLM separation, geospatial honesty) | [docs/FINDINGS.md](docs/FINDINGS.md) (frozen civic analytical brief) | [docs/adr/README.md](docs/adr/README.md) (`18` ADRs)
+- **Explanations:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (system design and running costs) | [docs/DESIGN-TRADEOFFS.md](docs/DESIGN-TRADEOFFS.md) (engineering tradeoffs and production-readiness gates) | [docs/METHODOLOGY.md](docs/METHODOLOGY.md) (EDA, statistical inference, ML/NLP/LLM separation, geospatial honesty) | [docs/FINDINGS.md](docs/FINDINGS.md) (frozen civic analytical brief) | [docs/adr/README.md](docs/adr/README.md) (`19` ADRs)
 - **Reference:** [PRODUCT.md](PRODUCT.md) | [CAPABILITY-MAP.md](CAPABILITY-MAP.md) | [DESIGN.md](DESIGN.md) | [GLOSSARY.md](GLOSSARY.md) | [docs/DATA.md](docs/DATA.md) | [docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md) | [docs/SOURCE_TO_TARGET_MAPPING.md](docs/SOURCE_TO_TARGET_MAPPING.md) | [docs/BRD-FRD.md](docs/BRD-FRD.md) | [docs/openapi.json](docs/openapi.json) | [eval/README.md](eval/README.md) | [CHANGELOG.md](CHANGELOG.md)
 
 ## License

@@ -1,32 +1,16 @@
-# Ports bind to 127.0.0.1 because the default passwords are for local use only.
+# Secrets come from .env, which tool/init_env.sh creates. Nothing starts without them.
+# Ports bind to 127.0.0.1 because MLflow, Dagster, Marquez, and Prometheus have no login.
 services:
   # ---------------------------------------------------------------------------
   # Tier 2 --profile lakehouse (~2.5 to 3.0 GB RAM):
-  # SeaweedFS (S3, Apache-2.0) + PostgreSQL+pgvector + Dagster + FastAPI + MLflow OSS + Apache Superset
+  # PostgreSQL+pgvector + Dagster + FastAPI + MLflow OSS + Apache Superset
   # ---------------------------------------------------------------------------
-  seaweedfs:
-    image: chrislusf/seaweedfs:3.79
-    profiles: ["lakehouse"]
-    command: "server -s3 -s3.port=8333 -master.volumeSizeLimitMB=256"
-    ports:
-      - "127.0.0.1:8333:8333"
-      - "127.0.0.1:9333:9333"
-    volumes:
-      - seaweedfs_data:/data
-    mem_limit: 512m
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:9333/cluster/status || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-    restart: unless-stopped
-
   postgres:
     image: pgvector/pgvector:pg17
     profiles: ["lakehouse"]
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-infrapulse}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-infrapulse_local_dev}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run bash tool/init_env.sh first}
       POSTGRES_DB: ${POSTGRES_DB:-infrapulse}
     ports:
       - "127.0.0.1:5432:5432"
@@ -45,14 +29,16 @@ services:
       context: .
       dockerfile: Dockerfile
     profiles: ["lakehouse"]
+    user: "${INFRAPULSE_USER:-infrapulse}" # On Linux, tool/init_env.sh sets the host user so files in ./data stay yours
     ports:
       - "127.0.0.1:8000:8000"
     environment:
       INFRAPULSE_DB_PATH: /app/data/warehouse/infrapulse.duckdb
       INFRAPULSE_API_KEY: ${INFRAPULSE_API_KEY:-}
       INFRAPULSE_LLM_PROVIDER: ${INFRAPULSE_LLM_PROVIDER:-offline}
-      INFRAPULSE_POSTGRES_DSN: postgresql+psycopg://${POSTGRES_USER:-infrapulse}:${POSTGRES_PASSWORD:-infrapulse_local_dev}@postgres:5432/${POSTGRES_DB:-infrapulse}
+      INFRAPULSE_POSTGRES_DSN: postgresql+psycopg://${POSTGRES_USER:-infrapulse}:${POSTGRES_PASSWORD:?run bash tool/init_env.sh first}@postgres:5432/${POSTGRES_DB:-infrapulse}
       OPENLINEAGE_URL: ${OPENLINEAGE_URL:-http://marquez:5000}
+      MLFLOW_TRACKING_URI: http://mlflow:5001
     volumes:
       - ./data:/app/data
     depends_on:
@@ -73,6 +59,7 @@ services:
       args:
         UV_GROUPS: "--group postgres --group orchestration"
     profiles: ["lakehouse"]
+    user: "${INFRAPULSE_USER:-infrapulse}"
     command: ["dagster", "dev", "-h", "0.0.0.0", "-p", "3000", "-m", "orchestration.dagster.definitions"]
     ports:
       - "127.0.0.1:3000:3000"
@@ -80,11 +67,13 @@ services:
       INFRAPULSE_RAW_DIR: /app/data/raw
       INFRAPULSE_DB_PATH: /app/data/warehouse/infrapulse.duckdb
       INFRAPULSE_LAKEHOUSE_DIR: /app/data/lakehouse
+      INFRAPULSE_REFRESH_SCHEDULE: ${INFRAPULSE_REFRESH_SCHEDULE:-off} # on: download the live sources every Monday
       OPENLINEAGE_URL: ${OPENLINEAGE_URL:-http://marquez:5000}
+      MLFLOW_TRACKING_URI: http://mlflow:5001
     volumes:
       - ./data:/app/data
       - ./orchestration:/app/orchestration
-    mem_limit: 768m
+    mem_limit: 2g
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:3000/server_info')\""]
       interval: 20s
@@ -93,92 +82,108 @@ services:
     restart: unless-stopped
 
   mlflow:
-    image: ghcr.io/mlflow/mlflow:v2.19.0
+    image: ghcr.io/mlflow/mlflow:v3.19.0
     profiles: ["lakehouse"]
+    # A database made by an older MLflow must be upgraded before the server accepts it.
+    # One web worker and no background job workers: the defaults run out of memory.
+    # By default MLflow accepts only localhost, so allow the name other containers use.
+    environment:
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"
     command:
-      - mlflow
-      - server
-      - --host=0.0.0.0
-      - --port=5001
-      - --backend-store-uri=sqlite:///mlflow/mlflow.db
-      - --default-artifact-root=/mlflow/artifacts
+      - sh
+      - -c
+      - |
+        if [ -f /mlflow/mlflow.db ]; then mlflow db upgrade sqlite:////mlflow/mlflow.db || exit 1; fi
+        exec mlflow server --host=0.0.0.0 --port=5001 --workers=1 \
+          --backend-store-uri=sqlite:////mlflow/mlflow.db --default-artifact-root=/mlflow/artifacts \
+          --allowed-hosts='localhost:*,127.0.0.1:*,mlflow:*'
     ports:
       - "127.0.0.1:5001:5001"
     volumes:
       - mlflow_data:/mlflow
-    mem_limit: 512m
+    mem_limit: 1g
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:5001/health')\""]
       interval: 15s
       timeout: 5s
       retries: 5
+      start_period: 90s
     restart: unless-stopped
 
   superset:
-    image: apache/superset:4.1.1
+    build: ./infra/superset
     profiles: ["lakehouse"]
+    # Create or upgrade Superset's own database first. Without it every page returns HTTP 500.
+    # The connection is in memory. Queries read /app/data/exports/gold/*.parquet.
+    command:
+      - sh
+      - -c
+      - |
+        superset db upgrade && superset init && \
+          superset set-database-uri --database_name "InfraPulse Gold" --uri "duckdb:///:memory:" && \
+          exec /usr/bin/run-server.sh
     environment:
-      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:-infrapulse_local_dev_secret_key}
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:?run bash tool/init_env.sh first}
       SUPERSET_LOAD_EXAMPLES: "no"
     ports:
       - "127.0.0.1:8088:8088"
     volumes:
       - ./data:/app/data:ro
       - superset_data:/app/superset_home
-    mem_limit: 768m
+    mem_limit: 1g
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:8088/health || exit 1"]
+      test: ["CMD-SHELL", "curl -f http://localhost:8088/login/ || exit 1"]
       interval: 20s
       timeout: 5s
       retries: 5
+      start_period: 180s
     restart: unless-stopped
 
   # ---------------------------------------------------------------------------
   # Tier 2 --profile observability (lean opt-in add-on, 100% wired to live telemetry):
-  # Marquez (OpenLineage) + OPA + Prometheus
+  # Marquez (OpenLineage) + Prometheus
   # ---------------------------------------------------------------------------
-  marquez:
-    image: marquezproject/marquez:0.50.0
+  # Runs once and exits. Postgres init scripts would skip volumes that already exist.
+  marquez-db:
+    image: pgvector/pgvector:pg17
     profiles: ["observability"]
     environment:
-      MARQUEZ_PORT: 5000
-      MARQUEZ_ADMIN_PORT: 5001
-      POSTGRES_HOST: postgres
-      POSTGRES_PORT: 5432
-      POSTGRES_DB: ${POSTGRES_DB:-infrapulse}
-      POSTGRES_USER: ${POSTGRES_USER:-infrapulse}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-infrapulse_local_dev}
-    ports:
-      - "127.0.0.1:5000:5000"
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-infrapulse}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?run bash tool/init_env.sh first}
+      PGDATABASE: ${POSTGRES_DB:-infrapulse}
+    command: ["sh", "-c", "psql -tAc \"SELECT 1 FROM pg_database WHERE datname = 'marquez'\" | grep -q 1 || createdb marquez"]
     depends_on:
       postgres:
         condition: service_healthy
+    healthcheck:
+      disable: true
+
+  marquez:
+    image: marquezproject/marquez:0.51.1
+    profiles: ["observability"]
+    environment:
+      MARQUEZ_CONFIG: /etc/marquez/marquez.yml
+      POSTGRES_USER: ${POSTGRES_USER:-infrapulse}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run bash tool/init_env.sh first}
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - ./infra/marquez/marquez.yml:/etc/marquez/marquez.yml:ro
+    depends_on:
+      marquez-db:
+        condition: service_completed_successfully
     mem_limit: 512m
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:5001/healthcheck || exit 1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:5001/healthcheck || wget -qO- http://localhost:5001/healthcheck || exit 1"]
       interval: 20s
       timeout: 5s
       retries: 5
-    restart: unless-stopped
-
-  opa:
-    image: openpolicyagent/opa:1.0.0
-    profiles: ["observability"]
-    command: ["run", "--server", "--addr=0.0.0.0:8181", "/policies"]
-    ports:
-      - "127.0.0.1:8181:8181"
-    volumes:
-      - ./policies/opa:/policies:ro
-    mem_limit: 256m
-    healthcheck:
-      test: ["CMD", "/opa", "eval", "--fail", "http.send({\"method\": \"GET\", \"url\": \"http://localhost:8181/health\"}).status_code == 200"] # The image has no shell
-      interval: 15s
-      timeout: 5s
-      retries: 5
+      start_period: 60s
     restart: unless-stopped
 
   prometheus:
-    image: prom/prometheus:v3.1.0
+    image: prom/prometheus:v3.17.0
     profiles: ["observability"]
     ports:
       - "127.0.0.1:9090:9090"
@@ -193,7 +198,6 @@ services:
     restart: unless-stopped
 
 volumes:
-  seaweedfs_data:
   postgres_data:
   mlflow_data:
   superset_data:

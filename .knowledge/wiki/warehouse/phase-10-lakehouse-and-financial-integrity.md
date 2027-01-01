@@ -1,8 +1,8 @@
 # Phase 10 lakehouse core and financial integrity
 
-> Sources: InfraPulse PH Phase 10 verification run, 2026-12-31
-> Raw: [Phase 10 lakehouse core and financial integrity verification receipt](../../raw/warehouse/2026-12-31-phase10-lakehouse-and-financial-integrity.md), [Phase 10 FOSS dependency receipt](../../raw/architecture/phase10-foss-deps-receipt.json)
-> Updated: 2026-12-31
+> Sources: InfraPulse PH Phase 10 verification run, 2026-12-31; repeatable builds check, 2027-01-01
+> Raw: [Phase 10 lakehouse core and financial integrity verification receipt](../../raw/warehouse/2026-12-31-phase10-lakehouse-and-financial-integrity.md), [Phase 10 FOSS dependency receipt](../../raw/architecture/phase10-foss-deps-receipt.json), [Repeatable builds receipt](../../raw/warehouse/2027-01-01-repeatable-builds.md)
+> Updated: 2027-01-01
 
 ## Overview
 
@@ -13,6 +13,13 @@ Phase 10 hardened InfraPulse PH's Tier 1 core (`CAP-11` and `CAP-12`) from plain
 - **ODCS YAML contract:** `contracts/bettergov_flood_control.odcs.yaml` (`infrapulse-bettergov-flood-control@1.0.0`) is the single source of required columns, `DECIMAL(18,2)` monetary types, and DQ SLA limits loaded by `src/infrapulse/contracts.py`.
 - **Exact `DECIMAL(18,2)` reconciliation:** Across all `9,855` real DPWH flood-control contracts, `SUM(bronze_parseable_abc_php)` (`563,276,984,063.20` PHP) and `SUM(bronze_parseable_cost_php)` (`547,603,497,105.14` PHP) reconcile to `SUM(silver) + SUM(quarantine)` with exact `0.00` PHP drift.
 - **AWAP staging swap:** Gold tables build in `gold_staging`, pass row-count and centavo conservation audits, and publish atomically. Any failed audit rolls back the transaction and preserves the prior valid Gold state.
+
+## Repeatable builds
+
+- **Batch identity:** The default batch ID and ingestion time come from the manifest's download time, if its hash matches the CSV. Building the same files twice gave identical row counts in every table except the run log. Without a matching manifest, the current time is used.
+- **Silver is the current file:** Each build replaces Silver, so projects that left the source or became invalid leave Silver and Gold. `silver_project_snapshots` keeps their history.
+- **Quality gate before publishing:** An enforced gate that fails leaves Silver, Gold, and history unchanged, and records the failed batch for triage. In a test on the full download, a quarantine rate of 10.15% stopped the build and the Gold total stayed at PHP 547,603,497,105.14. Dagster always enforces the gate.
+- **Published batch:** Exports read the last succeeded run in `meta_pipeline_runs`, because the newest batch may have failed.
 
 ## Delta Lake, Iceberg export, and dlt ingestion
 

@@ -11,6 +11,8 @@ from pathlib import Path
 
 import duckdb
 import pytest
+from alembic.autogenerate import compare_metadata
+from alembic.runtime.migration import MigrationContext
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, inspect
 from sqlalchemy.pool import NullPool
@@ -28,6 +30,7 @@ from infrapulse.search import (
     run_search_evaluation,
 )
 from infrapulse.stores import (
+    Base,
     EmbeddedReviewStore,
     EmbeddedSearchStore,
     PostgresReviewStore,
@@ -54,6 +57,12 @@ def test_alembic_upgrade_downgrade_and_reupgrade_sqlite(tmp_path: Path) -> None:
         check=False,
     )
     assert up.returncode == 0, up.stderr
+
+    # The migrations and the models must describe the same tables
+    engine = create_engine(url)
+    with engine.connect() as conn:
+        assert compare_metadata(MigrationContext.configure(conn), Base.metadata) == []
+    engine.dispose()
 
     engine = create_engine(url, future=True, poolclass=NullPool)
     tables = set(inspect(engine).get_table_names())

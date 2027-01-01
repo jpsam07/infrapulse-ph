@@ -63,6 +63,8 @@ class OdcsSlaSpec(BaseModel):
     warn_psgc_mismatch_pct: float = Field(default=2.0, ge=0.0, le=100.0)
     warn_cost_exceeds_abc_pct: float = Field(default=10.0, ge=0.0, le=100.0)
     financial_reconciliation_tolerance_php: Decimal = Field(default=Decimal("0.00"), ge=Decimal("0.00"))
+    max_project_count_change_pct: Decimal = Field(default=Decimal("5"), ge=Decimal("0"))
+    max_total_cost_change_pct: Decimal = Field(default=Decimal("10"), ge=Decimal("0"))
 
 
 class OdcsDataContract(BaseModel):
@@ -118,6 +120,9 @@ class SourceManifestEntry(BaseModel):
     bytes: int = Field(gt=0)
     records: int = Field(ge=0)
     date_range: str | None = None
+    version: str | None = None
+    total_contract_cost_php: Decimal | None = None
+    newest_edit_date: str | None = None
 
 
 class ProvenanceManifest(BaseModel):
@@ -128,6 +133,14 @@ class ProvenanceManifest(BaseModel):
 
     def missing_required_sources(self) -> list[str]:
         return [name for name in REQUIRED_MANIFEST_SOURCES if name not in self.sources]
+
+
+def read_manifest(raw_dir: Path) -> ProvenanceManifest | None:
+    """Return the manifest of the downloaded files, or None if it is missing or unreadable."""
+    try:
+        return ProvenanceManifest.model_validate_json((raw_dir / "manifest.json").read_bytes())
+    except (OSError, ValueError):
+        return None
 
 
 class DQSlaThresholds(BaseModel):

@@ -5,16 +5,25 @@ from __future__ import annotations
 import csv
 import datetime as dt
 import hashlib
+import io
 import json
+import re
+import tempfile
+import time
+from collections.abc import Callable
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
 import httpx
 
-BETTERGOV_CSV_URL = (
-    "https://raw.githubusercontent.com/bettergovph/bettergov/main/"
-    "src/pages/flood-control-projects/flood-control-projects.csv"
-)
+from infrapulse.contracts import validate_csv_schema
+from infrapulse.ingest_dlt import fetch_with_backoff
+from infrapulse.warehouse import parse_decimal
+
+BETTERGOV_CSV_PATH = "src/pages/flood-control-projects/flood-control-projects.csv"
+BETTERGOV_RAW_URL = "https://raw.githubusercontent.com/bettergovph/bettergov"
+BETTERGOV_COMMITS_URL = "https://api.github.com/repos/bettergovph/bettergov/commits"
 PSGC_REGIONS_URL = "https://psgc.gitlab.io/api/regions/"
 PSGC_PROVINCES_URL = "https://psgc.gitlab.io/api/provinces/"
 OPEN_METEO_ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
@@ -32,108 +41,152 @@ REGIONAL_HUBS: list[dict[str, Any]] = [
 ]
 
 
-def _sha256_bytes(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
+class SourceFetchError(RuntimeError):
+    """Raised when a source cannot be downloaded or is not the data it should be."""
 
 
-def fetch_all(
-    raw_dir: Path,
+def newest_edit_date(rows: list[dict[str, str]]) -> str | None:
+    """Return the newest EditDate (Unix ms) as an ISO date: the true age of the data."""
+    stamps = [int(v) for r in rows if (v := (r.get("EditDate") or "").strip()).isdigit()]
+    return dt.datetime.fromtimestamp(max(stamps) / 1000, dt.UTC).date().isoformat() if stamps else None
+
+
+def _latest_csv_commit(client: httpx.Client) -> str | None:
+    """Return the newest commit that changed the CSV. Best effort: hashes, not versions, decide what changed."""
+    try:
+        resp = client.get(BETTERGOV_COMMITS_URL, params={"path": BETTERGOV_CSV_PATH, "per_page": 1})
+        sha = str(resp.raise_for_status().json()[0]["sha"])
+    except (httpx.HTTPError, ValueError, LookupError, TypeError):
+        return None
+    return sha if re.fullmatch(r"[0-9a-f]{40}", sha) else None
+
+
+def _describe_csv(content: bytes) -> dict[str, Any]:
+    reader = csv.DictReader(io.StringIO(content.decode("utf-8", errors="replace"), newline=""))
+    validate_csv_schema(reader.fieldnames or [])
+    rows = list(reader)
+    if not rows:
+        raise ValueError("no rows")
+    total = sum((parse_decimal(r.get("ContractCost")) or Decimal(0) for r in rows), Decimal(0))
+    return {
+        "records": len(rows),
+        "total_contract_cost_php": f"{total:.2f}",
+        "newest_edit_date": newest_edit_date(rows),
+    }
+
+
+def _describe_psgc(content: bytes) -> dict[str, Any]:
+    places = json.loads(content)
+    if not isinstance(places, list) or not places or not all(isinstance(p, dict) and p.get("code") for p in places):
+        raise ValueError("expected a list of places with codes")
+    return {"records": len(places)}
+
+
+def _parse_hub_weather(content: bytes, hub: dict[str, Any], dates: list[str]) -> list[dict[str, Any]]:
+    daily = json.loads(content)["daily"]
+    columns = [daily[name] for name in ("time", "precipitation_sum", "rain_sum", "temperature_2m_max")]
+    if columns[0] != dates or any(len(column) != len(dates) or None in column for column in columns):
+        raise ValueError(f"expected a value for each of {len(dates)} days for {hub['hub_city']}")
+    return [
+        {
+            "region_key": hub["region_key"],
+            "hub_city": hub["hub_city"],
+            "weather_date": day,
+            "precipitation_mm": precipitation,
+            "rain_mm": rain,
+            "temp_max_c": temp_max,
+        }
+        for day, precipitation, rain, temp_max in zip(*columns, strict=True)
+    ]
+
+
+def replace_files(raw_dir: Path, files: dict[str, bytes]) -> None:
+    """Write every file beside its target first, so a full disk cannot leave a mix of old and new files."""
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=raw_dir, prefix=".fetch-") as staging:
+        for name, content in files.items():
+            (Path(staging) / name).write_bytes(content)
+        for name in files:
+            (Path(staging) / name).replace(raw_dir / name)
+
+
+def download_sources(
     start_date: str = "2021-01-01",
     end_date: str = "2024-12-31",
     timeout: float = 45.0,
-) -> dict[str, Any]:
-    """Download BetterGov CSV, PSA PSGC regions/provinces, and Open-Meteo daily rainfall."""
-    raw_dir.mkdir(parents=True, exist_ok=True)
-    manifest: dict[str, Any] = {
-        "fetched_at_utc": dt.datetime.now(dt.UTC).isoformat(),
-        "sources": {},
-    }
+    *,
+    transport: httpx.BaseTransport | None = None,
+    sleep_fn: Callable[[float], None] = time.sleep,
+) -> tuple[dict[str, bytes], dict[str, Any]]:
+    """Download every source and check that it parses. Return the files and their manifest without writing them."""
+    files: dict[str, bytes] = {}
+    sources: dict[str, dict[str, Any]] = {}
+    first_day = dt.date.fromisoformat(start_date)
+    days = (dt.date.fromisoformat(end_date) - first_day).days + 1
+    dates = [(first_day + dt.timedelta(days=n)).isoformat() for n in range(days)]
 
-    with httpx.Client(timeout=timeout, follow_redirects=True) as client:
-        # 1. BetterGov DPWH Flood Control Projects CSV
-        resp = client.get(BETTERGOV_CSV_URL)
-        resp.raise_for_status()
-        csv_bytes = resp.content
-        csv_path = raw_dir / "bettergov_flood_control.csv"
-        csv_path.write_bytes(csv_bytes)
-        with csv_path.open("r", encoding="utf-8", errors="replace", newline="") as fh:
-            row_count = sum(1 for _ in csv.reader(fh)) - 1
-        manifest["sources"]["bettergov_flood_control.csv"] = {
-            "url": BETTERGOV_CSV_URL,
-            "license": "MIT (bettergovph/bettergov; public DPWH / sumbongsapangulo.ph records)",
-            "sha256": _sha256_bytes(csv_bytes),
-            "bytes": len(csv_bytes),
-            "records": max(0, row_count),
-        }
+    with httpx.Client(timeout=timeout, follow_redirects=True, transport=transport) as client:
 
-        # 2. PSA PSGC Regions
-        resp = client.get(PSGC_REGIONS_URL)
-        resp.raise_for_status()
-        reg_bytes = resp.content
-        (raw_dir / "psgc_regions.json").write_bytes(reg_bytes)
-        manifest["sources"]["psgc_regions.json"] = {
-            "url": PSGC_REGIONS_URL,
-            "license": "Public Government Classification (PSA PSGC via psgc.gitlab.io)",
-            "sha256": _sha256_bytes(reg_bytes),
-            "bytes": len(reg_bytes),
-            "records": len(json.loads(reg_bytes)),
-        }
+        def download(url: str, **params: Any) -> bytes:
+            return fetch_with_backoff(
+                url, requester=lambda target: client.get(target, params=params or None), sleep_fn=sleep_fn
+            ).content
 
-        # 3. PSA PSGC Provinces
-        resp = client.get(PSGC_PROVINCES_URL)
-        resp.raise_for_status()
-        prov_bytes = resp.content
-        (raw_dir / "psgc_provinces.json").write_bytes(prov_bytes)
-        manifest["sources"]["psgc_provinces.json"] = {
-            "url": PSGC_PROVINCES_URL,
-            "license": "Public Government Classification (PSA PSGC via psgc.gitlab.io)",
-            "sha256": _sha256_bytes(prov_bytes),
-            "bytes": len(prov_bytes),
-            "records": len(json.loads(prov_bytes)),
-        }
-
-        # 4. Open-Meteo Historical Daily Rainfall for regional hubs
-        weather_records: list[dict[str, Any]] = []
-        for hub in REGIONAL_HUBS:
-            w_resp = client.get(
-                OPEN_METEO_ARCHIVE_URL,
-                params={
-                    "latitude": hub["lat"],
-                    "longitude": hub["lon"],
-                    "start_date": start_date,
-                    "end_date": end_date,
-                    "daily": "precipitation_sum,rain_sum,temperature_2m_max",
-                    "timezone": "Asia/Manila",
-                },
-            )
-            w_resp.raise_for_status()
-            payload = w_resp.json().get("daily", {})
-            dates = payload.get("time", [])
-            precips = payload.get("precipitation_sum", [])
-            rains = payload.get("rain_sum", [])
-            tmax = payload.get("temperature_2m_max", [])
-            for d_str, p_val, r_val, t_val in zip(dates, precips, rains, tmax, strict=False):
-                weather_records.append(
-                    {
-                        "region_key": hub["region_key"],
-                        "hub_city": hub["hub_city"],
-                        "weather_date": d_str,
-                        "precipitation_mm": p_val,
-                        "rain_mm": r_val,
-                        "temp_max_c": t_val,
-                    }
+        def rainfall() -> bytes:
+            records: list[dict[str, Any]] = []
+            for hub in REGIONAL_HUBS:
+                content = download(
+                    OPEN_METEO_ARCHIVE_URL,
+                    latitude=hub["lat"],
+                    longitude=hub["lon"],
+                    start_date=start_date,
+                    end_date=end_date,
+                    daily="precipitation_sum,rain_sum,temperature_2m_max",
+                    timezone="Asia/Manila",
                 )
+                records.extend(_parse_hub_weather(content, hub, dates))
+            return json.dumps(records, indent=2).encode("utf-8")
 
-        weather_bytes = json.dumps(weather_records, indent=2).encode("utf-8")
-        (raw_dir / "open_meteo_daily.json").write_bytes(weather_bytes)
-        manifest["sources"]["open_meteo_daily.json"] = {
-            "url": OPEN_METEO_ARCHIVE_URL,
-            "license": "CC BY 4.0 (Open-Meteo)",
-            "sha256": _sha256_bytes(weather_bytes),
-            "bytes": len(weather_bytes),
-            "records": len(weather_records),
-            "date_range": f"{start_date} to {end_date}",
-        }
+        def add(
+            name: str, url: str, license_name: str, get: Callable[[], bytes], describe: Callable[[bytes], dict[str, Any]]
+        ) -> None:
+            try:
+                content = get()
+                details = describe(content)
+            except (httpx.HTTPError, ValueError, LookupError, TypeError, AttributeError) as exc:
+                raise SourceFetchError(f"{name}: {type(exc).__name__}: {exc}") from exc
+            files[name] = content
+            sources[name] = {
+                "url": url,
+                "license": license_name,
+                "sha256": hashlib.sha256(content).hexdigest(),
+                "bytes": len(content),
+                **details,
+            }
 
-    (raw_dir / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-    return manifest
+        commit = _latest_csv_commit(client)
+        csv_url = f"{BETTERGOV_RAW_URL}/{commit or 'main'}/{BETTERGOV_CSV_PATH}"
+        add(
+            "bettergov_flood_control.csv",
+            csv_url,
+            "MIT (bettergovph/bettergov; public DPWH / sumbongsapangulo.ph records)",
+            lambda: download(csv_url),
+            lambda content: {"version": commit, **_describe_csv(content)},
+        )
+        for name, url in (("psgc_regions.json", PSGC_REGIONS_URL), ("psgc_provinces.json", PSGC_PROVINCES_URL)):
+            add(
+                name,
+                url,
+                "Public Government Classification (PSA PSGC via psgc.gitlab.io)",
+                lambda url=url: download(url),  # type: ignore[misc]
+                _describe_psgc,
+            )
+        add(
+            "open_meteo_daily.json",
+            OPEN_METEO_ARCHIVE_URL,
+            "CC BY 4.0 (Open-Meteo)",
+            rainfall,
+            lambda content: {"records": days * len(REGIONAL_HUBS), "date_range": f"{start_date} to {end_date}"},
+        )
+
+    return files, {"fetched_at_utc": dt.datetime.now(dt.UTC).isoformat(), "sources": sources}

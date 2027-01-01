@@ -73,10 +73,8 @@ def _problem_response(
     status: int,
     title: str,
     detail: str,
-    problem_type: str = "about:blank",
 ) -> JSONResponse:
     payload = ProblemDetail(
-        type=problem_type,
         title=title,
         status=status,
         detail=detail,
@@ -204,7 +202,6 @@ def create_app(
             status=exc.status_code,
             title="HTTP Error",
             detail=str(exc.detail),
-            problem_type=f"https://infrapulse.ph/errors/http-{exc.status_code}",
         )
 
     @app.exception_handler(RequestValidationError)
@@ -216,7 +213,6 @@ def create_app(
             status=422,
             title="Validation Error",
             detail=json.dumps(exc.errors(), default=str),
-            problem_type="https://infrapulse.ph/errors/validation-error",
         )
 
     @app.exception_handler(Exception)
@@ -227,7 +223,6 @@ def create_app(
             title="Internal Server Error",
             # The server log has the traceback. Exception text can hold paths, SQL, or credentials.
             detail="Unexpected server error.",
-            problem_type="https://infrapulse.ph/errors/internal-error",
         )
 
     @app.get("/health", tags=["Health"])

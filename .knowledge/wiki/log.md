@@ -125,3 +125,63 @@
 ## [2027-01-01] update | ADRs 0016 to 0018 accepted
 - Disposition: Updated
 - Updated: Accepted architecture decisions and layers
+
+## [2027-01-01] ingest | Tier 2 stack check
+- Disposition: Updated
+- Raw: raw/architecture/2027-01-01-tier-2-stack-check.md
+- Updated: Phase 11 orchestration, governance, IaC, and PySpark parity
+
+## [2027-01-01] ingest | Hardcoded values audit
+- Disposition: Updated
+- Raw: raw/architecture/2027-01-01-hardcoded-values-audit.md
+- Updated: Accepted architecture decisions and layers
+
+## [2027-01-01] ingest | Isolated stack check and volume backup
+- Disposition: Updated
+- Raw: raw/architecture/2027-01-01-isolated-stack-check.md
+- Updated: Phase 11 orchestration, governance, IaC, and PySpark parity
+
+## [2027-01-01] ingest | Production readiness audit
+- Disposition: Updated
+- Raw: raw/architecture/2027-01-01-production-readiness-audit.md
+- Updated: Phase 11 orchestration, governance, IaC, and PySpark parity
+- Updated: Philippine public data sources
+- Updated: index.md
+
+## [2027-01-01] ingest | Tier 2 wiring (ADR-0019)
+- Disposition: Updated
+- Raw: raw/architecture/2027-01-01-tier-2-wiring.md
+- Updated: Phase 11 orchestration, governance, IaC, and PySpark parity
+- Updated: Accepted architecture decisions and layers
+- Updated: index.md
+
+## [2027-01-01] ingest | Source stability and rate limits
+- Disposition: Updated
+- Raw: raw/datasets/2027-01-01-source-stability-and-rate-limits.md
+- Updated: Philippine public data sources
+- Updated: index.md
+
+## [2027-01-01] ingest | Repeatable builds
+- Disposition: Updated
+- Raw: raw/warehouse/2027-01-01-repeatable-builds.md
+- Updated: Phase 10 lakehouse core and financial integrity
+- Updated: index.md
+
+## [2027-01-01] ingest | Current numbers and data dates
+- Disposition: Updated
+- Raw: raw/product/2027-01-01-current-numbers-and-data-dates.md
+- Updated: Civic-ledger web application
+- Updated: Flood-control EDA data story (Region IV-B mismatches corrected from 33 to 32)
+- Updated: index.md
+
+## [2027-01-01] ingest | Automated public refresh
+- Disposition: Updated
+- Raw: raw/architecture/2027-01-01-automated-public-refresh.md
+- Updated: Phase 11 orchestration, governance, IaC, and PySpark parity
+- Updated: index.md
+
+## [2027-01-01] ingest | Dagster weekly refresh
+- Disposition: Updated
+- Raw: raw/architecture/2027-01-01-dagster-weekly-refresh.md
+- Updated: Phase 11 orchestration, governance, IaC, and PySpark parity
+- Updated: index.md

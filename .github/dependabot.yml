@@ -25,7 +25,7 @@ updates:
       github-actions:
         patterns: ["*"]
   - package-ecosystem: docker
-    directory: /
+    directories: ["/", "/infra/superset"]
     target-branch: dev
     schedule:
       interval: monthly

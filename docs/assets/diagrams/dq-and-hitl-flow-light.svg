@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 506" width="1280" height="506" role="img" aria-labelledby="dq-and-hitl-flow-light-title dq-and-hitl-flow-light-desc">
   <title id="dq-and-hitl-flow-light-title">Data Quality Gate, AWAP Rollback, and HITL AI Triage Control Flow</title>
-  <desc id="dq-and-hitl-flow-light-desc">Dual-lane control flow covering ODCS v3 schema checks, 7-rule DQ gate, AWAP atomic rollback, OpenLineage/OPA governance, 6-class AI triage, 4-trigger HITL queue with append-only audit log, and Hybrid Semantic Search.</desc>
+  <desc id="dq-and-hitl-flow-light-desc">Dual-lane control flow covering ODCS v3 schema checks, 7-rule DQ gate, AWAP atomic rollback, OpenLineage lineage and API key access, 6-class AI triage, 4-trigger HITL queue with append-only audit log, and Hybrid Semantic Search.</desc>
   <defs>
     <pattern id="dq-and-hitl-flow-light-dots" width="24" height="24" patternUnits="userSpaceOnUse">
       <circle cx="2" cy="2" r="1" fill="#E4E2DC"/>
@@ -58,9 +58,9 @@
     <rect x="966" y="152" width="266" height="114" rx="8" fill="#E6F4EA" stroke="#1E603A" stroke-width="1.4"/>
     <rect x="978" y="162" width="65" height="18" rx="3" fill="#1E603A"/>
     <text x="1010.5" y="174.5" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="9.5" font-weight="600" fill="#FFFFFF">LINEAGE</text>
-    <text x="978" y="198" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="13" font-weight="600" fill="#14171A">4. OpenLineage + OPA</text>
+    <text x="978" y="198" font-family="-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif" font-size="13" font-weight="600" fill="#14171A">4. Lineage + API key</text>
     <text x="978" y="216" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.2" fill="#4F565E">START / COMPLETE / FAIL</text>
-    <text x="978" y="231" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.0" fill="#697077">Rego RBAC + column masks</text>
+    <text x="978" y="231" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.0" fill="#697077">X-API-Key on reviews</text>
   </g>
   <path d="M 308 209 L 354 209" fill="none" stroke="#1B5E9E" stroke-width="1.6" marker-end="url(#dq-and-hitl-flow-light-arr-blue)"/>
   <path d="M 614 209 L 660 209" fill="none" stroke="#1B5E9E" stroke-width="1.6" marker-end="url(#dq-and-hitl-flow-light-arr-blue)"/>

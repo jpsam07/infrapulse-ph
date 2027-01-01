@@ -17,5 +17,5 @@ Every load-bearing number, ISO date, and direct quote in `wiki/` must appear ver
 Verify grounding mechanically with:
 
 ```bash
-python3 /Users/joaquinsamson/.agents/skills/karpathy-llm-wiki/scripts/check_evidence.py .knowledge
+python3 ~/.agents/skills/karpathy-llm-wiki/scripts/check_evidence.py .knowledge
 ```
