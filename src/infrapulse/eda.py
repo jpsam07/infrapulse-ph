@@ -961,7 +961,7 @@ def compute_eda_report(
                     MAX(share_pct) AS top1_share_pct
                 FROM c_share
                 GROUP BY 1, 2, 3, 4
-                ORDER BY local_hhi DESC, prov_projects DESC
+                ORDER BY local_hhi DESC, prov_projects DESC, province_reported, region_key
                 LIMIT 12
                 """,
                 [effective_min_projects],

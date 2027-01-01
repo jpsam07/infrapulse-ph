@@ -10,7 +10,7 @@ interface DataDatesProps {
 
 export function DataDates({ sourceLastEdited, refresh }: DataDatesProps) {
   const dates = [
-    { label: 'Source last edited', value: sourceLastEdited },
+    { label: 'Ledger source last edited', value: sourceLastEdited },
     { label: 'Last checked', value: refresh?.last_checked_at_utc },
     { label: 'Last published', value: refresh?.last_published_at_utc },
   ];

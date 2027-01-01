@@ -30,7 +30,7 @@ Open-Meteo's free plan allows 600 calls a minute. One download makes 8 requests 
 
 ## Source of unfinished contracts
 
-`bettergovph/dpwh-transparency-data` (Hugging Face, CC0) lists DPWH contracts in every status. The project pins revision `648ea96af4f7625d606fda0b78803917913a26b7` and its SHA-256 in `contracts/dpwh_contract_status.odcs.yaml`. The refresh downloads that file and checks it. `src/infrapulse/contract_status.py` loads it into tables of its own, and the dbt models `fct_contract_status` and `mart_contract_status_summary` serve them. No page shows them yet.
+`bettergovph/dpwh-transparency-data` (Hugging Face, CC0) lists DPWH contracts in every status. The project pins revision `648ea96af4f7625d606fda0b78803917913a26b7` and its SHA-256 in `contracts/dpwh_contract_status.odcs.yaml`. The refresh downloads that file and checks it. `src/infrapulse/contract_status.py` loads it into tables of its own, and the dbt models `fct_contract_status` and `mart_contract_status_summary` serve them. The site shows them in the Unfinished view.
 
 - **Selection:** `infraType` is `Flood Control and Drainage`. The `category` label is not safe, because 1,802 contracts moved to other labels between revisions.
 - **Unfinished contracts:** 6,723 ongoing, 829 for procurement, 136 terminated, and 118 not yet started.

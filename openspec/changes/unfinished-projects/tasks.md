@@ -20,9 +20,9 @@ Each code task starts with a failing test that uses real fixture rows and no net
 
 ## 4. Show the view
 
-- [ ] 4.1 Export the summary and the list, and verify the counts against Silver
-- [ ] 4.2 Add the "Unfinished" view with its limits, filters, and lazy loading, and verify it with browser tests that read the published file
-- [ ] 4.3 Check the wording, both themes, mobile, and the missing-file case, and verify WCAG 2.2 AA
+- [x] 4.1 Export the summary and the list, and verify the counts against Silver
+- [x] 4.2 Add the "Unfinished" view with its limits, filters, and lazy loading, and verify it with browser tests that read the published file
+- [x] 4.3 Check the wording, both themes, mobile, and the missing-file case, and verify WCAG 2.2 AA
 
 ## 5. Run it everywhere
 

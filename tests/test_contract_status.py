@@ -179,8 +179,21 @@ def test_ledger_tables_and_files_are_the_same_with_and_without_the_status_source
                 "SELECT status, sum(contract_count), sum(past_original_due_date_count), sum(reported_complete_count) "
                 "FROM main_dbt_marts.mart_contract_status_summary GROUP BY 1 ORDER BY 1",
             )
+            unfinished = exported[name].pop("unfinished.json")
+            assert sum(r["contract_count"] for r in unfinished["summary"]) == 15
+            listed = [dict(zip(unfinished["columns"], r, strict=True)) for r in unfinished["rows"]]
+            assert [r["contract_id"] for r in listed] == [
+                "15AI0441", "15HN0174", "16C00084", "18A00116", "21O00118", "22Z00014", "23G00057", "24A00428", "24GH0077", "25AA0473",
+            ]  # fmt: skip
+            assert sum(r["is_past_original_due_date"] for r in listed) == 4
+            assert unfinished["reference_date"] == "2025-10-27"
             assert summary == [
                 ("Completed", 5, 0, 0), ("For Procurement", 1, 0, 0), ("Not Yet Started", 2, 0, 0), ("On-Going", 5, 4, 2), ("Terminated", 2, 0, 0),
             ]  # fmt: skip
+            (raw_dir / STATUS_FILE_NAME).unlink()
+            build_warehouse(raw_dir, db_path)
+            _dbt_build(db_path, folder / "dbt")
+            export_bi_artifacts(db_path, folder / "exports", raw_dir=raw_dir, require_dbt=True)
+            assert not (folder / "exports" / "web" / "unfinished.json").exists(), "an old list must not stay published"
     assert ledger["with"] == ledger["without"]
     assert exported["with"] == exported["without"]

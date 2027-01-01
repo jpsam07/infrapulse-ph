@@ -197,3 +197,10 @@
 - Disposition: Updated
 - Raw: raw/warehouse/2027-01-01-contract-status-tables.md
 - Updated: Philippine public data sources
+
+## [2027-01-01] ingest | Unfinished view
+- Disposition: Updated
+- Raw: raw/product/2027-01-01-unfinished-view.md
+- Updated: Civic-ledger web application
+- Updated: Philippine public data sources
+- Updated: index.md

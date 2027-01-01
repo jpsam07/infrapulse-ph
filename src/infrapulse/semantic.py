@@ -20,6 +20,8 @@ REQUIRED_DBT_MARTS = (
     "mart_rainfall_vs_spend",
     "obt_flood_control_serving",
     "gold_verified_work_type_overrides",
+    "fct_contract_status",
+    "mart_contract_status_summary",
 )
 
 

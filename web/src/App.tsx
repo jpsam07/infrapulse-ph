@@ -23,6 +23,7 @@ import { StoryView } from './views/StoryView';
 
 const OverviewView = lazy(() => import('./views/OverviewView').then((m) => ({ default: m.OverviewView })));
 const ProjectsView = lazy(() => import('./views/ProjectsView').then((m) => ({ default: m.ProjectsView })));
+const UnfinishedView = lazy(() => import('./views/UnfinishedView').then((m) => ({ default: m.UnfinishedView })));
 const DataQualityView = lazy(() => import('./views/DataQualityView').then((m) => ({ default: m.DataQualityView })));
 const AiTriageView = lazy(() => import('./views/AiTriageView').then((m) => ({ default: m.AiTriageView })));
 
@@ -30,6 +31,7 @@ const NAV_TABS: { id: ActiveTab; label: string }[] = [
   { id: 'story', label: 'Story' },
   { id: 'overview', label: 'Overview' },
   { id: 'projects', label: 'Projects' },
+  { id: 'unfinished', label: 'Unfinished' },
   { id: 'dq', label: 'Data Quality' },
   { id: 'ai', label: 'ML & AI Lab' },
 ];
@@ -273,6 +275,7 @@ export function App() {
             {activeTab === 'projects' && (
               <ProjectsView projects={projects} initialFilter={projectsPreset} />
             )}
+            {activeTab === 'unfinished' && <UnfinishedView chartPalette={chartPalette} />}
             {activeTab === 'dq' && (
               <DataQualityView
                 dq={dq}

@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import duckdb
 
@@ -14,6 +16,32 @@ from infrapulse.contracts import (
     load_odcs_contract,
     load_pinned_status_source,
     read_manifest,
+)
+
+UNFINISHED_FILE_NAME = "unfinished.json"
+SUMMARY_COLUMNS = (
+    "status",
+    "region_key",
+    "contract_count",
+    "contract_cost_php",
+    "unknown_cost_count",
+    "past_original_due_date_count",
+    "past_due_and_unfinished_count",
+    "past_due_and_unfinished_cost_php",
+    "reported_complete_count",
+)
+LIST_COLUMNS = (
+    "contract_id",
+    "status",
+    "region_key",
+    "implementing_office",
+    "contractor",
+    "description",
+    "contract_cost_php",
+    "progress_pct",
+    "expiry_date",
+    "is_past_original_due_date",
+    "is_completed_in_ledger",
 )
 
 CREATE_TABLES_SQL = """
@@ -50,7 +78,7 @@ CREATE_TABLES_SQL = """
         status VARCHAR,
         description VARCHAR,
         region_key VARCHAR,
-        province_reported VARCHAR,
+        implementing_office VARCHAR,
         contractor VARCHAR,
         infra_year INTEGER,
         contract_cost_php DECIMAL(18, 2),
@@ -183,3 +211,24 @@ def _check_quarantine(con: duckdb.DuckDBPyConnection, receipt: dict[str, int]) -
             f"{STATUS_FILE_NAME}: {receipt['quarantined_rows']} of {receipt['bronze_rows']} contracts quarantined, "
             f"limit {limits.max_quarantine_rate_pct}% ({', '.join(f'{rule}: {n}' for rule, n in rules)})"
         )
+
+
+def export_unfinished_contracts(con: duckdb.DuckDBPyConnection, web_dir: Path, json_default: Callable[[Any], Any]) -> None:
+    """Write the file behind the Unfinished view from the dbt marts, or remove it when the source was not loaded."""
+    path = web_dir / UNFINISHED_FILE_NAME
+    summary = con.execute(f"SELECT {', '.join(SUMMARY_COLUMNS)} FROM main_dbt_marts.mart_contract_status_summary").fetchall()
+    if not summary:
+        path.unlink(missing_ok=True)
+        return
+    rows = con.execute(
+        f"SELECT {', '.join(LIST_COLUMNS)} FROM main_dbt_marts.fct_contract_status WHERE status <> 'Completed' ORDER BY contract_id"
+    ).fetchall()
+    pin = load_pinned_status_source()
+    payload = {
+        "source": {"repository": pin.repository, "revision": pin.revision, "license": pin.license},
+        "reference_date": pin.reference_date,
+        "summary": [dict(zip(SUMMARY_COLUMNS, row, strict=True)) for row in summary],
+        "columns": LIST_COLUMNS,
+        "rows": rows,
+    }
+    path.write_text(json.dumps(payload, separators=(",", ":"), default=json_default), encoding="utf-8")

@@ -59,5 +59,5 @@ Verified civic-ledger web app views, dual-theme accessibility, and visual archit
 
 | Article | Summary | Updated |
 |---|---|---|
-| [Civic-ledger web application](product/civic-ledger-web-app.md) | Static React/Leaflet/ECharts 5-view app (`Story`, `Overview` + choropleth, `Projects`, `DQ`, `ML & AI Lab`), Marimo WASM, WCAG 2.2 AA | 2027-01-01 |
+| [Civic-ledger web application](product/civic-ledger-web-app.md) | Static React/Leaflet/ECharts 6-view app (`Story`, `Overview` + choropleth, `Projects`, `Unfinished`, `DQ`, `ML & AI Lab`), Marimo WASM, WCAG 2.2 AA | 2027-01-01 |
 | [Phase 13 executive packaging, Archify diagrams, and vault sync](product/phase-13-executive-packaging-diagrams-and-vault.md) | Executive brief, Cloud-to-FOSS Rosetta Stone and FinOps TCO, 3-minute walkthrough, regenerated Archify HTML + 12 light/dark SVGs (zero Mermaid), and `tech-resources` Obsidian/Tufte sync | 2026-12-31 |

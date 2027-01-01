@@ -4,7 +4,7 @@ SELECT
     status,
     description,
     region_key,
-    province_reported,
+    implementing_office,
     contractor,
     infra_year,
     contract_cost_php,

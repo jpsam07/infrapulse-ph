@@ -38,6 +38,7 @@ schema:
       - {name: budget, logicalType: number, physicalType: DOUBLE}
       - {name: progress, logicalType: number, physicalType: DOUBLE}
       - {name: region, logicalType: string, physicalType: VARCHAR}
+      # Holds the implementing office, such as "Pangasinan 3rd DEO", and not a province
       - {name: province, logicalType: string, physicalType: VARCHAR}
       - {name: contractor, logicalType: string, physicalType: VARCHAR}
       - {name: infraYear, logicalType: string, physicalType: VARCHAR}
