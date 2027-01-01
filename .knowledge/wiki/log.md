@@ -173,3 +173,9 @@
 - Updated: Civic-ledger web application
 - Updated: Flood-control EDA data story (Region IV-B mismatches corrected from 33 to 32)
 - Updated: index.md
+
+## [2027-01-01] ingest | Automated public refresh
+- Disposition: Updated
+- Raw: raw/architecture/2027-01-01-automated-public-refresh.md
+- Updated: Phase 11 orchestration, governance, IaC, and PySpark parity
+- Updated: index.md

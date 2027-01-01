@@ -62,7 +62,7 @@ These are starting values: the source has not changed since monitoring began, so
 
 The published site already contains the manifest in `data/summary.json`. A new `data/refresh.json` adds the commit, the last check, the last publish, and up to 52 recent runs.
 
-On a no-op, the workflow takes the last site artifact, replaces only `refresh.json`, and deploys it. The artifact is used only if its own `refresh.json` matches the live one. Otherwise, or if it has expired, the workflow does a full build. Artifacts are kept for 90 days, and each weekly run makes a new one.
+On a no-op, the workflow takes the last site artifact, replaces only `refresh.json`, and deploys it. The artifact is used only if its own `refresh.json` matches the live one. Otherwise, or if it has expired, the workflow does a full build. The workflow keeps artifacts for 90 days, because the default for a Pages artifact is 1 day, and each weekly run makes a new one.
 
 - **Alternative, rebuild every week:** simplest, but it replaces verified output for no reason, and a no-op run would mean nothing.
 - **Alternative, commit each run to a branch:** gives permanent history, but lets a workflow write to the repository.

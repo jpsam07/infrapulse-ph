@@ -165,8 +165,27 @@ To roll back, revert the merge on a `fix/` branch and promote it the same way. F
 - **Symptom:** `infrapulse eval --check-baseline eval/baseline.json` reports `passed: false` (macro F1 or weighted F1 dropped by `> 0.01`).
 - **Triage:** Inspect `error_samples` in the eval output to see which taxonomy class regressed, fix the classifier logic or prompt, and confirm all 150 rows pass before updating `eval/baseline.json`.
 
-### 5. Weekly refresh or live-site check failure
+### 5. Data refresh failure
 
-- **Symptom:** The scheduled Pages workflow fails. GitHub emails the person who last edited its schedule.
-- **Impact:** A failure before the deploy step leaves the last good site online with older data.
-- **Triage:** If `infrapulse fetch` failed, check that the source URLs respond and re-run. The browser tests read their expected totals from the published files, so a changed total does not fail them. If one fails, a page shows something other than the data.
+- **Symptom:** An open issue labeled `data-refresh` names the failed step and links to the run. Later failures add comments, and the next good run closes it.
+- **Impact:** A failure before the deploy step leaves the last good site online with older data. After 14 days without a check, the site warns its visitors.
+- **Triage by failed step:**
+  - **Fetch, with old and new values in the issue:** The source changed more than the limits in `contracts/bettergov_flood_control.odcs.yaml` allow. [Review and accept it](#accept-a-large-source-change), or wait for the publisher to fix it.
+  - **Fetch, with another error:** Check that the URL in the error responds, then run the workflow again.
+  - **Browser tests:** They read their expected totals from the published files, so a changed total does not fail them. A page shows something other than the data.
+  - **Check the live site:** The new site is online, but a page is missing. Roll back as described above.
+
+#### Accept a large source change
+
+1. Download the file from the `url` in the source manifest, or from the publisher's repository. Check that the change is real.
+2. Run `shasum -a 256 <file>` and compare the result with the SHA-256 in the issue.
+3. On GitHub, open **Actions**, choose **Deploy Static Portfolio App (GitHub Pages)**, then **Run workflow** on `main`. Paste the SHA-256 and start it.
+
+The hash accepts only that exact file. If the source changes again before the run, the limits still apply. A release also stops at this check, so accept the change before you merge into `main`.
+
+#### Turn the weekly timer back on
+
+GitHub stops scheduled workflows after 60 days without repository activity. No issue opens, because nothing runs. The site's 14-day warning is the sign.
+
+1. Open **Actions**, choose the workflow, and select **Enable workflow**.
+2. Select **Run workflow** to check the sources now.

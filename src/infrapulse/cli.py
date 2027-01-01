@@ -120,6 +120,7 @@ def main() -> None:
     p_fetch.add_argument(
         "--allow-unreadable", action="store_true", help="Continue without comparing if the published data cannot be read"
     )
+    p_fetch.add_argument("--always-build", action="store_true", help="Ask for a new build even if nothing changed")
 
     p_build = sub.add_parser("build", help="Build DuckDB Bronze/Silver/Gold warehouse with DQ gate")
     p_build.add_argument("--raw-dir", type=Path, default=DEFAULT_RAW_DIR)
@@ -267,6 +268,7 @@ def main() -> None:
                 commit=args.commit,
                 accept_sha256=args.accept_sha256 or None,
                 allow_unreadable=args.allow_unreadable,
+                always_build=args.always_build,
             )
         except (SourceFetchError, ImplausibleChangeError, ValueError) as exc:
             raise SystemExit(f"infrapulse fetch FAILED, no file was changed. {exc}") from exc

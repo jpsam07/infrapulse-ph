@@ -63,6 +63,14 @@ def test_new_code_needs_a_build_without_new_sources(tmp_path: Path) -> None:
     assert result["manifest"]["fetched_at_utc"] == fetched_at
 
 
+def test_a_push_builds_even_if_nothing_changed(tmp_path: Path) -> None:
+    raw_dir, sources = tmp_path / "raw", Sources(tmp_path)
+    sources.refresh(raw_dir, tmp_path / "site", commit="a")
+    site = _publish(raw_dir, tmp_path / "site")
+    result = sources.refresh(raw_dir, site, commit="a", always_build=True)
+    assert result["build_needed"] and result["outcome"] == "published"
+
+
 def test_missing_run_record_needs_a_build(tmp_path: Path) -> None:
     raw_dir, sources = tmp_path / "raw", Sources(tmp_path)
     sources.refresh(raw_dir, tmp_path / "site")

@@ -28,9 +28,9 @@ Each code task starts with a failing test that uses real fixture rows and no net
 
 ## 5. Automate the public refresh
 
-- [ ] 5.1 Update the Pages workflow: compare first, reuse the site artifact on a no-op, move the timer to 02:17 UTC, stop cancelling running refreshes, and add job time limits
-- [ ] 5.2 Add the manual input for an accepted SHA-256, passed through an environment variable, and verify that invalid text is rejected
-- [ ] 5.3 Add the issue job, and verify first failure, repeated failure, and recovery against a fake `gh` command
+- [x] 5.1 Update the Pages workflow: compare first, reuse the site artifact on a no-op, move the timer to 02:17 UTC, stop cancelling running refreshes, and add job time limits
+- [x] 5.2 Add the manual input for an accepted SHA-256, passed through an environment variable, and verify that invalid text is rejected
+- [x] 5.3 Add the issue job, and verify first failure, repeated failure, and recovery against a fake `gh` command
 
 ## 6. Automate the self-hosted refresh
 

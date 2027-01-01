@@ -153,7 +153,9 @@ def test_exports_after_a_failed_gate_describe_the_published_batch(tmp_path: Path
     raw_dir, db_path = _good_build_then_bad_download(tmp_path)
     with pytest.raises(DQSlaViolationError):
         build_warehouse(raw_dir, db_path, enforce_sla=True)
-    export_bi_artifacts(db_path, tmp_path / "exports", raw_dir=raw_dir)
+    with pytest.raises(RuntimeError, match="last build"):  # These raw files are not the ones in Gold
+        export_bi_artifacts(db_path, tmp_path / "exports", raw_dir=raw_dir)
+    export_bi_artifacts(db_path, tmp_path / "exports")
     web = tmp_path / "exports" / "web"
     dq = json.loads((web / "dq.json").read_text(encoding="utf-8"))
     inventory = json.loads((web / "eda.json").read_text(encoding="utf-8"))["inventory"]

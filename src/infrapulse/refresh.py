@@ -121,6 +121,7 @@ def refresh_sources(
     commit: str | None = None,
     accept_sha256: str | None = None,
     allow_unreadable: bool = False,
+    always_build: bool = False,
     start_date: str = "2021-01-01",
     end_date: str = "2024-12-31",
     transport: httpx.BaseTransport | None = None,
@@ -162,7 +163,7 @@ def refresh_sources(
         manifest["fetched_at_utc"] = prior.fetched_at_utc
 
     sources_changed = old is None or _hashes(old) != _hashes(new)
-    build_needed = sources_changed or record is None or record.commit != commit
+    build_needed = always_build or sources_changed or record is None or record.commit != commit
     now = dt.datetime.now(dt.UTC).isoformat()
     run = RefreshRun(
         checked_at_utc=now,

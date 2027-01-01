@@ -62,6 +62,10 @@ def export_bi_artifacts(
 
     con = duckdb.connect(str(db_path), read_only=True)
     try:
+        last_run = con.execute("SELECT status FROM meta_pipeline_runs ORDER BY rowid DESC LIMIT 1").fetchone()
+        if raw_dir and last_run and last_run[0] != "SUCCEEDED":
+            # Publishing the details of files that are not in Gold would make the next refresh skip them
+            raise RuntimeError(f"The last build did not succeed, so Gold does not hold the files in {raw_dir}. Build again first.")
         relations = resolve_serving_relations(con, require_dbt=require_dbt)
         semantic_source = relations["semantic_source"]
         reg_rel = relations["regional_summary"]
