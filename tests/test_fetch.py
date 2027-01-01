@@ -81,6 +81,11 @@ class Sources:
         return self.refresh(raw_dir, raw_dir / "nothing-published")["manifest"]
 
 
+def _weather(day: str, value: float | None) -> httpx.Response:
+    columns = ("precipitation_sum", "rain_sum", "temperature_2m_max")
+    return httpx.Response(200, json={"daily": {"time": [day], **{column: [value] for column in columns}}})
+
+
 def _files(raw_dir: Path) -> dict[str, bytes]:
     return {p.name: p.read_bytes() for p in raw_dir.iterdir()}
 
@@ -202,6 +207,8 @@ def test_download_continues_without_a_version(tmp_path: Path, answer: httpx.Resp
     [
         ("open_meteo", [httpx.Response(503)] * 99, "open_meteo_daily.json"),
         ("open_meteo", [httpx.Response(200, json={"daily": {"time": []}})], "open_meteo_daily.json"),
+        ("open_meteo", [_weather("2024-07-01", None)], "open_meteo_daily.json"),
+        ("open_meteo", [_weather("1999-01-01", 62.5)], "open_meteo_daily.json"),
         ("regions", [httpx.Response(200, text="<html>Sorry</html>")], "psgc_regions.json"),
         ("provinces", [httpx.Response(200, json=[])], "psgc_provinces.json"),
         ("raw.githubusercontent", [httpx.Response(200, text="<html>Sorry</html>")], "bettergov_flood_control.csv"),

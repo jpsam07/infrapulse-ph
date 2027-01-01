@@ -82,11 +82,11 @@ def _describe_psgc(content: bytes) -> dict[str, Any]:
     return {"records": len(places)}
 
 
-def _parse_hub_weather(content: bytes, hub: dict[str, Any], days: int) -> list[dict[str, Any]]:
+def _parse_hub_weather(content: bytes, hub: dict[str, Any], dates: list[str]) -> list[dict[str, Any]]:
     daily = json.loads(content)["daily"]
     columns = [daily[name] for name in ("time", "precipitation_sum", "rain_sum", "temperature_2m_max")]
-    if any(len(column) != days for column in columns):
-        raise ValueError(f"expected {days} days for {hub['hub_city']}")
+    if columns[0] != dates or any(len(column) != len(dates) or None in column for column in columns):
+        raise ValueError(f"expected a value for each of {len(dates)} days for {hub['hub_city']}")
     return [
         {
             "region_key": hub["region_key"],
@@ -121,7 +121,9 @@ def download_sources(
     """Download every source and check that it parses. Return the files and their manifest without writing them."""
     files: dict[str, bytes] = {}
     sources: dict[str, dict[str, Any]] = {}
-    days = (dt.date.fromisoformat(end_date) - dt.date.fromisoformat(start_date)).days + 1
+    first_day = dt.date.fromisoformat(start_date)
+    days = (dt.date.fromisoformat(end_date) - first_day).days + 1
+    dates = [(first_day + dt.timedelta(days=n)).isoformat() for n in range(days)]
 
     with httpx.Client(timeout=timeout, follow_redirects=True, transport=transport) as client:
 
@@ -142,7 +144,7 @@ def download_sources(
                     daily="precipitation_sum,rain_sum,temperature_2m_max",
                     timezone="Asia/Manila",
                 )
-                records.extend(_parse_hub_weather(content, hub, days))
+                records.extend(_parse_hub_weather(content, hub, dates))
             return json.dumps(records, indent=2).encode("utf-8")
 
         def add(
