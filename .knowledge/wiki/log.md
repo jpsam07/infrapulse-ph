@@ -131,6 +131,11 @@
 - Raw: raw/architecture/2027-01-01-tier-2-stack-check.md
 - Updated: Phase 11 orchestration, governance, IaC, and PySpark parity
 
+## [2027-01-01] ingest | Hardcoded values audit
+- Disposition: Updated
+- Raw: raw/architecture/2027-01-01-hardcoded-values-audit.md
+- Updated: Accepted architecture decisions and layers
+
 ## [2027-01-01] ingest | Isolated stack check and volume backup
 - Disposition: Updated
 - Raw: raw/architecture/2027-01-01-isolated-stack-check.md

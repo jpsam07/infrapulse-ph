@@ -3,6 +3,9 @@
 # Runs as its own Compose project and deletes it afterwards, so your containers, volumes, and ./data stay untouched.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+# Throwaway secrets for this run. They take priority over .env.
+POSTGRES_PASSWORD="$(openssl rand -hex 32)" SUPERSET_SECRET_KEY="$(openssl rand -hex 32)"
+export POSTGRES_PASSWORD SUPERSET_SECRET_KEY
 
 export INFRAPULSE_API_KEY="${INFRAPULSE_API_KEY:-local-check-only}"
 compose() {

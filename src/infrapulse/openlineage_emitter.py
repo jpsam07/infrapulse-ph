@@ -14,7 +14,7 @@ import httpx
 from infrapulse.lineage import build_lineage_manifest
 
 OPENLINEAGE_SPEC_URL = "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
-OPENLINEAGE_PRODUCER = "https://github.com/infrapulse-ph/infrapulse"
+OPENLINEAGE_PRODUCER = "https://github.com/jpsam07/infrapulse-ph"
 SCHEMA_FACET_URL = "https://openlineage.io/spec/facets/1-1-1/SchemaDatasetFacet.json"
 COLUMN_LINEAGE_FACET_URL = "https://openlineage.io/spec/facets/1-2-0/ColumnLineageDatasetFacet.json"
 ERROR_FACET_URL = "https://openlineage.io/spec/facets/1-0-1/ErrorMessageRunFacet.json"
