@@ -87,14 +87,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Validate OpenTofu configuration
-        if: ${{ !cancelled() }}
-        run: |
-          docker run --rm -v "$PWD/infra/opentofu:/src:ro" --entrypoint sh ghcr.io/opentofu/opentofu:1.9.0 -c \
-            "cp -r /src /tmp/tofu && cd /tmp/tofu && tofu fmt -check && tofu init -backend=false -input=false && tofu validate"
-
-      - name: Start all nine services and use each one
-        if: ${{ !cancelled() }}
+      - name: Run the pipeline in the containers and check each service
         run: bash tool/check_stack.sh
 
   spark-parity:

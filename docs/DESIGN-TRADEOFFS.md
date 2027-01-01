@@ -1,6 +1,6 @@
 # Design tradeoffs: InfraPulse PH
 
-This document records the core engineering tradeoffs, rejected alternatives, failure modes, and scale-out paths behind InfraPulse PH. Formal architectural decisions live in [docs/adr/README.md](adr/README.md) (`ADR-0001` through `ADR-0018`).
+This document records the core engineering tradeoffs, rejected alternatives, failure modes, and scale-out paths behind InfraPulse PH. Formal architectural decisions live in [docs/adr/README.md](adr/README.md) (`ADR-0001` through `ADR-0019`).
 
 ## 1. DuckDB + partitioned Parquet vs PostgreSQL, BigQuery, or Spark
 
@@ -27,19 +27,21 @@ This document records the core engineering tradeoffs, rejected alternatives, fai
 
 ## 4. Right-sized Tier 2 Docker profiles vs container sprawl
 
-- **Decision:** Split Tier 2 Docker Compose into two focused profiles: `--profile lakehouse` (`SeaweedFS`, `PostgreSQL 17 + pgvector`, `Dagster`, `MLflow OSS`, `Apache Superset`, `FastAPI`) and `--profile observability` (`Marquez`, `OPA`, `Prometheus`). Remove unwired container theater (such as a standalone `Unity Catalog OSS` sidecar with no active catalog registration path).
-- **Why:** Every running container must take part in a real read or write path. Four do today: `FastAPI`, `PostgreSQL + pgvector` (`human_review_queue` and embeddings), `Dagster`, and `Prometheus` (FastAPI metrics).
-- **Not met yet:** The other five start and pass their checks, but the application does not use them from the containers:
+- **Decision:** Split Tier 2 Docker Compose into two focused profiles: `--profile lakehouse` (`PostgreSQL 17 + pgvector`, `Dagster`, `MLflow OSS`, `Apache Superset`, `FastAPI`) and `--profile observability` (`Marquez`, `Prometheus`). Remove any service the application does not use.
+- **Why:** Every running container must take part in a real read or write path. `tool/check_stack.sh` proves it in CI by running the pipeline on real fixture rows, then looking for what it left in each service:
 
-| Service | What is missing |
+| Service | Used for |
 |---|---|
-| `Marquez` | It receives lineage only when the warehouse is built, and the `Dagster` image cannot build it because `contracts/` is not copied in |
-| `MLflow OSS` | No container sets `MLFLOW_TRACKING_URI`, so runs go to a local file |
-| `Apache Superset` | No DuckDB driver. The driver for Superset 6.1 also cannot open the DuckDB 2 file this project writes, so it will need the Parquet exports |
-| `SeaweedFS` | No application code reads or writes it |
-| `OPA` | Its policies are tested, but the API does not call it |
+| `FastAPI` | Serves the Gold marts, search, and the review queue |
+| `PostgreSQL + pgvector` | `human_review_queue` and embeddings, with a schema managed by Alembic |
+| `Dagster` | Runs ingest, warehouse, dbt, Delta, exports, and the feature snapshot |
+| `MLflow OSS` | Records each feature snapshot run |
+| `Apache Superset` | Queries the exported Gold Parquet |
+| `Marquez` | Receives lineage from each warehouse build |
+| `Prometheus` | Scrapes the API |
 
-Each one will be connected to a real use or removed through an ADR.
+- **Removed:** `SeaweedFS`, `OpenTofu`, and `OPA`, because nothing used them ([ADR-0019](adr/0019-remove-seaweedfs-opentofu-and-opa.md)).
+- **Why Superset reads Parquet:** Its driver runs DuckDB 1.5, which cannot open the DuckDB 2 file this project writes. Parquet also avoids a file lock between a build and a dashboard.
 
 ## 5. Honest separation of Heuristics, Classical Tabular ML, Supervised NLP, and LLMs
 
@@ -57,12 +59,12 @@ Each one will be connected to a real use or removed through an ADR.
 
 ## 7. Production-readiness gates
 
-Production-grade here means the live static site plus a self-host kit that someone else can run safely, at `$0`. The project is not there yet: one of eight gates is met. A gate is met only when a command proves all of it.
+Production-grade here means the live static site plus a self-host kit that someone else can run safely, at `$0`. The project is not there yet: two of eight gates are met. A gate is met only when a command proves all of it.
 
 | Gate | Requirement | Status | Proven today | Still missing |
 |---|---|---|---|---|
-| **Truthful** | Every claim has a test or receipt, and every service has a real caller | Partly met | Point-in-time model evaluation and centavo reconciliation tests | Five idle services (section 4) |
-| **Reproducible** | A clean clone passes `make verify` offline, and the containers run the whole pipeline | Partly met | Offline tests run in CI on Python 3.11 and 3.15 | The containers cannot build the warehouse |
+| **Truthful** | Every claim has a test or receipt, and every service has a real caller | Partly met | Point-in-time model evaluation, centavo reconciliation tests, and a check that the pipeline used every service | A person has not checked the 150 AI-assigned labels |
+| **Reproducible** | A clean clone passes `make verify` offline, and the containers run the whole pipeline | Met | Offline tests run in CI on Python 3.11 and 3.15, and CI runs the whole pipeline twice in the containers with identical totals | |
 | **Scheduled** | The batch runs on a timer, retries, skips unchanged sources, and reports failures | Partly met | A weekly workflow is defined, and reruns are idempotent | It has not run on its timer yet. The live fetch has no retries, and changed source totals fail the browser tests |
 | **Recoverable** | Backup, restore, and rollback are tested | Not met | `make backup-volumes` archives the Docker volumes, and the [runbook](RUNBOOK.md) has restore and rollback steps | No automated restore test |
 | **Secure** | Keys, request limits, pinned dependencies, and scans for images and secrets | Partly met | API key (`ADR-0018`), locked dependencies, CodeQL, dependency audits, and GitHub secret scanning | No rate limit, image scan, or hash-pinned actions and images |

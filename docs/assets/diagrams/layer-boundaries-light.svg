@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1220 546" width="1220" height="546" role="img" aria-labelledby="layer-boundaries-light-title layer-boundaries-light-desc">
   <title id="layer-boundaries-light-title">InfraPulse PH Six-Layer Architecture Boundaries</title>
-  <desc id="layer-boundaries-light-desc">Strict six-layer ownership boundaries from public acquisition and ODCS/OPA/OpenTofu governance through DuckDB/Delta-rs/PySpark lakehouse, dbt/Dagster analytics, Applied AI/pgvector OLTP, and FastAPI/static web serving.</desc>
+  <desc id="layer-boundaries-light-desc">Strict six-layer ownership boundaries from public acquisition and ODCS/OpenLineage governance through DuckDB/Delta-rs/PySpark lakehouse, dbt/Dagster analytics, Applied AI/pgvector OLTP, and FastAPI/static web serving.</desc>
   <defs>
     <pattern id="layer-boundaries-light-dots" width="24" height="24" patternUnits="userSpaceOnUse">
       <circle cx="2" cy="2" r="1" fill="#E4E2DC"/>

@@ -43,8 +43,8 @@ curl -H "X-API-Key: $INFRAPULSE_API_KEY" http://127.0.0.1:8000/api/v1/review-que
 Docker Compose profiles. The first run writes random passwords and an API key to `.env`, which Git ignores:
 
 ```bash
-make lakehouse-up       # SeaweedFS, Postgres 17 + pgvector, Dagster, MLflow OSS, Apache Superset, FastAPI
-make observability-up   # Adds Marquez (OpenLineage), OPA, and Prometheus
+make lakehouse-up       # Postgres 17 + pgvector, Dagster, MLflow OSS, Apache Superset, FastAPI
+make observability-up   # Adds Marquez (OpenLineage) and Prometheus
 curl -f http://127.0.0.1:8000/health
 curl -f http://127.0.0.1:8000/ready
 ```
@@ -65,7 +65,7 @@ Superset also gets a new secret key. Users stay, but everyone must sign in again
 
 ### Check the whole stack
 
-Check that all nine services start and work together:
+Run the whole pipeline in the containers and check that it used every service:
 
 ```bash
 bash tool/check_stack.sh
@@ -79,7 +79,34 @@ Superset has no users at first. Create one, and enter the password when asked:
 docker compose exec superset superset fab create-admin
 ```
 
-The Superset image has no DuckDB driver, so it cannot read the warehouse file yet.
+### Build and explore data in the containers
+
+Download the sources once, then run `medallion_pipeline_job` from the Dagster page at `http://127.0.0.1:3000`, or from a terminal:
+
+```bash
+uv run infrapulse fetch
+docker compose exec dagster dagster job execute -m orchestration.dagster.definitions -j medallion_pipeline_job
+```
+
+In Superset, open SQL Lab and choose the `InfraPulse Gold` connection. It reads the exported Parquet files by path:
+
+```sql
+SELECT region_key, sum(contract_cost_php) FROM '/app/data/exports/gold/obt_flood_control_serving.parquet' GROUP BY 1
+```
+
+Lineage appears in Marquez and the feature snapshot run in MLflow. If either is down, the build continues and the log says so.
+
+On Linux, `tool/init_env.sh` sets `INFRAPULSE_USER` in `.env` so the containers can write to `data/` as you. If your `.env` is older, add the line yourself:
+
+```bash
+echo "INFRAPULSE_USER=$(id -u):$(id -g)" >> .env
+```
+
+### Database upgrades and the old SeaweedFS volume
+
+The API container applies database migrations before it starts, and keeps existing reviews. If a migration fails, the API does not start: read `docker compose logs api`, and restore the backup if needed.
+
+SeaweedFS was removed ([ADR-0019](adr/0019-remove-seaweedfs-opentofu-and-opa.md)). Nothing in this project stored files in it. If you did not either, delete its volume. Find its name with `docker volume ls`; it ends in `seaweedfs_data`.
 
 ### Back up before changing image versions
 

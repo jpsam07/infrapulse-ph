@@ -1,7 +1,7 @@
 # Phase 11 orchestration, governance, IaC, and PySpark parity
 
 > Sources: InfraPulse PH Phase 11 verification run, 2026-12-31
-> Raw: [Phase 11 orchestration, governance, IaC, PySpark parity, and chaos verification receipt](../../raw/architecture/2026-12-31-phase11-orchestration-governance-and-spark.md), [Phase 11 FOSS dependency receipt](../../raw/architecture/phase11-foss-deps-receipt.json), [Tier 2 stack check receipt](../../raw/architecture/2027-01-01-tier-2-stack-check.md), [Isolated stack check and volume backup receipt](../../raw/architecture/2027-01-01-isolated-stack-check.md), [Production readiness audit receipt](../../raw/architecture/2027-01-01-production-readiness-audit.md)
+> Raw: [Phase 11 orchestration, governance, IaC, PySpark parity, and chaos verification receipt](../../raw/architecture/2026-12-31-phase11-orchestration-governance-and-spark.md), [Phase 11 FOSS dependency receipt](../../raw/architecture/phase11-foss-deps-receipt.json), [Tier 2 stack check receipt](../../raw/architecture/2027-01-01-tier-2-stack-check.md), [Isolated stack check and volume backup receipt](../../raw/architecture/2027-01-01-isolated-stack-check.md), [Production readiness audit receipt](../../raw/architecture/2027-01-01-production-readiness-audit.md), [Tier 2 wiring receipt](../../raw/architecture/2027-01-01-tier-2-wiring.md)
 > Updated: 2027-01-01
 
 ## Overview
@@ -21,13 +21,15 @@ Phase 11 delivers `CAP-13` and `CAP-14` (`ADR-0010`, `ADR-0012`), adding Tier 2 
 - **API telemetry and Docker Compose:** `src/infrapulse/api.py` wraps requests in OpenTelemetry spans (`opentelemetry-api==1.46.2`, `opentelemetry-sdk==1.46.2`) and serves isolated-registry Prometheus `/metrics` (`prometheus-client==0.27.0`). `docker-compose.yml` splits opt-in Tier 2 services into `--profile lakehouse` (`seaweedfs`, `postgres` with `pgvector:pg17`, `api`, `dagster`, `mlflow`) and `--profile governance` (`unity-catalog`, `marquez`, `opa`, `prometheus`), verified via `docker compose --profile lakehouse --profile governance config`. `ADR-0013` later replaced the second profile with `--profile observability` (`marquez`, `opa`, `prometheus`) and removed `unity-catalog`.
 - **Chaos recovery:** `tests/test_chaos_recovery.py` verifies AWAP rollback on injected audit failure (with OpenLineage `FAIL` event), poison-pill quarantine isolation with `0.00` PHP drift, and idempotent retry recovery after a simulated Bronze crash.
 
-## Tier 2 stack check
+## Current Tier 2 state
 
-Until 2027-01-01 nothing had started the whole stack. Marquez could not connect to its database, and the SeaweedFS health check always failed. CI now runs `tool/check_stack.sh`, which starts all nine services and uses each one. The check runs as its own Compose project with throwaway volumes and removes itself, so it cannot upgrade or write to a real stack. `make backup-volumes` archives the real volumes before an image upgrade. Superset still has no DuckDB driver, so it cannot read the warehouse.
+`ADR-0019` removed SeaweedFS, OpenTofu, and OPA, so the sections above that describe them are history. The remaining services are all used by the application. `tool/check_stack.sh` proves it in CI: it runs `medallion_pipeline_job` twice in a throwaway Compose project, then finds the lineage in Marquez, the runs in MLflow, the totals in Superset, and a review in PostgreSQL.
 
-## Gaps between running and used
-
-Starting is not the same as being used. An audit on 2027-01-01 found that `SeaweedFS` and `OPA` have no caller in application code, no container receives `MLFLOW_TRACKING_URI`, and the container image lacks `contracts/`, which the warehouse build loads. Adding a driver would not fix Superset: the project writes DuckDB 2.0.1 files, and the driver for Superset 6.1.0 runs DuckDB 1.5.6. It can read the Parquet exports instead. Current gate status is in [DESIGN-TRADEOFFS.md](../../../docs/DESIGN-TRADEOFFS.md).
+- **Dagster needs 2 GB.** It uses 754 MB when idle and peaked at 1,365 MB on the full dataset. Under the old 768 MB limit the job was killed. Steps run in one process, because DuckDB allows one writer.
+- **A healthy page is not a working service.** Dagster's `/server_info` answered while no asset had ever loaded.
+- **Superset reads Parquet.** The project writes DuckDB 2.0.1 files, and the driver for Superset 6.1.0 runs DuckDB 1.5.6.
+- **Alembic owns the PostgreSQL schema.** The API container migrates before it starts. SQLite in Tier 1 still creates its own tables, and a test keeps both in step.
+- **Backups:** `make backup-volumes` archives the real volumes before an image upgrade.
 
 ## See also
 

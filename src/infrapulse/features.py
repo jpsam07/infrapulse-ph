@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+import logging
 import os
 import time
 import uuid
@@ -15,6 +16,8 @@ import duckdb
 import httpx
 from deltalake import DeltaTable
 from pydantic import BaseModel
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_MLFLOW_EXPERIMENT = "infrapulse-ph-applied-ai"
 
@@ -105,8 +108,9 @@ def log_mlflow_run(
                     json={"run_id": run_id, "status": "FINISHED", "end_time": int(time.time() * 1000)},
                 ).raise_for_status()
                 mode = "mlflow_http"
-        except Exception:
-            # Tier 1 resilience: never fail offline builds if Tier 2 MLflow server is absent.
+        except Exception as exc:
+            # A missing tracking server must not fail the build. The message can hold credentials, so log only the type.
+            logger.warning("MLflow is configured but did not record the run (%s). Kept a local receipt.", type(exc).__name__)
             mode = "offline_jsonl"
 
     receipt_path.parent.mkdir(parents=True, exist_ok=True)

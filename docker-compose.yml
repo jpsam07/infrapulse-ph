@@ -1,27 +1,10 @@
 # Secrets come from .env, which tool/init_env.sh creates. Nothing starts without them.
-# Ports bind to 127.0.0.1 because SeaweedFS, MLflow, Dagster, Marquez, OPA, and Prometheus have no login.
+# Ports bind to 127.0.0.1 because MLflow, Dagster, Marquez, and Prometheus have no login.
 services:
   # ---------------------------------------------------------------------------
   # Tier 2 --profile lakehouse (~2.5 to 3.0 GB RAM):
-  # SeaweedFS (S3, Apache-2.0) + PostgreSQL+pgvector + Dagster + FastAPI + MLflow OSS + Apache Superset
+  # PostgreSQL+pgvector + Dagster + FastAPI + MLflow OSS + Apache Superset
   # ---------------------------------------------------------------------------
-  seaweedfs:
-    image: chrislusf/seaweedfs:4.59
-    profiles: ["lakehouse"]
-    command: "server -ip.bind=0.0.0.0 -s3 -s3.port=8333 -master.volumeSizeLimitMB=256"
-    ports:
-      - "127.0.0.1:8333:8333"
-      - "127.0.0.1:9333:9333"
-    volumes:
-      - seaweedfs_data:/data
-    mem_limit: 512m
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9333/cluster/status || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-    restart: unless-stopped
-
   postgres:
     image: pgvector/pgvector:pg17
     profiles: ["lakehouse"]
@@ -46,6 +29,7 @@ services:
       context: .
       dockerfile: Dockerfile
     profiles: ["lakehouse"]
+    user: "${INFRAPULSE_USER:-infrapulse}" # On Linux, tool/init_env.sh sets the host user so files in ./data stay yours
     ports:
       - "127.0.0.1:8000:8000"
     environment:
@@ -54,6 +38,7 @@ services:
       INFRAPULSE_LLM_PROVIDER: ${INFRAPULSE_LLM_PROVIDER:-offline}
       INFRAPULSE_POSTGRES_DSN: postgresql+psycopg://${POSTGRES_USER:-infrapulse}:${POSTGRES_PASSWORD:?run bash tool/init_env.sh first}@postgres:5432/${POSTGRES_DB:-infrapulse}
       OPENLINEAGE_URL: ${OPENLINEAGE_URL:-http://marquez:5000}
+      MLFLOW_TRACKING_URI: http://mlflow:5001
     volumes:
       - ./data:/app/data
     depends_on:
@@ -74,6 +59,7 @@ services:
       args:
         UV_GROUPS: "--group postgres --group orchestration"
     profiles: ["lakehouse"]
+    user: "${INFRAPULSE_USER:-infrapulse}"
     command: ["dagster", "dev", "-h", "0.0.0.0", "-p", "3000", "-m", "orchestration.dagster.definitions"]
     ports:
       - "127.0.0.1:3000:3000"
@@ -82,10 +68,11 @@ services:
       INFRAPULSE_DB_PATH: /app/data/warehouse/infrapulse.duckdb
       INFRAPULSE_LAKEHOUSE_DIR: /app/data/lakehouse
       OPENLINEAGE_URL: ${OPENLINEAGE_URL:-http://marquez:5000}
+      MLFLOW_TRACKING_URI: http://mlflow:5001
     volumes:
       - ./data:/app/data
       - ./orchestration:/app/orchestration
-    mem_limit: 768m
+    mem_limit: 2g
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:3000/server_info')\""]
       interval: 20s
@@ -123,10 +110,17 @@ services:
     restart: unless-stopped
 
   superset:
-    image: apache/superset:6.1.0
+    build: ./infra/superset
     profiles: ["lakehouse"]
     # Create or upgrade Superset's own database first. Without it every page returns HTTP 500.
-    command: ["sh", "-c", "superset db upgrade && superset init && exec /usr/bin/run-server.sh"]
+    # The connection is in memory. Queries read /app/data/exports/gold/*.parquet.
+    command:
+      - sh
+      - -c
+      - |
+        superset db upgrade && superset init && \
+          superset set-database-uri --database_name "InfraPulse Gold" --uri "duckdb:///:memory:" && \
+          exec /usr/bin/run-server.sh
     environment:
       SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:?run bash tool/init_env.sh first}
       SUPERSET_LOAD_EXAMPLES: "no"
@@ -146,7 +140,7 @@ services:
 
   # ---------------------------------------------------------------------------
   # Tier 2 --profile observability (lean opt-in add-on, 100% wired to live telemetry):
-  # Marquez (OpenLineage) + OPA + Prometheus
+  # Marquez (OpenLineage) + Prometheus
   # ---------------------------------------------------------------------------
   # Runs once and exits. Postgres init scripts would skip volumes that already exist.
   marquez-db:
@@ -187,22 +181,6 @@ services:
       start_period: 60s
     restart: unless-stopped
 
-  opa:
-    image: openpolicyagent/opa:1.23.3
-    profiles: ["observability"]
-    command: ["run", "--server", "--addr=0.0.0.0:8181", "/policies"]
-    ports:
-      - "127.0.0.1:8181:8181"
-    volumes:
-      - ./policies/opa:/policies:ro
-    mem_limit: 256m
-    healthcheck:
-      test: ["CMD", "/opa", "eval", "--fail", "http.send({\"method\": \"GET\", \"url\": \"http://localhost:8181/health\"}).status_code == 200"] # The image has no shell
-      interval: 15s
-      timeout: 5s
-      retries: 5
-    restart: unless-stopped
-
   prometheus:
     image: prom/prometheus:v3.17.0
     profiles: ["observability"]
@@ -219,7 +197,6 @@ services:
     restart: unless-stopped
 
 volumes:
-  seaweedfs_data:
   postgres_data:
   mlflow_data:
   superset_data:

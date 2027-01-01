@@ -532,8 +532,7 @@ export interface SearchEvalBundle {
     monetary_precision: string;
     lakehouse_formats: string[];
     openlineage_spec: string;
-    opa_policy: string;
-    iac_provider: string;
+    api_access: string;
     oltp_vector_store: string;
     ml_tracking: string;
   };

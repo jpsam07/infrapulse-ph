@@ -11,7 +11,7 @@ import duckdb
 import pytest
 
 from infrapulse.warehouse import build_warehouse
-from tests.test_phase10_lakehouse import _write_psgc_and_weather
+from tests.raw_fixtures import write_psgc_and_weather
 
 FIXTURE_PATH = Path("tests/fixtures/phase10_two_snapshot_real_rows.json")
 
@@ -19,7 +19,7 @@ FIXTURE_PATH = Path("tests/fixtures/phase10_two_snapshot_real_rows.json")
 def _write_raw_dir(tmp_path: Path, rows: list[dict[str, object]]) -> Path:
     fixture = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
     raw_dir = tmp_path / "raw"
-    _write_psgc_and_weather(raw_dir)
+    write_psgc_and_weather(raw_dir)
     with (raw_dir / "bettergov_flood_control.csv").open("w", encoding="utf-8", newline="") as fh:
         writer = csv.DictWriter(fh, fieldnames=fixture["headers"])
         writer.writeheader()

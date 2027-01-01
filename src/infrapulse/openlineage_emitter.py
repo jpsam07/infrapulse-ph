@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import logging
 import os
 import uuid
 from pathlib import Path
@@ -12,6 +13,8 @@ from typing import Any, Literal
 import httpx
 
 from infrapulse.lineage import build_lineage_manifest
+
+logger = logging.getLogger(__name__)
 
 OPENLINEAGE_SPEC_URL = "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent"
 OPENLINEAGE_PRODUCER = "https://github.com/jpsam07/infrapulse-ph"
@@ -213,9 +216,9 @@ class OpenLineageEmitter:
             if not endpoint.endswith("/api/v1/lineage"):
                 endpoint = f"{endpoint}/api/v1/lineage"
             try:
-                httpx.post(endpoint, json=event, timeout=self.http_timeout_seconds)
-            except Exception:
-                # Best-effort Tier 2 telemetry: never abort pipeline execution if Marquez is offline
-                pass
+                httpx.post(endpoint, json=event, timeout=self.http_timeout_seconds).raise_for_status()
+            except Exception as exc:
+                # Lineage must not stop the pipeline. The message can hold credentials, so log only the type.
+                logger.warning("Marquez is configured but did not accept a lineage event (%s).", type(exc).__name__)
 
         return event

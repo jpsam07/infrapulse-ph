@@ -147,3 +147,10 @@
 - Updated: Phase 11 orchestration, governance, IaC, and PySpark parity
 - Updated: Philippine public data sources
 - Updated: index.md
+
+## [2027-01-01] ingest | Tier 2 wiring (ADR-0019)
+- Disposition: Updated
+- Raw: raw/architecture/2027-01-01-tier-2-wiring.md
+- Updated: Phase 11 orchestration, governance, IaC, and PySpark parity
+- Updated: Accepted architecture decisions and layers
+- Updated: index.md

@@ -12,7 +12,6 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from infrapulse.stores.base import (
-    Base,
     HumanReviewQueueRow,
     ProjectEmbeddingRow,
     ReviewAuditEvent,
@@ -47,9 +46,6 @@ class PostgresReviewStore:
         assert self._session_factory is not None
         return self._session_factory
 
-    def ensure_schema(self) -> None:
-        Base.metadata.create_all(self._get_engine())
-
     def enqueue(
         self,
         item: TriageInput,
@@ -57,7 +53,6 @@ class PostgresReviewStore:
         *,
         actor: str = "api_triage",
     ) -> str:
-        self.ensure_schema()
         review_id = f"rev-{uuid.uuid4().hex[:12]}"
         audit_id = f"aud-{uuid.uuid4().hex[:12]}"
         now_ts = dt.datetime.now(dt.UTC).replace(tzinfo=None)
@@ -105,7 +100,6 @@ class PostgresReviewStore:
         limit: int = 50,
         offset: int = 0,
     ) -> list[ReviewQueueItem]:
-        self.ensure_schema()
         stmt = select(HumanReviewQueueRow).order_by(HumanReviewQueueRow.created_at.desc())
         if status:
             stmt = stmt.where(HumanReviewQueueRow.status == status)
@@ -121,7 +115,6 @@ class PostgresReviewStore:
         *,
         actor: str = "human_reviewer",
     ) -> ReviewQueueItem | None:
-        self.ensure_schema()
         now_ts = dt.datetime.now(dt.UTC).replace(tzinfo=None)
         audit_id = f"aud-{uuid.uuid4().hex[:12]}"
         with self._get_session_factory().begin() as session:
@@ -165,7 +158,6 @@ class PostgresReviewStore:
         *,
         limit: int = 100,
     ) -> list[ReviewAuditEvent]:
-        self.ensure_schema()
         stmt = select(ReviewAuditLogRow).order_by(ReviewAuditLogRow.recorded_at.asc())
         if review_id:
             stmt = stmt.where(ReviewAuditLogRow.review_id == review_id)
@@ -185,7 +177,6 @@ class PostgresReviewStore:
             ]
 
     def pending_count(self) -> int:
-        self.ensure_schema()
         with Session(self._get_engine()) as session:
             val = session.scalar(
                 select(func.count()).select_from(HumanReviewQueueRow).where(HumanReviewQueueRow.status == "pending")
@@ -213,24 +204,6 @@ class PostgresSearchStore:
         assert self._session_factory is not None
         return self._session_factory
 
-    def ensure_schema(self) -> None:
-        engine = self._get_engine()
-        with engine.begin() as conn:
-            conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
-        Base.metadata.create_all(engine)
-        with engine.begin() as conn:
-            conn.execute(
-                text(
-                    f"ALTER TABLE project_embeddings ADD COLUMN IF NOT EXISTS embedding_vec vector({self.embedding_dim})"
-                )
-            )
-            conn.execute(
-                text(
-                    "CREATE INDEX IF NOT EXISTS ix_project_embeddings_vec_hnsw "
-                    "ON project_embeddings USING hnsw (embedding_vec vector_cosine_ops)"
-                )
-            )
-
     def upsert_documents(
         self,
         docs: Sequence[SearchDocument],
@@ -238,7 +211,6 @@ class PostgresSearchStore:
         *,
         provider: str,
     ) -> int:
-        self.ensure_schema()
         now_ts = dt.datetime.now(dt.UTC).replace(tzinfo=None)
         count = 0
         with self._get_session_factory().begin() as session:
@@ -273,7 +245,6 @@ class PostgresSearchStore:
         return count
 
     def count_documents(self) -> int:
-        self.ensure_schema()
         with Session(self._get_engine()) as session:
             val = session.scalar(select(func.count()).select_from(ProjectEmbeddingRow))
             return int(val or 0)
@@ -283,7 +254,6 @@ class PostgresSearchStore:
         *,
         region_key: str | None = None,
     ) -> list[tuple[SearchDocument, list[float]]]:
-        self.ensure_schema()
         stmt = select(ProjectEmbeddingRow).order_by(ProjectEmbeddingRow.contract_id.asc())
         if region_key:
             stmt = stmt.where(ProjectEmbeddingRow.region_key == region_key)
