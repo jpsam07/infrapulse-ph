@@ -7,7 +7,7 @@ services:
   seaweedfs:
     image: chrislusf/seaweedfs:4.59
     profiles: ["lakehouse"]
-    command: "server -s3 -s3.port=8333 -master.volumeSizeLimitMB=256"
+    command: "server -ip.bind=0.0.0.0 -s3 -s3.port=8333 -master.volumeSizeLimitMB=256"
     ports:
       - "127.0.0.1:8333:8333"
       - "127.0.0.1:9333:9333"
@@ -15,7 +15,7 @@ services:
       - seaweedfs_data:/data
     mem_limit: 512m
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:9333/cluster/status || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9333/cluster/status || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -95,28 +95,37 @@ services:
   mlflow:
     image: ghcr.io/mlflow/mlflow:v3.19.0
     profiles: ["lakehouse"]
+    # A database made by an older MLflow must be upgraded before the server accepts it.
+    # One web worker and no background job workers: the defaults run out of memory.
+    # By default MLflow accepts only localhost, so allow the name other containers use.
+    environment:
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"
     command:
-      - mlflow
-      - server
-      - --host=0.0.0.0
-      - --port=5001
-      - --backend-store-uri=sqlite:///mlflow/mlflow.db
-      - --default-artifact-root=/mlflow/artifacts
+      - sh
+      - -c
+      - |
+        if [ -f /mlflow/mlflow.db ]; then mlflow db upgrade sqlite:////mlflow/mlflow.db || exit 1; fi
+        exec mlflow server --host=0.0.0.0 --port=5001 --workers=1 \
+          --backend-store-uri=sqlite:////mlflow/mlflow.db --default-artifact-root=/mlflow/artifacts \
+          --allowed-hosts='localhost:*,127.0.0.1:*,mlflow:*'
     ports:
       - "127.0.0.1:5001:5001"
     volumes:
       - mlflow_data:/mlflow
-    mem_limit: 512m
+    mem_limit: 1g
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:5001/health')\""]
       interval: 15s
       timeout: 5s
       retries: 5
+      start_period: 90s
     restart: unless-stopped
 
   superset:
     image: apache/superset:6.1.0
     profiles: ["lakehouse"]
+    # Create or upgrade Superset's own database first. Without it every page returns HTTP 500.
+    command: ["sh", "-c", "superset db upgrade && superset init && exec /usr/bin/run-server.sh"]
     environment:
       SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:-infrapulse_local_dev_secret_key}
       SUPERSET_LOAD_EXAMPLES: "no"
@@ -125,40 +134,56 @@ services:
     volumes:
       - ./data:/app/data:ro
       - superset_data:/app/superset_home
-    mem_limit: 768m
+    mem_limit: 1g
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:8088/health || exit 1"]
+      test: ["CMD-SHELL", "curl -f http://localhost:8088/login/ || exit 1"]
       interval: 20s
       timeout: 5s
       retries: 5
+      start_period: 180s
     restart: unless-stopped
 
   # ---------------------------------------------------------------------------
   # Tier 2 --profile observability (lean opt-in add-on, 100% wired to live telemetry):
   # Marquez (OpenLineage) + OPA + Prometheus
   # ---------------------------------------------------------------------------
+  # Runs once and exits. Postgres init scripts would skip volumes that already exist.
+  marquez-db:
+    image: pgvector/pgvector:pg17
+    profiles: ["observability"]
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-infrapulse}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-infrapulse_local_dev}
+      PGDATABASE: ${POSTGRES_DB:-infrapulse}
+    command: ["sh", "-c", "psql -tAc \"SELECT 1 FROM pg_database WHERE datname = 'marquez'\" | grep -q 1 || createdb marquez"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+
   marquez:
     image: marquezproject/marquez:0.51.1
     profiles: ["observability"]
     environment:
-      MARQUEZ_PORT: 5000
-      MARQUEZ_ADMIN_PORT: 5001
-      POSTGRES_HOST: postgres
-      POSTGRES_PORT: 5432
-      POSTGRES_DB: ${POSTGRES_DB:-infrapulse}
+      MARQUEZ_CONFIG: /etc/marquez/marquez.yml
       POSTGRES_USER: ${POSTGRES_USER:-infrapulse}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-infrapulse_local_dev}
     ports:
       - "127.0.0.1:5000:5000"
+    volumes:
+      - ./infra/marquez/marquez.yml:/etc/marquez/marquez.yml:ro
     depends_on:
-      postgres:
-        condition: service_healthy
+      marquez-db:
+        condition: service_completed_successfully
     mem_limit: 512m
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:5001/healthcheck || exit 1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:5001/healthcheck || wget -qO- http://localhost:5001/healthcheck || exit 1"]
       interval: 20s
       timeout: 5s
       retries: 5
+      start_period: 60s
     restart: unless-stopped
 
   opa:

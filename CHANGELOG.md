@@ -4,6 +4,19 @@ All notable changes to InfraPulse PH are documented here. Entries are grouped by
 
 ## [Unreleased]
 
+### Changed
+- **Dependencies:** Python 3.15 in the Docker images, FastAPI 0.170, Vite 8, TypeScript 7, MLflow 3, Superset 6, SeaweedFS 4, and newer Marquez, OPA, and Prometheus.
+- **CI:** Starts and uses all nine containers (`tool/check_stack.sh`), and also runs the tests on the Python version the images ship. The check uses throwaway volumes and host ports, so it can run beside a real stack.
+
+### Added
+- **Backups:** `make backup-volumes` archives the Tier 2 Docker volumes before an image upgrade. The runbook has the restore steps.
+
+### Fixed
+- **MLflow:** Runs one worker without background jobs, since version 3 ran out of memory. Existing databases are upgraded on start.
+- **Superset:** Sets up its database on start. The login page returned HTTP 500 while the health check passed.
+- **Marquez:** Uses its own database and the configured login. It could never connect before.
+- **SeaweedFS:** The health check reaches the server. It always failed before.
+
 ## [2.2.0] - 2027-01-01
 
 ### Security
