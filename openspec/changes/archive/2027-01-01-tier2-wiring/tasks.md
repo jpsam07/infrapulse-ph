@@ -31,9 +31,9 @@
 
 ## 6. Run on Linux
 
-- [ ] 6.1 Run `api` and `dagster` as the host user on Linux, and verify in CI that both write to a mounted folder and the host user owns the files
+- [x] 6.1 Run `api` and `dagster` as the host user on Linux, and verify in CI that both write to a mounted folder and the host user owns the files
 
 ## 7. Finish
 
 - [x] 7.1 Update the runbook, architecture, tradeoffs, glossary, changelog, tracks, and wiki, and verify the docs and evidence checks pass
-- [ ] 7.2 Run `make verify` and `tool/check_stack.sh`, and verify both pass locally and in CI
+- [x] 7.2 Run `make verify` and `tool/check_stack.sh`, and verify both pass locally and in CI
