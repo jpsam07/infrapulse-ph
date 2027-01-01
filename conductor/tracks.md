@@ -2,6 +2,8 @@
 
 Each entry records what was true when that phase shipped. Later phases replaced some numbers, and docs named here that no longer exist were merged into the current [docs](../docs/).
 
+Next work follows [production-grade-prompt.md](production-grade-prompt.md), one approved phase at a time.
+
 - [x] **Milestone 1 (Verified):** Live real-data fetcher (BetterGov DPWH CSV, PSA PSGC, Open-Meteo), DuckDB Bronze/Silver/Gold star schema, 7-rule Data Quality Gate + quarantine, idempotent rerun and failure-recovery tests.
 - [x] **Phase 1 (Verified):** Agent harness (`AGENTS.md`, thin shims, root docs), Karpathy LLM Wiki (`.knowledge/`), and automated doc/promotion policy gate scripts.
 - [x] **Phase 2 (Verified):** Architectural alignment (`/grill-with-docs`), ADRs `0001` to `0005` in `docs/adr/`, `GLOSSARY.md` updates, and `DESIGN.md`.

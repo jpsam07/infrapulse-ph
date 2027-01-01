@@ -135,3 +135,10 @@
 - Disposition: Updated
 - Raw: raw/architecture/2027-01-01-isolated-stack-check.md
 - Updated: Phase 11 orchestration, governance, IaC, and PySpark parity
+
+## [2027-01-01] ingest | Production readiness audit
+- Disposition: Updated
+- Raw: raw/architecture/2027-01-01-production-readiness-audit.md
+- Updated: Phase 11 orchestration, governance, IaC, and PySpark parity
+- Updated: Philippine public data sources
+- Updated: index.md

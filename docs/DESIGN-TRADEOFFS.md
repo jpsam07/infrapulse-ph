@@ -1,6 +1,6 @@
 # Design tradeoffs: InfraPulse PH
 
-This document records the core engineering tradeoffs, rejected alternatives, failure modes, and scale-out paths behind InfraPulse PH. Formal architectural decisions live in [docs/adr/README.md](adr/README.md) (`ADR-0001` through `ADR-0015`).
+This document records the core engineering tradeoffs, rejected alternatives, failure modes, and scale-out paths behind InfraPulse PH. Formal architectural decisions live in [docs/adr/README.md](adr/README.md) (`ADR-0001` through `ADR-0018`).
 
 ## 1. DuckDB + partitioned Parquet vs PostgreSQL, BigQuery, or Spark
 
@@ -27,8 +27,19 @@ This document records the core engineering tradeoffs, rejected alternatives, fai
 
 ## 4. Right-sized Tier 2 Docker profiles vs container sprawl
 
-- **Decision:** Split Tier 2 Docker Compose into two focused, end-to-end wired profiles: `--profile lakehouse` (`SeaweedFS`, `PostgreSQL 17 + pgvector`, `Dagster`, `MLflow OSS`, `Apache Superset`, `FastAPI`) and `--profile observability` (`Marquez`, `OPA`, `Prometheus`). Remove unwired container theater (such as a standalone `Unity Catalog OSS` sidecar with no active catalog registration path).
-- **Why:** Every running container must participate in a real read/write path. `Apache Superset` queries governed Gold exports, `PostgreSQL + pgvector` stores `human_review_queue` and embeddings, `Dagster` orchestrates `2018-2025` partitioned builds, and `Marquez`/`Prometheus` consume live OpenLineage and FastAPI OTLP/metrics traffic.
+- **Decision:** Split Tier 2 Docker Compose into two focused profiles: `--profile lakehouse` (`SeaweedFS`, `PostgreSQL 17 + pgvector`, `Dagster`, `MLflow OSS`, `Apache Superset`, `FastAPI`) and `--profile observability` (`Marquez`, `OPA`, `Prometheus`). Remove unwired container theater (such as a standalone `Unity Catalog OSS` sidecar with no active catalog registration path).
+- **Why:** Every running container must take part in a real read or write path. Four do today: `FastAPI`, `PostgreSQL + pgvector` (`human_review_queue` and embeddings), `Dagster`, and `Prometheus` (FastAPI metrics).
+- **Not met yet:** The other five start and pass their checks, but the application does not use them from the containers:
+
+| Service | What is missing |
+|---|---|
+| `Marquez` | It receives lineage only when the warehouse is built, and the `Dagster` image cannot build it because `contracts/` is not copied in |
+| `MLflow OSS` | No container sets `MLFLOW_TRACKING_URI`, so runs go to a local file |
+| `Apache Superset` | No DuckDB driver. The driver for Superset 6.1 also cannot open the DuckDB 2 file this project writes, so it will need the Parquet exports |
+| `SeaweedFS` | No application code reads or writes it |
+| `OPA` | Its policies are tested, but the API does not call it |
+
+Each one will be connected to a real use or removed through an ADR.
 
 ## 5. Honest separation of Heuristics, Classical Tabular ML, Supervised NLP, and LLMs
 
@@ -44,12 +55,19 @@ This document records the core engineering tradeoffs, rejected alternatives, fai
 - **Decision (`ADR-0005`, `ADR-0007`):** Publish compact Gold JSON (`~1.2 MB` gzipped) for instant `$0` static hosting on GitHub Pages alongside a live FastAPI `/api/v1` service (`docs/openapi.json`, RFC 7807 errors) for local and Docker use, and compile `notebooks/01_flood_control_story.py` to browser-executed Marimo WASM (`--mode run --show-code`).
 - **Why:** Free PaaS dynos impose cold-start sleep delays; DuckDB-WASM ships a `~30 MB` binary on first load. Static Gold JSON gives sub-50ms filtering over all `9,855` rows today; above `~50,000` rows, the frontend switches cleanly to paginated `/api/v1/projects` queries.
 
-## 7. Honest production-readiness scorecard
+## 7. Production-readiness gates
 
-| Dimension | Production-grade today | What enterprise multi-tenant scale adds |
-|---|---|---|
-| **Ingestion & contracts** | SHA-256 manifests, ODCS v3 YAML, Pydantic v2 `SchemaDriftError`, `dlt` incremental merge + DLQ | Managed CDC connectors, Confluent/Glue schema registry |
-| **Storage & semantic layer** | Exact `DECIMAL(18,2)` DuckDB, AWAP atomic swaps, `delta-rs` + `compact_and_vacuum()`, `dbt-duckdb` (`61/61` checks, OBT + SCD2 + cumulative) | Cloud object storage (S3/GCS), multi-writer MPP warehouse (Snowflake/ClickHouse/Trino) |
-| **Data quality & observability** | 7-rule DQ gate, quarantine DLQ, `meta_dq_runs` SLA enforcement, runtime OpenLineage v2, OTel spans, Prometheus `/metrics`, chaos tests | Managed alerting (PagerDuty/Slack), SLO burn-rate dashboards, distributed tracing collector |
-| **Applied ML & AI governance** | Chronological out-of-time ML eval, automated leakage guard, subgroup slices, cost-matrix `tau*`, additive drivers, PSI/KS drift, 3-tier classification, Reverse ETL overrides, full-corpus search eval | Scheduled retraining triggers, shadow model routing, human-reviewer inter-annotator agreement tracking |
-| **Security & API** | Typed FastAPI `/api/v1`, RFC 7807 errors, OPA Rego RBAC/masking policies, prompt-injection guard, zero committed secrets | OAuth2/OIDC SSO, API gateway rate limiting and WAF, KMS secret rotation |
+Production-grade here means the live static site plus a self-host kit that someone else can run safely, at `$0`. The project is not there yet: one of eight gates is met. A gate is met only when a command proves all of it.
+
+| Gate | Requirement | Status | Proven today | Still missing |
+|---|---|---|---|---|
+| **Truthful** | Every claim has a test or receipt, and every service has a real caller | Partly met | Point-in-time model evaluation and centavo reconciliation tests | Five idle services (section 4) |
+| **Reproducible** | A clean clone passes `make verify` offline, and the containers run the whole pipeline | Partly met | Offline tests run in CI on Python 3.11 and 3.15 | The containers cannot build the warehouse |
+| **Scheduled** | The batch runs on a timer, retries, skips unchanged sources, and reports failures | Partly met | A weekly workflow is defined, and reruns are idempotent | It has not run on its timer yet. The live fetch has no retries, and changed source totals fail the browser tests |
+| **Recoverable** | Backup, restore, and rollback are tested | Not met | `make backup-volumes` archives the Docker volumes, and the [runbook](RUNBOOK.md) has restore and rollback steps | No automated restore test |
+| **Secure** | Keys, request limits, pinned dependencies, and scans for images and secrets | Partly met | API key (`ADR-0018`), locked dependencies, CodeQL, dependency audits, and GitHub secret scanning | No rate limit, image scan, or hash-pinned actions and images |
+| **Observable** | Structured logs, traces that reach somewhere, and tested alerts | Not met | Prometheus scrapes the API | Traces are created but not exported. No alert rules |
+| **Tested** | Browser tests run before `dev` merges, with coverage and page-size limits | Partly met | Python, dbt, browser, and WCAG 2.2 AA tests | Browser tests run only for releases. No coverage or page-size limit |
+| **Free** | No paid account or card needed to run, test, or host | Met | CI and the live site use public data and no paid keys | |
+
+Out of scope: several tenants, high availability, single sign-on, and a publicly hosted API.

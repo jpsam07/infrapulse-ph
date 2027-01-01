@@ -1,7 +1,7 @@
 # Phase 11 orchestration, governance, IaC, and PySpark parity
 
 > Sources: InfraPulse PH Phase 11 verification run, 2026-12-31
-> Raw: [Phase 11 orchestration, governance, IaC, PySpark parity, and chaos verification receipt](../../raw/architecture/2026-12-31-phase11-orchestration-governance-and-spark.md), [Phase 11 FOSS dependency receipt](../../raw/architecture/phase11-foss-deps-receipt.json), [Tier 2 stack check receipt](../../raw/architecture/2027-01-01-tier-2-stack-check.md), [Isolated stack check and volume backup receipt](../../raw/architecture/2027-01-01-isolated-stack-check.md)
+> Raw: [Phase 11 orchestration, governance, IaC, PySpark parity, and chaos verification receipt](../../raw/architecture/2026-12-31-phase11-orchestration-governance-and-spark.md), [Phase 11 FOSS dependency receipt](../../raw/architecture/phase11-foss-deps-receipt.json), [Tier 2 stack check receipt](../../raw/architecture/2027-01-01-tier-2-stack-check.md), [Isolated stack check and volume backup receipt](../../raw/architecture/2027-01-01-isolated-stack-check.md), [Production readiness audit receipt](../../raw/architecture/2027-01-01-production-readiness-audit.md)
 > Updated: 2027-01-01
 
 ## Overview
@@ -24,6 +24,10 @@ Phase 11 delivers `CAP-13` and `CAP-14` (`ADR-0010`, `ADR-0012`), adding Tier 2 
 ## Tier 2 stack check
 
 Until 2027-01-01 nothing had started the whole stack. Marquez could not connect to its database, and the SeaweedFS health check always failed. CI now runs `tool/check_stack.sh`, which starts all nine services and uses each one. The check runs as its own Compose project with throwaway volumes and removes itself, so it cannot upgrade or write to a real stack. `make backup-volumes` archives the real volumes before an image upgrade. Superset still has no DuckDB driver, so it cannot read the warehouse.
+
+## Gaps between running and used
+
+Starting is not the same as being used. An audit on 2027-01-01 found that `SeaweedFS` and `OPA` have no caller in application code, no container receives `MLFLOW_TRACKING_URI`, and the container image lacks `contracts/`, which the warehouse build loads. Adding a driver would not fix Superset: the project writes DuckDB 2.0.1 files, and the driver for Superset 6.1.0 runs DuckDB 1.5.6. It can read the Parquet exports instead. Current gate status is in [DESIGN-TRADEOFFS.md](../../../docs/DESIGN-TRADEOFFS.md).
 
 ## See also
 
