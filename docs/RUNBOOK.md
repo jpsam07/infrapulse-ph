@@ -40,7 +40,7 @@ export INFRAPULSE_API_KEY="$(openssl rand -hex 32)"
 curl -H "X-API-Key: $INFRAPULSE_API_KEY" http://127.0.0.1:8000/api/v1/review-queue
 ```
 
-Docker Compose profiles:
+Docker Compose profiles. The first run writes random passwords and an API key to `.env`, which Git ignores:
 
 ```bash
 make lakehouse-up       # SeaweedFS, Postgres 17 + pgvector, Dagster, MLflow OSS, Apache Superset, FastAPI
@@ -48,6 +48,22 @@ make observability-up   # Adds Marquez (OpenLineage), OPA, and Prometheus
 curl -f http://127.0.0.1:8000/health
 curl -f http://127.0.0.1:8000/ready
 ```
+
+Calling `docker compose` directly needs the same file, so run `bash tool/init_env.sh` first.
+
+### Replace the old default passwords
+
+Stacks created before this change use a password that was published in this repository. `tool/init_env.sh` stops when it finds one. Give the existing database the new password from `.env`, then start as usual:
+
+```bash
+docker compose --profile lakehouse up -d --wait postgres
+(. ./.env && echo "ALTER USER CURRENT_USER PASSWORD '$POSTGRES_PASSWORD'" | docker compose exec -T postgres sh -c 'psql -q -U "$POSTGRES_USER" -d "$POSTGRES_DB"')
+make lakehouse-up
+```
+
+Superset also gets a new secret key. Users stay, but everyone must sign in again, and passwords saved in Superset database connections must be entered again.
+
+### Check the whole stack
 
 Check that all nine services start and work together:
 

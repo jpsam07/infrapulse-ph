@@ -29,6 +29,8 @@ def _():
 @app.cell(hide_code=True)
 def _(html, json, mo):
     ECHARTS_CDN_URL = "https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js"
+    # The browser refuses the file if its contents change. Update this with the version.
+    ECHARTS_INTEGRITY = "sha384-C2iskrW/uPW46KzOjrvJIQo4YkV8lkD+QS0CrDN18IIPIpT/g2USu8bTP3nvmIAD"
 
     def render_echarts_card(
         *,
@@ -116,7 +118,7 @@ def _(html, json, mo):
     <div class="subtitle">{html.escape(subtitle)}</div>
     <div id="chart" class="chart-box" role="img" aria-label="{html.escape(aria_label)}"></div>
   </div>
-  <script src="{ECHARTS_CDN_URL}"></script>
+  <script src="{ECHARTS_CDN_URL}" integrity="{ECHARTS_INTEGRITY}" crossorigin="anonymous"></script>
   <script>
     (function () {{
       var el = document.getElementById("chart");

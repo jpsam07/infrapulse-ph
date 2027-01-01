@@ -2,6 +2,9 @@
 # Start every Tier 2 container and use each service once. Needs Docker with about 3 GB of free memory.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+# Throwaway secrets for this run. They take priority over .env.
+POSTGRES_PASSWORD="$(openssl rand -hex 32)" SUPERSET_SECRET_KEY="$(openssl rand -hex 32)"
+export POSTGRES_PASSWORD SUPERSET_SECRET_KEY
 
 export INFRAPULSE_API_KEY="${INFRAPULSE_API_KEY:-local-check-only}"
 compose() { docker compose --profile lakehouse --profile observability "$@"; }

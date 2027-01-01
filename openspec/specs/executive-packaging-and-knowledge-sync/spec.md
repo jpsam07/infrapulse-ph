@@ -34,7 +34,7 @@ The system SHALL regenerate light/dark SVG diagrams under `docs/assets/diagrams/
 - **THEN** updated light/dark SVGs and interactive Archify HTML files include `CAP-11` through `CAP-16` components, maintain accessible titles/descriptions and readable contrast, and zero ```` ```mermaid ```` blocks exist in `docs/`, `README.md`, or `CAPABILITY-MAP.md`
 
 ### Requirement: Synchronized project memory and tech-resources Obsidian/Tufte study vault
-The system SHALL update `.knowledge/raw/`, `.knowledge/wiki/`, `.knowledge/wiki/index.md`, `.knowledge/wiki/log.md`, `CAPABILITY-MAP.md`, and `conductor/tracks.md`, and SHALL synchronize public-only InfraPulse PH architectural notes and Tufte `/teach` lessons/cheat sheets into `/Users/joaquinsamson/Dev/tech-resources/vault/` without leaking private repository data or exceeding the 500-line startup budget.
+The system SHALL update `.knowledge/raw/`, `.knowledge/wiki/`, `.knowledge/wiki/index.md`, `.knowledge/wiki/log.md`, `CAPABILITY-MAP.md`, and `conductor/tracks.md`, and SHALL synchronize public-only InfraPulse PH architectural notes and Tufte `/teach` lessons/cheat sheets into the separate `tech-resources/vault/` without leaking private repository data or exceeding the 500-line startup budget.
 
 #### Scenario: Knowledge integrity, evidence checks, and startup budget pass after sync
 - **WHEN** `bash tool/check_docs.sh`, `bash tool/check_promotion_policy.sh`, `openspec validate --all --strict`, `uv run pytest -v`, and `check_evidence.py .knowledge` run

@@ -25,12 +25,14 @@ full-refresh:
 	uv run infrapulse export-bi --require-dbt
 
 lakehouse-up:
+	bash tool/init_env.sh
 	docker compose --profile lakehouse up -d
 
 lakehouse-down:
 	docker compose --profile lakehouse --profile observability down
 
 observability-up:
+	bash tool/init_env.sh
 	docker compose --profile lakehouse --profile observability up -d
 
 spark-test:
