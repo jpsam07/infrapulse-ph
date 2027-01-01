@@ -185,3 +185,10 @@
 - Raw: raw/architecture/2027-01-01-dagster-weekly-refresh.md
 - Updated: Phase 11 orchestration, governance, IaC, and PySpark parity
 - Updated: index.md
+
+## [2027-01-01] ingest | DPWH status source
+- Disposition: Updated, and corrects the claim that ongoing contracts have no due dates
+- Raw: raw/datasets/2027-01-01-dpwh-status-source.md
+- Updated: Philippine public data sources
+- Updated: Accepted architecture decisions and layers
+- Updated: index.md

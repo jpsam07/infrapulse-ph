@@ -13,11 +13,12 @@ from typing import Any
 import httpx
 import pytest
 
-from infrapulse.contracts import ProvenanceManifest
+from infrapulse.contracts import PinnedSource, ProvenanceManifest, load_pinned_status_source
 from infrapulse.fetch import SourceFetchError, newest_edit_date
 from infrapulse.ingest_dlt import fetch_with_backoff
 from infrapulse.refresh import refresh_sources
 from tests.raw_fixtures import FIXTURE_TWO_SNAPSHOT, write_psgc_and_weather
+from tests.status_fixture import status_parquet
 
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
 NOW = 1_798_788_400.0
@@ -37,7 +38,13 @@ class Sources:
         self.csv = text.getvalue().encode()
         self.rows = fixture["snapshot_1"]
         weather = json.loads((seed / "open_meteo_daily.json").read_text(encoding="utf-8"))[0]
+        status = status_parquet(seed / "status.parquet").read_bytes()
+        self.pin: PinnedSource = load_pinned_status_source().model_copy(
+            update={"sha256": hashlib.sha256(status).hexdigest(), "bytes": len(status)}
+        )
         self.bodies: dict[str, Any] = {
+            "huggingface.co/api": json.dumps({"sha": self.pin.revision}).encode(),
+            f"resolve/{self.pin.revision}": status,
             "api.github.com": json.dumps([{"sha": COMMIT}]).encode(),
             "raw.githubusercontent.com": self.csv,
             "regions": (seed / "psgc_regions.json").read_bytes(),
@@ -72,6 +79,7 @@ class Sources:
             published,
             start_date="2024-07-01",
             end_date="2024-07-01",
+            status_source=self.pin,
             transport=httpx.MockTransport(self.reply),
             sleep_fn=self.sleeps.append,
             **options,
@@ -152,7 +160,7 @@ def test_connection_error_is_retried() -> None:
     assert response is not None and calls == 2 and len(sleeps) == 1
 
 
-@pytest.mark.parametrize("source", ["raw.githubusercontent", "regions", "provinces", "open_meteo"])
+@pytest.mark.parametrize("source", ["raw.githubusercontent", "regions", "provinces", "open_meteo", "resolve"])
 def test_download_retries_every_source(tmp_path: Path, source: str) -> None:
     sources = Sources(tmp_path, **{source: [httpx.Response(503)]})
     sources.fetch(tmp_path / "raw")

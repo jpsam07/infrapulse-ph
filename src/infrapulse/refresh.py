@@ -15,9 +15,23 @@ from typing import Any, Literal
 import httpx
 from pydantic import BaseModel, Field
 
-from infrapulse.contracts import ProvenanceManifest, load_odcs_contract, read_manifest
-from infrapulse.fetch import SourceFetchError, download_sources, replace_files
-from infrapulse.ingest_dlt import fetch_with_backoff
+from infrapulse.contracts import (
+    STATUS_FILE_NAME,
+    PinnedSource,
+    ProvenanceManifest,
+    load_odcs_contract,
+    load_pinned_status_source,
+    read_manifest,
+)
+from infrapulse.fetch import (
+    SourceFetchError,
+    describe_pinned,
+    download_pinned,
+    download_sources,
+    newest_revision,
+    replace_files,
+)
+from infrapulse.ingest_dlt import fetch_with_backoff, sha256_file
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +51,7 @@ class RefreshRun(BaseModel):
     commit: str | None = None
     accepted_sha256: str | None = None
     checks_not_run: list[str] = Field(default_factory=list)
+    newer_status_revision: str | None = None
 
 
 class RefreshRecord(BaseModel):
@@ -91,6 +106,8 @@ def _compare(old: ProvenanceManifest | None, new: ProvenanceManifest) -> tuple[d
     problems: dict[str, list[str]] = {}
     not_run: list[str] = []
     for name, entry in new.sources.items():
+        if name == STATUS_FILE_NAME:
+            continue  # Changes only with its data contract, which a person reviews
         prior = old.sources.get(name) if old else None
         records = prior.records if prior else None
         checks: list[tuple[str, Any, Any, bool]]
@@ -124,6 +141,7 @@ def refresh_sources(
     always_build: bool = False,
     start_date: str = "2021-01-01",
     end_date: str = "2024-12-31",
+    status_source: PinnedSource | None = None,
     transport: httpx.BaseTransport | None = None,
     sleep_fn: Callable[[float], None] = time.sleep,
 ) -> dict[str, Any]:
@@ -145,7 +163,9 @@ def refresh_sources(
                 raise
             logger.warning("Continuing without comparing: %s", exc)
 
+    pin = status_source or load_pinned_status_source()
     files, manifest = download_sources(start_date, end_date, transport=transport, sleep_fn=sleep_fn)
+    manifest["sources"][STATUS_FILE_NAME] = describe_pinned(pin)
     new = ProvenanceManifest.model_validate(manifest)
     problems, not_run = _compare(old, new)
     accepted = [name for name in problems if new.sources[name].sha256 == accept_sha256]
@@ -164,6 +184,14 @@ def refresh_sources(
 
     sources_changed = old is None or _hashes(old) != _hashes(new)
     build_needed = always_build or sources_changed or record is None or record.commit != commit
+    status_file = raw_dir / STATUS_FILE_NAME
+    # The pin says whether this large file changed, so a run without a build does not need it
+    if build_needed and not (status_file.is_file() and sha256_file(status_file) == pin.sha256):
+        files[STATUS_FILE_NAME] = download_pinned(pin, transport=transport, sleep_fn=sleep_fn)
+    newest = newest_revision(pin, transport=transport)
+    if newest is None:
+        not_run.append(f"{STATUS_FILE_NAME}: newest revision")
+
     now = dt.datetime.now(dt.UTC).isoformat()
     run = RefreshRun(
         checked_at_utc=now,
@@ -171,6 +199,7 @@ def refresh_sources(
         commit=commit,
         accepted_sha256=accept_sha256 if accepted else None,
         checks_not_run=not_run,
+        newer_status_revision=newest if newest != pin.revision else None,
     )
     new_record = RefreshRecord(
         last_checked_at_utc=now,

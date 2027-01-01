@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 from collections.abc import Sequence
 from decimal import Decimal
 from functools import lru_cache
@@ -22,6 +23,10 @@ REQUIRED_MANIFEST_SOURCES: tuple[str, ...] = (
     "psgc_provinces.json",
     "open_meteo_daily.json",
 )
+
+
+STATUS_CONTRACT_PATH = DEFAULT_ODCS_CONTRACT_PATH.with_name("dpwh_contract_status.odcs.yaml")
+STATUS_FILE_NAME = "dpwh_transparency_details.parquet"
 
 
 class SchemaDriftError(ValueError):
@@ -67,6 +72,27 @@ class OdcsSlaSpec(BaseModel):
     max_total_cost_change_pct: Decimal = Field(default=Decimal("10"), ge=Decimal("0"))
 
 
+class OdcsCustomProperty(BaseModel):
+    """One named value in an ODCS YAML contract."""
+
+    property: str = Field(min_length=1)
+    value: Any
+
+
+class PinnedSource(BaseModel):
+    """One reviewed revision of a published file, and the date its records describe."""
+
+    repository: str = Field(pattern=r"^[\w.-]+/[\w.-]+$")
+    revision: str = Field(pattern=r"^[0-9a-f]{40}$")
+    path: str = Field(min_length=1)
+    license: str = Field(min_length=1)
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    bytes: int = Field(gt=0)
+    records: int = Field(gt=0)
+    reference_date: dt.date
+    statuses: tuple[str, ...] = Field(min_length=1)
+
+
 class OdcsDataContract(BaseModel):
     """Versioned Open Data Contract Standard (ODCS v3) contract."""
 
@@ -79,6 +105,7 @@ class OdcsDataContract(BaseModel):
     domain: str = Field(min_length=1)
     schema_tables: list[OdcsTableSpec] = Field(alias="schema", min_length=1)
     slaProperties: OdcsSlaSpec
+    customProperties: list[OdcsCustomProperty] = Field(default_factory=list)
 
     def required_columns(self, table_name: str = "bettergov_flood_control") -> tuple[str, ...]:
         for table in self.schema_tables:
@@ -102,6 +129,12 @@ def load_odcs_contract(contract_path: Path = DEFAULT_ODCS_CONTRACT_PATH) -> Odcs
     if not isinstance(raw, dict):
         raise ValueError(f"ODCS contract at {contract_path} must be a YAML mapping")
     return OdcsDataContract.model_validate(raw)
+
+
+def load_pinned_status_source() -> PinnedSource:
+    """Return the pinned DPWH status file that the data contract names."""
+    contract = load_odcs_contract(STATUS_CONTRACT_PATH)
+    return PinnedSource.model_validate({item.property: item.value for item in contract.customProperties})
 
 
 def _default_required_columns() -> tuple[str, ...]:

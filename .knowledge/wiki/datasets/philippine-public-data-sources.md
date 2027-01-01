@@ -1,7 +1,7 @@
 # Philippine public data sources
 
 > Sources: InfraPulse PH Milestone 1 manifest verification, 2026-12-28; source stability and rate limit checks, 2027-01-01
-> Raw: [Public dataset schemas and Milestone 1 provenance manifest](../../raw/datasets/2026-12-28-public-dataset-schemas-and-manifest.md), [Production readiness audit receipt](../../raw/architecture/2027-01-01-production-readiness-audit.md), [Source stability and rate limits receipt](../../raw/datasets/2027-01-01-source-stability-and-rate-limits.md)
+> Raw: [Public dataset schemas and Milestone 1 provenance manifest](../../raw/datasets/2026-12-28-public-dataset-schemas-and-manifest.md), [Production readiness audit receipt](../../raw/architecture/2027-01-01-production-readiness-audit.md), [Source stability and rate limits receipt](../../raw/datasets/2027-01-01-source-stability-and-rate-limits.md), [DPWH status source receipt](../../raw/datasets/2027-01-01-dpwh-status-source.md)
 > Updated: 2027-01-01
 
 ## Overview
@@ -28,11 +28,15 @@ All four files had identical hashes in the live site's manifest (2026-12-31) and
 
 Open-Meteo's free plan allows 600 calls a minute. One download makes 8 requests that cost about 31 calls each, and a second download soon after the first got HTTP 429.
 
-## Candidate source for unfinished projects
+## Source of unfinished contracts
 
-`bettergovph/dpwh-transparency-data` (Hugging Face, CC0) lists 248,220 DPWH contracts in every status. In categories containing "flood" it has 27,534 completed, 5,442 ongoing, 876 for procurement, 131 terminated, and 96 not yet started. All 9,698 ContractIDs in the current ledger are present. It is not ingested yet.
+`bettergovph/dpwh-transparency-data` (Hugging Face, CC0) lists DPWH contracts in every status. The project pins revision `648ea96af4f7625d606fda0b78803917913a26b7` and its SHA-256 in `contracts/dpwh_contract_status.odcs.yaml`. The refresh downloads that file and checks it. No table or page uses it yet.
 
-Ongoing contracts carry no overdue completion date, so the source can count unfinished work but not measure how late it is. It was last modified on 2026-01-22.
+- **Selection:** `infraType` is `Flood Control and Drainage`. The `category` label is not safe, because 1,802 contracts moved to other labels between revisions.
+- **Unfinished contracts:** 6,723 ongoing, 829 for procurement, 136 terminated, and 118 not yet started.
+- **Due dates:** Every ongoing contract has an expiry date, which is the original due date plus one day. On 2025-10-27, 4,090 were past it. Extensions are not recorded, so the project does not call them late (`ADR-0020`). An earlier version of this article said that lateness could not be measured, because the list file has no such date.
+- **No history:** None of 33,868 flood-control contracts changed status or progress between the revisions.
+- **Gap in the ledger:** 1,480 contracts completed inside the ledger's window, worth PHP 113.00B, are only in this source. The cause is unknown.
 
 ## See also
 

@@ -2,15 +2,15 @@ Each code task starts with a failing test that uses real fixture rows and no net
 
 ## 1. Record the evidence and the decision
 
-- [ ] 1.1 Save the source findings from design.md under `.knowledge/raw/`, with the queries that produced them
-- [ ] 1.2 Write ADR-0020 on comparing ongoing contracts with their original due date, and correct the "no due dates" statement in `conductor/production-grade-prompt.md`
-- [ ] 1.3 Commit a fixture of real rows that covers every status, quarantine rule, and flag, and includes contracts from the existing ledger fixture
+- [x] 1.1 Save the source findings from design.md under `.knowledge/raw/`, with the queries that produced them
+- [x] 1.2 Write ADR-0020 on comparing ongoing contracts with their original due date, and correct the "no due dates" statement in `conductor/production-grade-prompt.md`
+- [x] 1.3 Commit a fixture of real rows that covers every status, quarantine rule, and flag, and includes contracts from the existing ledger fixture
 
 ## 2. Download the pinned source
 
-- [ ] 2.1 Add the ODCS contract with the revision, SHA-256, reference date, fields, and allowed statuses, and verify it loads
-- [ ] 2.2 Download the file with the existing retry and all-or-nothing code, reuse a file with the right hash, and verify each download scenario
-- [ ] 2.3 Record the newest revision in the refresh record, and verify the run succeeds with or without an answer
+- [x] 2.1 Add the ODCS contract with the revision, SHA-256, reference date, fields, and allowed statuses, and verify it loads
+- [x] 2.2 Download the file with the existing retry and all-or-nothing code, reuse a file with the right hash, and verify each download scenario
+- [x] 2.3 Record the newest revision in the refresh record, and verify the run succeeds with or without an answer
 
 ## 3. Build the tables
 

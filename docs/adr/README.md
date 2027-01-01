@@ -39,3 +39,4 @@ Create an ADR only when all three criteria hold:
 | [0017](0017-completion-window-and-project-grain.md) | State the completion window and count rows as projects | Accepted | 2027-01-01 |
 | [0018](0018-api-key-for-protected-endpoints.md) | Protect writes and costly endpoints with one API key | Accepted | 2027-01-01 |
 | [0019](0019-remove-seaweedfs-opentofu-and-opa.md) | Remove SeaweedFS, OpenTofu, and OPA from Tier 2 | Accepted | 2027-01-01 |
+| [0020](0020-compare-ongoing-contracts-with-their-original-due-date.md) | Compare ongoing contracts with their original due date | Accepted | 2027-01-01 |
