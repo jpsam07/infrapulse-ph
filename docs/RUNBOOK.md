@@ -71,6 +71,8 @@ Check that all nine services start and work together:
 bash tool/check_stack.sh
 ```
 
+The check runs in its own Compose project, `infrapulse-check`, and deletes it afterwards. It does not touch your containers, volumes, or `data/`.
+
 Superset has no users at first. Create one, and enter the password when asked:
 
 ```bash
@@ -79,7 +81,29 @@ docker compose exec superset superset fab create-admin
 
 The Superset image has no DuckDB driver, so it cannot read the warehouse file yet.
 
-**Upgrading images:** MLflow, Superset, and Marquez upgrade their own databases on start, and older versions may not read the result. Back up the Docker volumes first if you need to go back.
+### Back up before changing image versions
+
+MLflow, Superset, and Marquez upgrade their own databases on start, and older versions may not read the result. Back up first:
+
+```bash
+make backup-volumes
+```
+
+This stops the stack and writes one archive per volume to `backups/<time>/`. The archives contain password hashes, so keep them private.
+
+To go back, check out the commit with the old image versions, then replace each volume's contents. **This deletes the current contents of those volumes:**
+
+```bash
+backup=backups/20270101T120000   # the folder to restore
+docker compose --profile lakehouse --profile observability down
+docker compose --profile lakehouse --profile observability up --no-start
+for file in "$backup"/*.tar.gz; do
+  volume="$(basename "$file" .tar.gz)"
+  docker run --rm -i -v "$volume:/volume" --entrypoint sh pgvector/pgvector:pg17 \
+    -c 'find /volume -mindepth 1 -delete && tar -C /volume -xzf -' < "$file"
+done
+make observability-up
+```
 
 ## Releasing and rolling back
 

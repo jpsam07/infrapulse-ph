@@ -16,6 +16,7 @@ data/exports/*
 data/lakehouse/
 data/mlflow/
 .dlt_pipelines/
+backups/
 .knowledge/scratch/
 .knowledge/private/
 dbt/target/

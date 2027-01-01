@@ -97,12 +97,6 @@ jobs:
         if: ${{ !cancelled() }}
         run: bash tool/check_stack.sh
 
-      - name: Show container logs
-        if: failure()
-        run: |
-          docker compose --profile lakehouse --profile observability ps -a
-          docker compose --profile lakehouse --profile observability logs --tail 100
-
   spark-parity:
     runs-on: ubuntu-latest
     continue-on-error: true
