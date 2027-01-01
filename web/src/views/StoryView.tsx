@@ -209,6 +209,10 @@ export function StoryView({
 
   const peak25to50 = eda.cost_distribution.buckets.find((b) => b.label === '25M-50M');
   const peak75to100 = eda.cost_distribution.buckets.find((b) => b.label === '75M-100M');
+  const share75to100 = (
+    (100 * (peak75to100?.spend_php_b ?? 0)) /
+    eda.cost_distribution.total_spend_php_b
+  ).toFixed(0);
   const late1to30 = eda.schedule_variance.buckets.find((b) => b.label === 'Late (2-30d)');
   const late31to180 = eda.schedule_variance.buckets.find((b) => b.label === 'Late (31-180d)');
   const lateOver180 = eda.schedule_variance.buckets.find((b) => b.label === 'Late (> 180d)');
@@ -367,7 +371,7 @@ export function StoryView({
               id="story-heading"
               className="font-editorial text-2xl sm:text-3xl font-semibold text-ink-primary"
             >
-              Philippine flood-control data story
+              {share75to100}% of flood-control spending went to projects costing PHP 75M to 100M
             </h1>
             <p className="text-sm text-ink-secondary">
               A plain-English tour of{' '}
@@ -684,7 +688,7 @@ export function StoryView({
 
             <p className="text-sm text-ink-secondary">
               About{' '}
-              {((100 * (peak75to100?.spend_php_b ?? 0)) / eda.cost_distribution.total_spend_php_b).toFixed(0)}%
+              {share75to100}%
               of total spending sits right below the PHP 100M threshold. Against the
               legal Approved Budget for the Contract (ABC), the median bid lands at{' '}
               <span className="font-mono-tabular">

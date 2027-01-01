@@ -214,3 +214,9 @@
 - Disposition: Update
 - Raw: raw/architecture/2027-01-01-unfinished-contracts-release.md
 - Updated: Phase 11 orchestration, governance, IaC, and PySpark parity
+
+## [2027-01-02] ingest | First impression fixes
+- Disposition: Updated
+- Raw: raw/product/2027-01-02-first-impression-fixes.md
+- Updated: Civic-ledger web application
+- Updated: index.md
