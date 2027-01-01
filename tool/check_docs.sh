@@ -58,6 +58,19 @@ if startup_total >= 500:
         f"Startup context budget exceeded: AGENTS.md + conductor/tracks.md + .knowledge/wiki/index.md = {startup_total} lines (limit < 500)"
     )
 
+# Skills follow the task, so routing must not tie them to a delivery phase
+routing = root / "docs" / "SKILL-ROUTING.md"
+if routing.is_file():
+    for lineno, line in enumerate(routing.read_text(encoding="utf-8").splitlines(), start=1):
+        if re.search(r"\bphases?\s+\d", line, re.IGNORECASE):
+            errors.append(f"docs/SKILL-ROUTING.md:{lineno}: skills must not be tied to a phase number")
+agents = root / "AGENTS.md"
+if agents.is_file():
+    agents_text = agents.read_text(encoding="utf-8")
+    for skill in ("pragmatic-programmer", "ponytail", "tdd", "diagnosing-bugs", "grilling", "domain-modeling"):
+        if f"`{skill}`" not in agents_text:
+            errors.append(f"AGENTS.md: core skill `{skill}` is missing from the skill stack")
+
 wiki_root = root / ".knowledge" / "wiki"
 if wiki_root.is_dir():
     for md in sorted(wiki_root.rglob("*.md")):
