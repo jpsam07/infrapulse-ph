@@ -275,6 +275,9 @@ def export_bi_artifacts(
             json.dumps(summary_payload, separators=(",", ":"), default=_json_default), encoding="utf-8"
         )
 
+        if raw_dir and (raw_dir / "refresh.json").is_file():
+            shutil.copyfile(raw_dir / "refresh.json", web_dir / "refresh.json")
+
         # Compact project records for client-side explorer
         proj_cols = [
             "global_id",

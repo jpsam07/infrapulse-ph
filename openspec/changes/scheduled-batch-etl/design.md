@@ -33,7 +33,7 @@ Unknown: whether Open-Meteo revises its 2021 to 2024 records over longer periods
 
 ### Check the files before they replace the old ones
 
-`fetch_all` downloads to a temporary folder, validates, compares with the previous manifest, and only then swaps the files in. Every later step, in every runner, reads files that already passed. If nothing changed, the old files and manifest stay, including `fetched_at_utc`.
+`refresh_sources` downloads, validates, and compares with the published manifest before it writes anything. It then writes all files to a temporary folder and swaps them in. Every later step, in every runner, reads files that already passed. If nothing changed, the old files and manifest stay, including `fetched_at_utc`.
 
 - **Alternative, check totals after the build:** covers derived numbers too, but a kept database would already hold the bad rows.
 
@@ -91,7 +91,7 @@ If GitHub disables the timer, no run can report it. The visitor's browser compar
 
 ### The Dagster schedule is off by default
 
-Setting `INFRAPULSE_REFRESH_SCHEDULE=on` in `.env` enables it. A setting is needed because `DAGSTER_HOME` is not on a volume, so a choice made on the `Dagster` page would be lost with the container. A new download asset calls `fetch_all`, and later steps are skipped when nothing changed. The existing `medallion_pipeline_job` stays offline and keeps working on files already present.
+Setting `INFRAPULSE_REFRESH_SCHEDULE=on` in `.env` enables it. A setting is needed because `DAGSTER_HOME` is not on a volume, so a choice made on the `Dagster` page would be lost with the container. A new download asset calls `refresh_sources`, and later steps are skipped when nothing changed. The existing `medallion_pipeline_job` stays offline and keeps working on files already present.
 
 ## Risks / Trade-offs
 

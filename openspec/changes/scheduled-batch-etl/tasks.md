@@ -9,9 +9,9 @@ Each code task starts with a failing test that uses real fixture rows and no net
 
 ## 2. Compare and gate
 
-- [ ] 2.1 Compare with a previous manifest and report `changed` or `unchanged`, and verify that an unchanged run keeps the files and `fetched_at_utc`
-- [ ] 2.2 Add the plausibility limits to the ODCS contract and apply them before the swap, and verify truncated, older, and accepted files
-- [ ] 2.3 Write `refresh.json` with at most 52 runs, and verify both outcomes
+- [x] 2.1 Compare with a previous manifest and report `changed` or `unchanged`, and verify that an unchanged run keeps the files and `fetched_at_utc`
+- [x] 2.2 Add the plausibility limits to the ODCS contract and apply them before the swap, and verify truncated, older, and accepted files
+- [x] 2.3 Write `refresh.json` with at most 52 runs, and verify both outcomes
 
 ## 3. Make builds repeatable
 

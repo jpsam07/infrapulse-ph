@@ -100,7 +100,7 @@ def _parse_hub_weather(content: bytes, hub: dict[str, Any], days: int) -> list[d
     ]
 
 
-def _replace_files(raw_dir: Path, files: dict[str, bytes]) -> None:
+def replace_files(raw_dir: Path, files: dict[str, bytes]) -> None:
     """Write every file beside its target first, so a full disk cannot leave a mix of old and new files."""
     raw_dir.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=raw_dir, prefix=".fetch-") as staging:
@@ -110,16 +110,15 @@ def _replace_files(raw_dir: Path, files: dict[str, bytes]) -> None:
             (Path(staging) / name).replace(raw_dir / name)
 
 
-def fetch_all(
-    raw_dir: Path,
+def download_sources(
     start_date: str = "2021-01-01",
     end_date: str = "2024-12-31",
     timeout: float = 45.0,
     *,
     transport: httpx.BaseTransport | None = None,
     sleep_fn: Callable[[float], None] = time.sleep,
-) -> dict[str, Any]:
-    """Download every source, check it, and only then replace the files in raw_dir and their manifest."""
+) -> tuple[dict[str, bytes], dict[str, Any]]:
+    """Download every source and check that it parses. Return the files and their manifest without writing them."""
     files: dict[str, bytes] = {}
     sources: dict[str, dict[str, Any]] = {}
     days = (dt.date.fromisoformat(end_date) - dt.date.fromisoformat(start_date)).days + 1
@@ -188,6 +187,4 @@ def fetch_all(
             lambda content: {"records": days * len(REGIONAL_HUBS), "date_range": f"{start_date} to {end_date}"},
         )
 
-    manifest = {"fetched_at_utc": dt.datetime.now(dt.UTC).isoformat(), "sources": sources}
-    _replace_files(raw_dir, {**files, "manifest.json": json.dumps(manifest, indent=2).encode("utf-8")})
-    return manifest
+    return files, {"fetched_at_utc": dt.datetime.now(dt.UTC).isoformat(), "sources": sources}

@@ -14,8 +14,9 @@ import httpx
 import pytest
 
 from infrapulse.contracts import ProvenanceManifest
-from infrapulse.fetch import SourceFetchError, fetch_all, newest_edit_date
+from infrapulse.fetch import SourceFetchError, newest_edit_date
 from infrapulse.ingest_dlt import fetch_with_backoff
+from infrapulse.refresh import refresh_sources
 from tests.raw_fixtures import FIXTURE_TWO_SNAPSHOT, write_psgc_and_weather
 
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
@@ -62,16 +63,22 @@ class Sources:
         for key, replies in self.overrides.items():
             if key in url and replies:
                 return replies.pop(0)
-        return httpx.Response(200, content=next(body for key, body in self.bodies.items() if key in url))
+        body = next((body for key, body in self.bodies.items() if key in url), None)
+        return httpx.Response(404) if body is None else httpx.Response(200, content=body)
 
-    def fetch(self, raw_dir: Path) -> dict[str, Any]:
-        return fetch_all(
+    def refresh(self, raw_dir: Path, published: str | Path, **options: Any) -> dict[str, Any]:
+        return refresh_sources(
             raw_dir,
+            published,
             start_date="2024-07-01",
             end_date="2024-07-01",
             transport=httpx.MockTransport(self.reply),
             sleep_fn=self.sleeps.append,
+            **options,
         )
+
+    def fetch(self, raw_dir: Path) -> dict[str, Any]:
+        return self.refresh(raw_dir, raw_dir / "nothing-published")["manifest"]
 
 
 def _files(raw_dir: Path) -> dict[str, bytes]:
@@ -141,7 +148,7 @@ def test_connection_error_is_retried() -> None:
 
 
 @pytest.mark.parametrize("source", ["raw.githubusercontent", "regions", "provinces", "open_meteo"])
-def test_fetch_all_retries_every_source(tmp_path: Path, source: str) -> None:
+def test_download_retries_every_source(tmp_path: Path, source: str) -> None:
     sources = Sources(tmp_path, **{source: [httpx.Response(503)]})
     sources.fetch(tmp_path / "raw")
     assert len(sources.sleeps) == 1
@@ -154,7 +161,7 @@ def test_manifest_describes_the_files(tmp_path: Path) -> None:
 
     assert ProvenanceManifest.model_validate(manifest).missing_required_sources() == []
     assert json.loads((raw_dir / "manifest.json").read_text(encoding="utf-8")) == manifest
-    assert set(_files(raw_dir)) == {*manifest["sources"], "manifest.json"}
+    assert set(_files(raw_dir)) == {*manifest["sources"], "manifest.json", "refresh.json"}
     for name, entry in manifest["sources"].items():
         assert entry["sha256"] == hashlib.sha256((raw_dir / name).read_bytes()).hexdigest()
     assert (raw_dir / "bettergov_flood_control.csv").read_bytes() == sources.csv

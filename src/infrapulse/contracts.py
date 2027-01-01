@@ -63,6 +63,8 @@ class OdcsSlaSpec(BaseModel):
     warn_psgc_mismatch_pct: float = Field(default=2.0, ge=0.0, le=100.0)
     warn_cost_exceeds_abc_pct: float = Field(default=10.0, ge=0.0, le=100.0)
     financial_reconciliation_tolerance_php: Decimal = Field(default=Decimal("0.00"), ge=Decimal("0.00"))
+    max_project_count_change_pct: Decimal = Field(default=Decimal("5"), ge=Decimal("0"))
+    max_total_cost_change_pct: Decimal = Field(default=Decimal("10"), ge=Decimal("0"))
 
 
 class OdcsDataContract(BaseModel):
