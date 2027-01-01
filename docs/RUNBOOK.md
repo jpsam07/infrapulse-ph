@@ -147,7 +147,7 @@ To roll back, revert the merge on a `fix/` branch and promote it the same way. F
 ### 1. Mid-pipeline crash after Bronze landing
 
 - **Symptom:** `meta_pipeline_runs` contains a row with `status = 'FAILED'`, while `silver_flood_projects` remains untouched at the prior consistent state.
-- **Recovery:** Re-run `uv run infrapulse build --batch-id <failed-batch-id>`. Because Bronze deletes by `batch_id` and Silver upserts inside a single DuckDB transaction keyed by `global_id`, the rerun is 100% idempotent with zero duplicate rows.
+- **Recovery:** Re-run `uv run infrapulse build`. The same download always gets the same batch ID, so the rerun replaces that batch's rows and adds no duplicates. If `data/raw/manifest.json` is missing or describes another CSV, pass `--batch-id <failed-batch-id>`.
 
 ### 2. Upstream CSV schema drift (`SchemaDriftError`)
 
@@ -156,8 +156,9 @@ To roll back, revert the merge on a `fix/` branch and promote it the same way. F
 
 ### 3. DQ SLA gate failure (`DQSlaViolationError`)
 
-- **Symptom:** `--enforce-sla` halts when `quarantine_rate_pct > 5.0%` or `silver_rows < 1`.
-- **Triage:** Query `quarantine_projects` grouped by `rule_name` (`SELECT rule_name, COUNT(*) FROM quarantine_projects GROUP BY 1`) and inspect sample `raw_payload` JSON rows. Do not relax ADR-0002 thresholds without recording a superseding ADR.
+- **Symptom:** `--enforce-sla` halts when `quarantine_rate_pct > 5.0%` or `silver_rows < 1`. Dagster builds always enforce this gate.
+- **Impact:** Silver, Gold, and project history keep the last good batch. The failed batch stays in Bronze, `quarantine_projects`, `dq_findings`, and `meta_dq_runs`, so you can see why it failed.
+- **Triage:** Take the batch ID from the error, query `SELECT rule_name, COUNT(*) FROM quarantine_projects WHERE batch_id = '<failed-batch-id>' GROUP BY 1`, and inspect sample `raw_payload` JSON rows. Do not relax ADR-0002 thresholds without recording a superseding ADR.
 
 ### 4. AI evaluation regression failure
 

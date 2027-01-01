@@ -160,3 +160,9 @@
 - Raw: raw/datasets/2027-01-01-source-stability-and-rate-limits.md
 - Updated: Philippine public data sources
 - Updated: index.md
+
+## [2027-01-01] ingest | Repeatable builds
+- Disposition: Updated
+- Raw: raw/warehouse/2027-01-01-repeatable-builds.md
+- Updated: Phase 10 lakehouse core and financial integrity
+- Updated: index.md

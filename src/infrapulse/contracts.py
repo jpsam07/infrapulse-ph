@@ -135,6 +135,14 @@ class ProvenanceManifest(BaseModel):
         return [name for name in REQUIRED_MANIFEST_SOURCES if name not in self.sources]
 
 
+def read_manifest(raw_dir: Path) -> ProvenanceManifest | None:
+    """Return the manifest of the downloaded files, or None if it is missing or unreadable."""
+    try:
+        return ProvenanceManifest.model_validate_json((raw_dir / "manifest.json").read_bytes())
+    except (OSError, ValueError):
+        return None
+
+
 class DQSlaThresholds(BaseModel):
     """ADR-0002 / ODCS SLA gate thresholds for blocking failures and hygiene warnings."""
 

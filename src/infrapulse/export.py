@@ -18,6 +18,7 @@ from infrapulse.lineage import write_lineage_manifest
 from infrapulse.ml_risk import DEFAULT_ML_BASELINE_PATH, train_and_evaluate_delay_risk
 from infrapulse.semantic import resolve_serving_relations
 from infrapulse.stats import compute_inferential_stats_report
+from infrapulse.warehouse import PUBLISHED_BATCH_SQL
 
 
 def _sql_quote(path: Path) -> str:
@@ -336,10 +337,10 @@ def export_bi_artifacts(
         dq_rule_counts = [
             {"rule_name": r[0], "severity": r[1], "count": int(r[2])}
             for r in con.execute(
-                """
+                f"""
                 SELECT rule_name, severity, COUNT(*)
                 FROM dq_findings
-                WHERE batch_id = (SELECT batch_id FROM meta_dq_runs ORDER BY evaluated_at DESC LIMIT 1)
+                WHERE batch_id = ({PUBLISHED_BATCH_SQL})
                 GROUP BY 1, 2
                 ORDER BY 3 DESC, 1
                 """
@@ -354,10 +355,10 @@ def export_bi_artifacts(
                 "reason": r[4],
             }
             for r in con.execute(
-                """
+                f"""
                 SELECT batch_id, global_id, contract_id, rule_name, reason
                 FROM quarantine_projects
-                WHERE batch_id = (SELECT batch_id FROM meta_dq_runs ORDER BY evaluated_at DESC LIMIT 1)
+                WHERE batch_id = ({PUBLISHED_BATCH_SQL})
                 LIMIT 100
                 """
             ).fetchall()

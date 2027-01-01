@@ -100,6 +100,7 @@ def run_duckdb_awap_warehouse(
         raw_dir or _env_path("INFRAPULSE_RAW_DIR", "data/raw"),
         db_path or _env_path("INFRAPULSE_DB_PATH", "data/warehouse/infrapulse.duckdb"),
         batch_id=batch_id,
+        enforce_sla=True,
         openlineage_path=openlineage_path or _env_path("INFRAPULSE_LINEAGE_PATH", "data/lineage/openlineage_events.jsonl"),
     )
 

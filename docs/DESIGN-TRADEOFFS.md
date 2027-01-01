@@ -23,7 +23,7 @@ This document records the core engineering tradeoffs, rejected alternatives, fai
 
 - **Decision:** Isolate blocking arithmetic defects (`missing_primary_key`, `duplicate_global_id`, `invalid_cost`, `invalid_date_order`) into `quarantine_projects` with verbatim `raw_payload` JSON, while promoting real public-sector anomalies (`cost_exceeds_abc`, `has_psgc_region_mismatch`, `has_missing_municipality`) to Silver with explicit boolean flags and `dq_findings` audit rows (`ADR-0002`).
 - **Why:** Dropping `770` over-ABC projects or `60` PSGC mismatches would erase billions of pesos from public scrutiny. Conversely, letting negative costs or duplicate IDs into Gold would silently corrupt totals.
-- **SLA guardrails:** `--enforce-sla` halts the build if `quarantine_rate_pct > 5.0%` or `silver_rows < 1`, preventing silent upstream breakage from overwriting Gold (protected by AWAP atomic staging swaps).
+- **SLA guardrails:** `--enforce-sla` halts the build if `quarantine_rate_pct > 5.0%` or `silver_rows < 1`, so a broken source file cannot overwrite Gold. The gate runs before Silver, Gold, or project history change. Dagster builds always enforce it.
 
 ## 4. Right-sized Tier 2 Docker profiles vs container sprawl
 

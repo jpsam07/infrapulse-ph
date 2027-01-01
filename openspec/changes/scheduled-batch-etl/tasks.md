@@ -15,9 +15,9 @@ Each code task starts with a failing test that uses real fixture rows and no net
 
 ## 3. Make builds repeatable
 
-- [ ] 3.1 Take the default batch ID and ingestion time from a matching manifest, and verify that two builds give equal counts in every table, and that A, B, A keeps three history periods
-- [ ] 3.2 Remove unlisted and newly quarantined projects from Silver, and verify the result equals a build in an empty database
-- [ ] 3.3 Enforce the SLA before `COMMIT` and in `Dagster`, and verify that a failed gate leaves Silver and Gold unchanged
+- [x] 3.1 Take the default batch ID and ingestion time from a matching manifest, and verify that two builds give equal counts in every table, and that A, B, A keeps three history periods
+- [x] 3.2 Remove unlisted and newly quarantined projects from Silver, and verify the result equals a build in an empty database
+- [x] 3.3 Enforce the SLA before `COMMIT` and in `Dagster`, and verify that a failed gate leaves Silver and Gold unchanged
 
 ## 4. Show current numbers
 

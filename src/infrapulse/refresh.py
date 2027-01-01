@@ -15,7 +15,7 @@ from typing import Any, Literal
 import httpx
 from pydantic import BaseModel, Field
 
-from infrapulse.contracts import ProvenanceManifest, load_odcs_contract
+from infrapulse.contracts import ProvenanceManifest, load_odcs_contract, read_manifest
 from infrapulse.fetch import SourceFetchError, download_sources, replace_files
 from infrapulse.ingest_dlt import fetch_with_backoff
 
@@ -73,13 +73,6 @@ def _read_published(
         )
     except (httpx.HTTPError, ValueError, LookupError, TypeError) as exc:
         raise SourceFetchError(f"published data at {location}: {type(exc).__name__}: {exc}") from exc
-
-
-def _read_manifest(path: Path) -> ProvenanceManifest | None:
-    try:
-        return ProvenanceManifest.model_validate_json(path.read_bytes())
-    except (OSError, ValueError):
-        return None
 
 
 def _hashes(manifest: ProvenanceManifest) -> dict[str, str]:
@@ -162,11 +155,11 @@ def refresh_sources(
             + "\n".join(f"{name} (sha256 {new.sources[name].sha256}) {'; '.join(found)}" for name, found in rejected.items())
         )
 
-    # Files that were downloaded before keep their first download time, even if their build failed
-    for prior in (old, _read_manifest(raw_dir / "manifest.json")):
-        if prior and _hashes(prior) == _hashes(new):
-            manifest["fetched_at_utc"] = prior.fetched_at_utc
-            break
+    # Unchanged files keep their download time, even if their build failed. The files here decide before the site
+    # does: if the site still shows an older version, a source that changed back needs a new time.
+    prior = read_manifest(raw_dir) or old
+    if prior and _hashes(prior) == _hashes(new):
+        manifest["fetched_at_utc"] = prior.fetched_at_utc
 
     sources_changed = old is None or _hashes(old) != _hashes(new)
     build_needed = sources_changed or record is None or record.commit != commit

@@ -13,6 +13,7 @@ import duckdb
 from pydantic import BaseModel, Field
 
 from infrapulse.triage import TriageInput, triage_project
+from infrapulse.warehouse import PUBLISHED_BATCH_SQL
 
 # Approximate Philippines national geographic bounding box (degrees)
 PH_LAT_MIN = 4.5
@@ -356,9 +357,7 @@ def compute_eda_report(
         bronze_batch_count = int(
             _fetch_one(con, "SELECT COUNT(DISTINCT batch_id) FROM bronze_flood_projects")[0]
         )
-        latest_batch_row = con.execute(
-            "SELECT batch_id FROM bronze_flood_projects ORDER BY ingested_at DESC LIMIT 1"
-        ).fetchone()
+        latest_batch_row = con.execute(PUBLISHED_BATCH_SQL).fetchone()
         latest_batch_id = str(latest_batch_row[0]) if latest_batch_row else None
 
         latest_batch_rows = (
@@ -374,7 +373,9 @@ def compute_eda_report(
         )
 
         silver_rows = int(_fetch_one(con, "SELECT COUNT(*) FROM silver_flood_projects")[0])
-        quarantine_rows = int(_fetch_one(con, "SELECT COUNT(*) FROM quarantine_records")[0])
+        quarantine_rows = int(
+            _fetch_one(con, f"SELECT COUNT(*) FROM quarantine_records WHERE batch_id = ({PUBLISHED_BATCH_SQL})")[0]
+        )
         dq_findings_rows = (
             int(
                 _fetch_one(

@@ -10,6 +10,8 @@ All notable changes to InfraPulse PH are documented here. Entries are grouped by
 - **Notebook charts:** The browser checks the ECharts file from the CDN against a fixed hash.
 
 ### Changed
+- **Removed projects:** A project that leaves the source file, or becomes invalid, now leaves Silver and Gold too. Its earlier versions stay in project history.
+- **Dagster quality gate:** Dagster builds now stop when more than 5% of rows are quarantined, as `--enforce-sla` does.
 - **Dependencies:** Python 3.15 in the Docker images, FastAPI 0.170, Vite 8, TypeScript 7, MLflow 3, Superset 6, and newer Marquez and Prometheus.
 - **CI:** Runs the whole pipeline in the Tier 2 containers and checks that it used each service (`tool/check_stack.sh`). CI also runs the tests on the Python version the images ship. The check uses throwaway volumes and host ports, so it can run beside a real stack.
 - **Dagster memory limit:** 2 GB, up from 768 MB. A full build peaks at about 1.4 GB.
@@ -25,6 +27,8 @@ All notable changes to InfraPulse PH are documented here. Entries are grouped by
 - **Backups:** `make backup-volumes` archives the Tier 2 Docker volumes before an image upgrade. The runbook has the restore steps.
 
 ### Fixed
+- **Failed quality gate:** With `--enforce-sla`, a build that failed its gate still replaced Silver and Gold. It now leaves both unchanged, and exports describe the last published batch.
+- **Reruns:** Building the same download twice doubled the rows in Bronze, findings, and project history. The second build now replaces the first.
 - **Dagster:** It never loaded its assets, and the image lacked the data contract. Both are fixed.
 - **Linux:** Containers run as the host user, so they can write to `data/`.
 - **MLflow:** Runs one worker without background jobs, since version 3 ran out of memory. Existing databases are upgraded on start.

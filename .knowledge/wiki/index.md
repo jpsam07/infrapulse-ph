@@ -33,7 +33,7 @@ Verified DuckDB warehouse metrics, data-quality findings, dbt models, and KPI re
 |---|---|---|
 | [Milestone 1 DQ baseline](warehouse/milestone-1-dq-baseline.md) | Live table counts, 1,496 DQ findings, regional spend leaders, and TypeofWork skew | 2026-12-28 |
 | [Phase 3 contracts, dbt, and KPIs](warehouse/phase-3-contracts-dbt-and-kpis.md) | Contractor HHI (28.99), 8-hub rainfall vs spend, dbt 6 models/21 tests, and real trace contracts | 2026-12-28 |
-| [Phase 10 lakehouse core and financial integrity](warehouse/phase-10-lakehouse-and-financial-integrity.md) | ODCS YAML, DECIMAL(18,2) 0.00 PHP reconciliation, AWAP swap, dlt, delta-rs + Iceberg, SCD2, cumulative mart (46/46 dbt) | 2026-12-31 |
+| [Phase 10 lakehouse core and financial integrity](warehouse/phase-10-lakehouse-and-financial-integrity.md) | ODCS YAML, DECIMAL(18,2) 0.00 PHP reconciliation, AWAP swap, dlt, delta-rs + Iceberg, SCD2, cumulative mart (46/46 dbt), and repeatable builds | 2027-01-01 |
 
 ## applied-ai
 
