@@ -209,3 +209,8 @@
 - Disposition: Updated
 - Raw: raw/architecture/2027-01-01-contract-status-containers.md
 - Updated: Phase 11 orchestration, governance, IaC, and PySpark parity
+
+## [2027-01-01] ingest | Unfinished contracts release
+- Disposition: Update
+- Raw: raw/architecture/2027-01-01-unfinished-contracts-release.md
+- Updated: Phase 11 orchestration, governance, IaC, and PySpark parity
