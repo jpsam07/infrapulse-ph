@@ -204,3 +204,8 @@
 - Updated: Civic-ledger web application
 - Updated: Philippine public data sources
 - Updated: index.md
+
+## [2027-01-01] ingest | Contract status in the containers
+- Disposition: Updated
+- Raw: raw/architecture/2027-01-01-contract-status-containers.md
+- Updated: Phase 11 orchestration, governance, IaC, and PySpark parity

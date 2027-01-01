@@ -38,7 +38,7 @@ Tier 2 secrets have no defaults. `tool/init_env.sh` writes random ones to `.env`
 1. **Acquisition:** `src/infrapulse/fetch.py` writes SHA-256 `manifest.json`.
 2. **Contracts and governance:** `src/infrapulse/contracts.py` and `src/infrapulse/lineage.py`.
 3. **Medallion warehouse:** `src/infrapulse/warehouse.py` runs Bronze, DQ Gate, Quarantine, Silver, and Gold builds.
-4. **Analytics engineering and exports:** `dbt/` (11 models, `61/61` checks) and `src/infrapulse/export.py`.
+4. **Analytics engineering and exports:** `dbt/` (14 models, `75/75` checks) and `src/infrapulse/export.py`.
 5. **Applied AI and evaluation:** `src/infrapulse/triage.py` and `src/infrapulse/eval.py`.
 6. **Serving:** `src/infrapulse/api.py` and `web/`.
 

@@ -26,11 +26,11 @@ Each code task starts with a failing test that uses real fixture rows and no net
 
 ## 5. Run it everywhere
 
-- [ ] 5.1 Cache the file by its hash in the Pages workflow, and verify a run with and without the cache
-- [ ] 5.2 Run the full pipeline on the pinned file, and verify the counts in design.md
-- [ ] 5.3 Run `tool/check_stack.sh` with the fixture, and verify the new tables in the containers
+- [x] 5.1 Cache the file by its hash in the Pages workflow, and verify a run with and without the cache
+- [x] 5.2 Run the full pipeline on the pinned file, and verify the counts in design.md
+- [x] 5.3 Run `tool/check_stack.sh` with the fixture, and verify the new tables in the containers
 
 ## 6. Finish
 
-- [ ] 6.1 Update ADR-0017's consequences, `PRODUCT.md`, the data guide, source mapping, data dictionary, findings, glossary, runbook, changelog, tracks, and wiki, including the 1,480 contracts missing from the ledger
+- [x] 6.1 Update ADR-0017's consequences, `PRODUCT.md`, the data guide, source mapping, data dictionary, findings, glossary, runbook, changelog, tracks, and wiki, including the 1,480 contracts missing from the ledger
 - [ ] 6.2 Run `make verify`, strict spec validation, the browser tests, and `tool/check_stack.sh`, and verify all pass locally and in CI
