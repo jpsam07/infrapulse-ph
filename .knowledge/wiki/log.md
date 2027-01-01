@@ -130,3 +130,8 @@
 - Disposition: Updated
 - Raw: raw/architecture/2027-01-01-tier-2-stack-check.md
 - Updated: Phase 11 orchestration, governance, IaC, and PySpark parity
+
+## [2027-01-01] ingest | Isolated stack check and volume backup
+- Disposition: Updated
+- Raw: raw/architecture/2027-01-01-isolated-stack-check.md
+- Updated: Phase 11 orchestration, governance, IaC, and PySpark parity
